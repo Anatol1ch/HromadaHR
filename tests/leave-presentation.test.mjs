@@ -220,10 +220,10 @@ test('children historical accounting remains visible but is not presented as ava
 test('attention tasks use typed reasons and context for compact structured rows', () => {
   const base = { employeeId: 'employee', leaveType: 'annual_main', periodStart: null, periodEnd: null, kind: 'review_data', suggestedDays: null }
   assert.deepEqual(leaveAttentionPresentation({ ...base, reviewReason: 'initial_balance' }), {
-    task: 'Початкові залишки', detail: 'Перевірте залишки станом на 01.01.2027', action: 'Керувати',
+    task: 'Початкові залишки', detail: 'Перевірте залишки станом на 01.01.2027', action: 'Перевірити',
   })
   assert.deepEqual(leaveAttentionPresentation({ ...base, leaveType: 'oms_service_additional', reviewReason: 'service_data' }), {
-    task: 'Перевірка стажу', detail: 'Уточніть відомості, необхідні для визначення права', action: 'Керувати',
+    task: 'Перевірка стажу', detail: 'Уточніть відомості, необхідні для визначення права', action: 'Перевірити',
   })
   assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', reviewReason: 'right' }).detail, 'Підтвердьте наявність або відсутність права')
   assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', reviewReason: 'right' }).action, 'Перевірити право')
@@ -233,6 +233,7 @@ test('attention tasks use typed reasons and context for compact structured rows'
   const period = leaveAttentionPresentation({ ...base, periodStart: '2027-06-18', periodEnd: '2028-06-17', kind: 'needs_confirmation', suggestedDays: 30 })
   assert.equal(period.task, 'Підтвердження періоду')
   assert.equal(period.detail, '18.06.2027–17.06.2028 · Пропозиція 30 к. дн.')
+  assert.equal(period.action, 'Перевірити')
   const noSuggestion = leaveAttentionPresentation({ ...base, periodStart: '2027-06-18', periodEnd: '2028-06-17', kind: 'needs_confirmation' })
   assert.equal(noSuggestion.detail.includes('Пропозиція'), false)
 })

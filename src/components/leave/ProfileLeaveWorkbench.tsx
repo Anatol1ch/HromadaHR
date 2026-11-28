@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { CircleAlert, ClipboardList, Plus, Settings2, Wallet } from 'lucide-react'
+import { CircleAlert, ClipboardCheck, ClipboardList, Plus, Wallet } from 'lucide-react'
 import type { EmployeeCard } from '../../../shared/personnel'
 import type { LeavePeriodAttentionItem, LeavePeriodAttentionSummary, LeaveType } from '../../../shared/leave'
 import { fullName, personnelMessage } from '../../employees/model'
@@ -219,7 +219,7 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
         <span className="leave-attention-cell leave-attention-task" role="cell"><span><CircleAlert size={15} aria-hidden="true"/><strong>{presentation.task}</strong></span></span>
         <span className="leave-attention-cell leave-attention-detail" role="cell">{presentation.detail}</span>
         <span className="leave-attention-cell leave-attention-action-cell" role="cell"><button type="button" className="secondary-button leave-balance-detail-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
-          <Settings2 size={15} aria-hidden="true"/>{presentation.action}
+          <ClipboardCheck size={15} aria-hidden="true"/>{presentation.action}
         </button></span>
       </div>
     })}

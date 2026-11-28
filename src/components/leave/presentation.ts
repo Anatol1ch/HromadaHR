@@ -25,10 +25,10 @@ export const leaveOptions = leaveTypes.map(value => ({ value, label: leaveLabels
 
 export function leaveAttentionPresentation(item: LeavePeriodAttentionItem) {
   if (item.reviewReason === 'initial_balance') return {
-    task: 'Початкові залишки', detail: 'Перевірте залишки станом на 01.01.2027', action: 'Керувати',
+    task: 'Початкові залишки', detail: 'Перевірте залишки станом на 01.01.2027', action: 'Перевірити',
   }
   if (item.reviewReason === 'service_data') return {
-    task: 'Перевірка стажу', detail: 'Уточніть відомості, необхідні для визначення права', action: 'Керувати',
+    task: 'Перевірка стажу', detail: 'Уточніть відомості, необхідні для визначення права', action: 'Перевірити',
   }
   if (item.reviewReason === 'right') return {
     task: 'Перевірка права', detail: 'Підтвердьте наявність або відсутність права', action: 'Перевірити право',
@@ -38,7 +38,7 @@ export function leaveAttentionPresentation(item: LeavePeriodAttentionItem) {
   }
   const period = item.periodStart && item.periodEnd ? `${formatDate(item.periodStart)}–${formatDate(item.periodEnd)}` : 'Поточний обліковий період'
   const recommendation = item.suggestedDays === null ? '' : ` · Пропозиція ${item.suggestedDays} к. дн.`
-  return { task: 'Підтвердження періоду', detail: `${period}${recommendation}`, action: 'Керувати' }
+  return { task: 'Підтвердження періоду', detail: `${period}${recommendation}`, action: 'Перевірити' }
 }
 
 export function overlapsYear(record: { startDate: string; endDate: string }, year: string) {
