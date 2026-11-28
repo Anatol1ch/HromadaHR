@@ -40,6 +40,8 @@ export function leaveBalanceOverviewMetrics(type: LeaveType, status: 'has_right'
   const accounting = leaveOverviewAccounting(type, balances, proposals, records)
   if (accounting.kind === 'period') {
     const { summary } = accounting
+    const hasHistoricalChildAccounting = type === 'children_social_additional' && status === 'no_right' &&
+      (summary.count > 0 || accounting.recordedUsage > 0n)
     const currentStart = `${today.slice(0, 4)}-01-01`
     const currentProposal = type === 'children_social_additional'
       ? proposals.find(period => period.leaveType === type && period.periodStart === currentStart)
@@ -54,14 +56,16 @@ export function leaveBalanceOverviewMetrics(type: LeaveType, status: 'has_right'
             : undefined
     return {
       confirmed: summary.count
-        ? { value: formatLeaveDayCount(summary.entered), kind: 'value', detail: summary.incomplete ? ['За внесеними періодами'] : undefined }
+        ? { value: formatLeaveDayCount(summary.entered), kind: 'value', detail: hasHistoricalChildAccounting ? ['Раніше внесено'] : summary.incomplete ? ['За внесеними періодами'] : undefined }
         : { value: '—', kind: summary.incomplete ? 'missing' : 'unknown' },
       used: summary.count
         ? { value: formatLeaveDayCount(summary.accounted), kind: 'value' }
         : accounting.recordedUsage > 0n
           ? { value: formatLeaveDayCount(accounting.recordedUsage), kind: 'value', detail: ['За активними реєстраціями'] }
           : { value: '0', kind: 'value' },
-      remaining: summary.count && !summary.incomplete
+      remaining: hasHistoricalChildAccounting
+        ? { value: 'Права немає', kind: 'not-applicable' }
+        : summary.count && !summary.incomplete
         ? { value: formatLeaveDayCount(summary.remaining), kind: 'value', emphasis: true }
         : { value: '—', kind: summary.incomplete ? 'missing' : 'unknown', detail: summary.incomplete ? ['Не всі періоди внесено'] : undefined },
       note,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ClipboardList, Plus, Settings2, Wallet } from 'lucide-react'
+import { BriefcaseBusiness, CalendarDays, ClipboardList, ListChecks, Plus, Settings2, ShieldCheck, Wallet, WalletCards } from 'lucide-react'
 import type { EmployeeCard } from '../../../shared/personnel'
 import type { LeavePeriodAttentionItem, LeavePeriodAttentionSummary, LeaveType } from '../../../shared/leave'
 import { fullName, personnelMessage } from '../../employees/model'
@@ -14,8 +14,10 @@ import { leavePeriodAttentionTarget } from './attention'
 import useAccountingDate from './useAccountingDate'
 import { leaveRecordBelongsToEmployee, type LeaveJournalContext, type RegistrationHistory } from './registry'
 import { notifySystemToast } from '../SystemToastHost'
-import { formatDate } from '../../lib/dates'
 import type { LeaveWorkspaceData } from './workspace-data'
+import { leaveAttentionPresentation } from './presentation'
+
+const leaveAttentionIcons = { balance: WalletCards, service: BriefcaseBusiness, right: ShieldCheck, calendar: CalendarDays, period: ListChecks }
 
 type LoadedWorkspace = {
   key: string
@@ -206,23 +208,15 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
   if (!items.length) return null
   return <section className="leave-attention-list" aria-label="Потрібні дії щодо відпусток">
     <div className="leave-attention-list-heading"><ClipboardList size={17} aria-hidden="true"/><strong>Потрібні дії</strong></div>
-    {items.map(item => <div className="leave-attention-item" key={`${item.leaveType}/${item.periodStart ?? item.reviewReason}`}>
-      <span>{attentionDescription(item)}</span>
+    {items.map(item => {
+      const presentation = leaveAttentionPresentation(item)
+      const Icon = leaveAttentionIcons[presentation.icon]
+      return <div className="leave-attention-item" key={`${item.leaveType}/${item.periodStart ?? item.reviewReason}`}>
+      <Icon className="leave-attention-item-icon" size={17} aria-hidden="true"/>
+      <span className="leave-attention-copy"><strong>{presentation.title}</strong><small>{presentation.detail}</small></span>
       <button type="button" className="secondary-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
-        <Settings2 size={15} aria-hidden="true"/>{item.reviewReason === 'right' ? 'Перевірити право' : item.kind === 'needs_confirmation' && item.leaveType === 'children_social_additional' ? 'Обрати тривалість' : 'Керувати'}
+        <Settings2 size={15} aria-hidden="true"/>{presentation.action}
       </button>
-    </div>)}
+    </div>})}
   </section>
-}
-
-function attentionDescription(item: LeavePeriodAttentionItem) {
-  const name = item.leaveType === 'annual_main' ? 'Щорічна основна'
-    : item.leaveType === 'oms_service_additional' ? 'Додаткова за стаж ОМС' : 'Додаткова на дітей'
-  if (item.reviewReason === 'right') return `Перевірте право на відпустку «${name}».`
-  if (item.reviewReason === 'initial_balance') return `Перевірте початковий облік: ${name}.`
-  if (item.reviewReason === 'service_data') return `Перевірте дані стажу для відпустки «${name}».`
-  if (item.leaveType === 'children_social_additional') return `Оберіть 10 або 17 днів для ${item.periodStart?.slice(0, 4) ?? ''} року.`
-  const period = item.periodStart && item.periodEnd ? ` ${formatDate(item.periodStart)}–${formatDate(item.periodEnd)}` : ''
-  const recommendation = item.suggestedDays === null ? '' : ` · пропозиція ${item.suggestedDays} к. дн.`
-  return `Підтвердьте новий період${period}: ${name}${recommendation}.`
 }

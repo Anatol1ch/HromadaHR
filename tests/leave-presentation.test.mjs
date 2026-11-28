@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { balanceSummary, allocationDraft, allocatablePeriods, formatLeaveDays, formatLeaveDayCount, formatLeaveCount, leaveBalanceOverviewMetrics, leaveOverviewAccounting, leaveOverviewCompactNoRight, leaveOverviewMetrics, leaveOverviewProposals, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability, specialLeaveAnnualMetrics } from '../src/components/leave/summary.ts'
 import { leavePeriodAttentionTarget } from '../src/components/leave/attention.ts'
+import { leaveAttentionPresentation } from '../src/components/leave/presentation.ts'
 import { changedLeaveRights, effectiveLeaveRightStatus } from '../src/components/leave/rights-draft.ts'
 import { leaveWorkspaceLabels, rightLabels } from '../src/components/leave/presentation.ts'
 import { leaveTypes } from '../shared/leave.ts'
@@ -186,6 +187,51 @@ test('balance overview distinguishes no confirmed period, confirmed zero and chi
   const choice = leaveBalanceOverviewMetrics('children_social_additional', 'has_right', [], [proposal], [], 'employee', '2027', '2027-03-01')
   assert.equal(choice.note, 'Оберіть 10 або 17 днів.')
   assert.equal(choice.confirmed.value, '—')
+})
+
+test('children historical accounting remains visible but is not presented as available without current right', () => {
+  const historical = { employeeId: 'employee', leaveType: 'children_social_additional', periodStart: '2026-01-01', periodEnd: '2026-12-31',
+    accountingBasis: 'initial_balance', confirmedDays: 10, referenceEntitlementDays: null, status: 'confirmed', usedDays: 4, availableDays: 6 }
+  const noRight = leaveBalanceOverviewMetrics('children_social_additional', 'no_right', [historical], [], [], 'employee', '2027', '2027-03-01')
+  assert.equal(noRight.confirmed.value, '10')
+  assert.deepEqual(noRight.confirmed.detail, ['Раніше внесено'])
+  assert.equal(noRight.used.value, '4')
+  assert.equal(noRight.remaining.value, 'Права немає')
+  assert.equal(noRight.remaining.emphasis, undefined)
+
+  const zero = { ...historical, confirmedDays: 0, usedDays: 0, availableDays: 0 }
+  const noRightZero = leaveBalanceOverviewMetrics('children_social_additional', 'no_right', [zero], [], [], 'employee', '2027', '2027-03-01')
+  assert.equal(noRightZero.confirmed.value, '0')
+  assert.equal(noRightZero.remaining.value, 'Права немає')
+
+  const absent = leaveBalanceOverviewMetrics('children_social_additional', 'no_right', [], [], [], 'employee', '2027', '2027-03-01')
+  assert.equal(absent.confirmed.value, '—')
+  assert.equal(absent.remaining.kind, 'unknown')
+
+  const unknown = leaveBalanceOverviewMetrics('children_social_additional', 'unknown', [historical], [], [], 'employee', '2027', '2027-03-01')
+  assert.equal(unknown.confirmed.value, '10')
+  assert.equal(unknown.remaining.value, '6')
+  assert.equal(unknown.remaining.emphasis, true)
+
+  const hasRight = leaveBalanceOverviewMetrics('children_social_additional', 'has_right', [historical], [], [], 'employee', '2027', '2027-03-01')
+  assert.equal(hasRight.remaining.value, '6')
+})
+
+test('attention tasks use typed reasons and context for compact titles and explanations', () => {
+  const base = { employeeId: 'employee', leaveType: 'annual_main', periodStart: null, periodEnd: null, kind: 'review_data', suggestedDays: null }
+  assert.deepEqual(leaveAttentionPresentation({ ...base, reviewReason: 'initial_balance' }), {
+    title: 'Початкові залишки', detail: 'Щорічна основна · Перевірте залишки станом на 01.01.2027', action: 'Керувати', icon: 'balance',
+  })
+  assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'oms_service_additional', reviewReason: 'service_data' }).title, 'Право за стажем ОМС')
+  assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', reviewReason: 'right' }).action, 'Перевірити право')
+  assert.deepEqual(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', periodStart: '2027-01-01', kind: 'needs_confirmation' }), {
+    title: 'Тривалість за рік', detail: 'Додаткова на дітей · Оберіть 10 або 17 днів за 2027 рік', action: 'Обрати тривалість', icon: 'calendar',
+  })
+  const period = leaveAttentionPresentation({ ...base, periodStart: '2027-06-18', periodEnd: '2028-06-17', kind: 'needs_confirmation', suggestedDays: 30 })
+  assert.equal(period.title, 'Підтвердження періоду')
+  assert.equal(period.detail, 'Щорічна основна · 18.06.2027–17.06.2028 · Пропозиція 30 к. дн.')
+  const noSuggestion = leaveAttentionPresentation({ ...base, periodStart: '2027-06-18', periodEnd: '2028-06-17', kind: 'needs_confirmation' })
+  assert.equal(noSuggestion.detail.includes('Пропозиція'), false)
 })
 
 test('balance overview lists all six types and event leave never gets an accumulating balance', () => {
