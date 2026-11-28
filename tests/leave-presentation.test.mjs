@@ -256,15 +256,13 @@ test('focused right editor submits only its selected status and uses the agreed 
     { employeeId: 'e1', leaveType: 'oms_service_additional', status: 'no_right', checkedAt: '2026-11-20T12:00:00Z' },
   ]
   const draft = { annual_main: 'no_right', oms_service_additional: 'has_right' }
-  assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], draft, saved), [
-    { leaveType: 'annual_main', status: 'no_right' },
+  assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }, { value: 'oms_service_additional' }], draft, saved), [
+    { leaveType: 'oms_service_additional', status: 'has_right' },
   ])
   assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], {}, []), [])
-  assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], { annual_main: 'no_right' }, []), [
-    { leaveType: 'annual_main', status: 'no_right' },
-  ])
+  assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], { annual_main: 'no_right' }, []), [])
   assert.equal(effectiveLeaveRightStatus('annual_main','unknown'),'has_right')
-  assert.equal(effectiveLeaveRightStatus('annual_main','no_right'),'no_right')
+  assert.equal(effectiveLeaveRightStatus('annual_main','no_right'),'has_right')
   assert.equal(leaveWorkspaceLabels.oms_service_additional, 'Додаткова за стаж ОМС')
   assert.equal(leaveWorkspaceLabels.study_leave, 'Навчальна')
   assert.equal(leaveWorkspaceLabels.veteran_special_leave, 'Для УБД та інших категорій')

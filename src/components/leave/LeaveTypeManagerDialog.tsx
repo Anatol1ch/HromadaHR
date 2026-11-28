@@ -82,7 +82,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     className="leave-design-dialog leave-management-dialog" returnFocus={returnFocus} busy={reviewBusy} onClose={requestClose}>
     {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <>
       <div className={pane === 'summary' ? 'leave-manager-summary' : 'leave-manager-summary leave-manager-summary-hidden'} aria-hidden={pane !== 'summary'}>
-        <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard} onSaved={onChanged}/>
+        {type === 'annual_main'
+          ? <div className="leave-guaranteed-right" role="status"><ShieldCheck size={17} aria-hidden="true"/><span><strong>Право гарантовано</strong><small>Право на щорічну основну відпустку не потребує окремого підтвердження.</small></span></div>
+          : <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard} onSaved={onChanged}/>}
         <InfoSection className="leave-manager-accounting" title="Поточний стан" icon={<CalendarDays size={17} aria-hidden="true"/>}>
           {!metrics ? <p className="leave-muted">Завантаження показників…</p> : <>
             <dl className="info-grid info-grid-three">

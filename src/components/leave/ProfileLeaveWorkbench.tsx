@@ -5,7 +5,8 @@ import type { LeavePeriodAttentionItem, LeavePeriodAttentionSummary, LeaveType }
 import { fullName, personnelMessage } from '../../employees/model'
 import type { NavigationGuard } from '../employees/useUnsavedChanges'
 import Alert from '../Alert'
-import DataState from '../DataState'
+import { Skeleton } from '../Skeleton'
+import InfoSection from '../InfoSection'
 import LeaveAccountingTable from './LeaveAccountingTable'
 import LeaveJournal from './LeaveJournal'
 import LeaveRegistrationForm from './LeaveRegistrationForm'
@@ -161,24 +162,20 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
       </button>
     </header>
 
-    <LeavePeriodAttentionNotice loading={!current} error={current?.attentionError} items={attentionItems}
-      onOpen={openAttention} onRetry={refresh}/>
-
     {current?.error
       ? <Alert variant="error" action={<button type="button" onClick={refresh}>Повторити</button>}>{current.error}</Alert>
-      : !data ? <DataState kind="loading" message="Завантаження обліку відпусток…"/>
-        : <LeaveAccountingTable data={data} throughDate={throughDate} today={today} attentionItems={attentionItems}
-          onManage={manage}/>}
-
-    <section ref={historyRegion} className="leave-history-section" tabIndex={-1} aria-label="Історія відпусток">
-      {current?.error ? <Alert variant="error" action={<button type="button" onClick={refresh}>Повторити</button>}>
-        Історія поки недоступна. {current.error}
-      </Alert> : !current ? <DataState kind="loading" compact message="Завантаження історії відпусток…"/> :
+      : !data ? <LeaveWorkspaceSkeleton historyRegion={historyRegion}/> : <>
+        <LeavePeriodAttentionNotice loading={!current} error={current?.attentionError} items={attentionItems}
+          onOpen={openAttention} onRetry={refresh}/>
+        <LeaveAccountingTable data={data} throughDate={throughDate} today={today} attentionItems={attentionItems}
+          onManage={manage}/>
+        <section ref={historyRegion} className="leave-history-section" tabIndex={-1} aria-label="Історія відпусток">
         <LeaveJournal employeeId={employeeId} records={history.records} navigationGuard={navigationGuard}
           onChanged={refresh} history={history} context={context} onResume={resumeJournalContext}
           contextReturnLabel={contextSource === 'registration' ? 'Повернутися до оформлення' : 'Показати всю історію'}
-          allowContextActions={contextSource !== 'registration'} profilePresentation/>}
-    </section>
+          allowContextActions={contextSource !== 'registration'} profilePresentation/>
+        </section>
+      </>}
 
     {managerType && <LeaveTypeManagerDialog key={managerType} type={managerType} employeeId={employeeId} data={data}
       employeeName={fullName(employee)} throughDate={throughDate} today={today}
@@ -193,6 +190,43 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         closeRegistration()
         notifySystemToast('success', 'Відпустку зареєстровано', 'Облік та історію оновлено.')
       }}/ >}
+  </div>
+}
+
+function LeaveWorkspaceSkeleton({ historyRegion }: { historyRegion: RefObject<HTMLElement | null> }) {
+  const accountingColumns = 'minmax(0,27fr) minmax(0,17fr) minmax(0,14fr) minmax(0,14fr) minmax(0,16fr) minmax(0,12fr)'
+  const historyColumns = 'minmax(0,20fr) minmax(0,12fr) minmax(0,12fr) minmax(0,8fr) minmax(0,20fr) minmax(0,12fr) minmax(0,16fr)'
+  return <div className="leave-workspace-skeleton" role="status" aria-live="polite" aria-label="Завантаження обліку та історії відпусток">
+    <InfoSection className="leave-accounting-section leave-loading-accounting" title="Облік відпусток" icon={<Wallet size={18} aria-hidden="true"/>}>
+      <div className="leave-loading-accounting-table" aria-hidden="true">
+        <div className="leave-loading-table-head" style={{ gridTemplateColumns: accountingColumns }}>
+          {Array.from({ length: 6 }, (_, index) => <span key={index}><Skeleton className="leave-loading-bar"/></span>)}
+        </div>
+        {Array.from({ length: 6 }, (_, row) => <div className="leave-loading-table-row" key={row} style={{ gridTemplateColumns: accountingColumns }}>
+          {Array.from({ length: 6 }, (_, column) => <span key={column} className={column === 0 ? 'leave-loading-type' : ''}>
+            {column === 0 && <Skeleton className="leave-loading-icon"/>}<Skeleton className={`leave-loading-bar${column === 0 ? ' is-type' : ''}`}/>
+          </span>)}
+        </div>)}
+      </div>
+    </InfoSection>
+    <section ref={historyRegion} className="leave-history-section leave-loading-history" tabIndex={-1} aria-label="Історія відпусток">
+      <div className="leave-history-workspace">
+        <section className="dashboard-panel aid-registry-panel employee-registry-tools leave-history-combined">
+          <header className="employee-group-heading"><h2>Історія відпусток</h2><Skeleton className="leave-loading-count"/></header>
+          <div className="aid-toolbar leave-loading-toolbar"><Skeleton className="leave-loading-search"/><Skeleton className="leave-loading-control"/><Skeleton className="leave-loading-control"/></div>
+        </section>
+        <section className="leave-history-records" aria-hidden="true">
+          <div className="leave-loading-history-table">
+            <div className="leave-loading-table-head" style={{ gridTemplateColumns: historyColumns }}>
+              {Array.from({ length: 7 }, (_, index) => <span key={index}><Skeleton className="leave-loading-bar"/></span>)}
+            </div>
+            {Array.from({ length: 2 }, (_, row) => <div className="leave-loading-table-row" key={row} style={{ gridTemplateColumns: historyColumns }}>
+              {Array.from({ length: 7 }, (_, column) => <span key={column}><Skeleton className="leave-loading-bar"/></span>)}
+            </div>)}
+          </div>
+        </section>
+      </div>
+    </section>
   </div>
 }
 

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleHelp, CircleMinus, Settings2, Wallet } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleHelp, CircleMinus, Settings2, ShieldCheck, Wallet } from 'lucide-react'
 import type { EmployeeLeaveRight, LeavePeriodAttentionItem, LeaveType } from '../../../shared/leave'
 import { leaveTypes } from '../../../shared/leave'
 import DictionaryTable from '../DictionaryTable'
@@ -21,7 +21,8 @@ const columns = [
   { label: 'Дії', width: '12%' },
 ]
 
-function RightStatus({ status }: { status: EmployeeLeaveRight['status'] | 'unknown' }) {
+function RightStatus({ status, guaranteed = false }: { status: EmployeeLeaveRight['status'] | 'unknown'; guaranteed?: boolean }) {
+  if (guaranteed) return <span className="leave-right-status is-has_right"><ShieldCheck size={14} aria-hidden="true"/>Право гарантовано</span>
   const Icon = rightIcons[status]
   return <span className={`leave-right-status is-${status}`}><Icon size={14} aria-hidden="true"/>{rightLabels[status]}</span>
 }
@@ -54,7 +55,7 @@ export default function LeaveAccountingTable({ data, throughDate, today, attenti
             {metrics.note && <small className={`leave-balance-row-note${/Внесіть|Потрібне підтвердження|Оберіть|Перевірте/.test(metrics.note) ? ' is-actionable' : ''}`}>
               {/Внесіть|Потрібне підтвердження|Оберіть|Перевірте/.test(metrics.note) && <CircleAlert size={13} aria-hidden="true"/>}{metrics.note}
             </small>}</span></span></th>
-          <td><RightStatus status={status}/></td>
+          <td><RightStatus status={status} guaranteed={type === 'annual_main'}/></td>
           <td><Metric {...metrics.confirmed}/></td>
           <td><Metric {...metrics.used}/></td>
           <td><Metric {...metrics.remaining}/></td>

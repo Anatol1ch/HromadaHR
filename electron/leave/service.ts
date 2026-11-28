@@ -21,6 +21,14 @@ type LeaveRow = { id: string; employeeId: string; leaveType: PeriodLeaveType; pe
 
 function toPeriod(row: LeaveRow): ConfirmedLeavePeriod { return { ...row, status: 'confirmed' } }
 
+function effectiveRight(right: EmployeeLeaveRight): EmployeeLeaveRight {
+  // A legacy no_right row cannot revoke the baseline annual-main entitlement.
+  // Normalize reads without rewriting the historical SQLite row.
+  return right.leaveType === 'annual_main' && right.status === 'no_right'
+    ? { ...right, status: 'has_right' }
+    : right
+}
+
 // Main-only. Resolve the live connection on every operation, including after restore.
 export class LeaveService {
   constructor(private readonly storage: Pick<Storage, 'getDatabase'>, private readonly isBusy: () => boolean,
@@ -53,7 +61,7 @@ export class LeaveService {
   }
 
   private rights(db: Database.Database, employeeId: string): EmployeeLeaveRight[] {
-    return db.prepare<[string], EmployeeLeaveRight>('SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt FROM employee_leave_rights WHERE employee_id=? ORDER BY leave_type').all(employeeId)
+    return db.prepare<[string], EmployeeLeaveRight>('SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt FROM employee_leave_rights WHERE employee_id=? ORDER BY leave_type').all(employeeId).map(effectiveRight)
   }
   listRights = (employeeId: string) => {
     this.parse(schemas.id, employeeId)
@@ -82,6 +90,7 @@ export class LeaveService {
     this.parse(schemas.id,employeeId)
     const values = this.parse(schemas.rightsInput,input)
     if (new Set(values.map(value => value.leaveType)).size !== values.length) throw new LeaveError('INVALID_ARGUMENTS')
+    if (values.some(value => value.leaveType === 'annual_main' && value.status === 'no_right')) throw new LeaveError('INVALID_ARGUMENTS')
     return this.run(db => db.transaction(() => {
       this.employee(db,employeeId)
       const stamp = new Date().toISOString()
@@ -139,7 +148,7 @@ export class LeaveService {
         confirmed_days AS confirmedDays,reference_entitlement_days AS referenceEntitlementDays
         FROM leave_period_balances ORDER BY employee_id,period_start,id`).all().map(toPeriod)
       const rights = db.prepare<[], EmployeeLeaveRight>(
-        'SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt FROM employee_leave_rights').all()
+        'SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt FROM employee_leave_rights').all().map(effectiveRight)
       const starts = new Map(db.prepare<[], {employeeId:string;acquiredOn:string}>(
         'SELECT employee_id AS employeeId,acquired_on AS acquiredOn FROM employee_service_leave_start').all()
         .map(row => [row.employeeId,row.acquiredOn]))

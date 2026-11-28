@@ -44,17 +44,17 @@ async function fixture(t, manifest=migrations) {
   return {root,file,connection,handles,personnel,details,employee,service,period,register,update}
 }
 
-test('rights are explicit, six independent current states and never award or gate days',async t=>{
+test('rights stay independent by type and annual main remains baseline without awarding or gating days',async t=>{
   const f=await fixture(t)
   const types=['annual_main','oms_service_additional','children_social_additional','study_leave','veteran_special_leave','chernobyl_special_leave']
   assert.deepEqual(f.service.listRights(f.employee.id),[])
   const [p]=f.service.savePeriods(f.employee.id,[f.period(2024,30)])
   assert.deepEqual(f.service.listRights(f.employee.id),[])
-  let rights=f.service.saveRights(f.employee.id,types.map(leaveType=>({leaveType,status:'no_right'})))
+  let rights=f.service.saveRights(f.employee.id,types.map(leaveType=>({leaveType,status:leaveType==='annual_main'?'has_right':'no_right'})))
   assert.equal(rights.length,6);assert.ok(rights.every(r=>r.checkedAt.endsWith('Z')))
   const before=f.service.getBalances(f.employee.id)
   const record=f.register([{periodId:p.id,days:16}])
-  assert.equal(f.service.listRights(f.employee.id).find(r=>r.leaveType==='annual_main').status,'no_right')
+  assert.equal(f.service.listRights(f.employee.id).find(r=>r.leaveType==='annual_main').status,'has_right')
   rights=f.service.saveRights(f.employee.id,[{leaveType:'study_leave',status:'has_right'}])
   assert.equal(rights.find(r=>r.leaveType==='study_leave').status,'has_right')
   assert.equal(rights.find(r=>r.leaveType==='veteran_special_leave').status,'no_right')
@@ -68,7 +68,7 @@ test('rights are explicit, six independent current states and never award or gat
   f.service.savePeriods(f.employee.id,[f.period(2024,28)])
   assert.equal(f.service.getBalances(f.employee.id)[0].availableDays,28)
   assert.deepEqual(f.service.getRecord(record.id),cancelled)
-  assert.equal(f.service.listRights(f.employee.id).find(right => right.leaveType === 'annual_main').status,'no_right')
+  assert.equal(f.service.listRights(f.employee.id).find(right => right.leaveType === 'annual_main').status,'has_right')
   const second=f.personnel.createEmployee({...f.details,firstName:'Другий'})
   assert.deepEqual(f.service.listRights(second.id),[])
   f.connection.database.exec("CREATE TRIGGER test_right_delete_failure BEFORE DELETE ON employee_leave_rights BEGIN SELECT RAISE(ABORT,'test'); END;")
@@ -84,17 +84,35 @@ test('rights are explicit, six independent current states and never award or gat
 test('rights validation, busy guards and partial write rollback are controlled',async t=>{
   const f=await fixture(t),db=f.connection.database
   const initial=f.service.saveRights(f.employee.id,[{leaveType:'annual_main',status:'has_right'}])
+  assert.throws(()=>f.service.saveRights(f.employee.id,[{leaveType:'annual_main',status:'no_right'}]),code('INVALID_ARGUMENTS'))
   for(const input of [[],[{leaveType:'unknown',status:'has_right'}],[{leaveType:'annual_main',status:'maybe'}],[{leaveType:'annual_main',status:'has_right',checkedAt:'forged'}],[{leaveType:'annual_main',status:null},{leaveType:'annual_main',status:'has_right'}]])assert.throws(()=>f.service.saveRights(f.employee.id,input),code('INVALID_ARGUMENTS'))
   assert.throws(()=>f.service.saveRights(randomUUID(),[{leaveType:'annual_main',status:'has_right'}]),code('NOT_FOUND'))
   const busy=new LeaveService({getDatabase:()=>db},()=>true)
   assert.throws(()=>busy.listRights(f.employee.id),code('BUSY'))
   assert.throws(()=>busy.saveRights(f.employee.id,[{leaveType:'annual_main',status:null}]),code('BUSY'))
   db.exec("CREATE TRIGGER test_right_failure BEFORE INSERT ON employee_leave_rights WHEN NEW.leave_type='study_leave' BEGIN SELECT RAISE(ABORT,'test'); END;")
-  assert.throws(()=>f.service.saveRights(f.employee.id,[{leaveType:'annual_main',status:'no_right'},{leaveType:'study_leave',status:'has_right'}]))
+  assert.throws(()=>f.service.saveRights(f.employee.id,[{leaveType:'annual_main',status:'has_right'},{leaveType:'study_leave',status:'has_right'}]))
   assert.deepEqual(f.service.listRights(f.employee.id),initial)
   db.exec('DROP TRIGGER test_right_failure;')
   assert.throws(()=>db.prepare('INSERT INTO employee_leave_rights VALUES (?,?,?,?)').run(f.employee.id,'wrong','has_right','now'))
   assert.deepEqual(db.pragma('integrity_check'),[{integrity_check:'ok'}])
+})
+
+test('legacy annual-main no_right is read as guaranteed without rewriting storage and does not block accounting',async t=>{
+  const f=await fixture(t),db=f.connection.database
+  const [period]=f.service.savePeriods(f.employee.id,[f.period(2024,8)])
+  db.prepare('INSERT INTO employee_leave_rights(employee_id,leave_type,status,checked_at) VALUES (?,?,?,?)')
+    .run(f.employee.id,'annual_main','no_right','2025-01-01T00:00:00.000Z')
+
+  assert.equal(f.service.listRights(f.employee.id).find(right=>right.leaveType==='annual_main').status,'has_right')
+  assert.equal(db.prepare("SELECT status FROM employee_leave_rights WHERE employee_id=? AND leave_type='annual_main'").get(f.employee.id).status,'no_right')
+  const attention=f.service.getPeriodAttention('2026-11-28')
+  assert.ok(attention.items.some(item=>item.employeeId===f.employee.id&&item.leaveType==='annual_main'&&item.reviewReason==='initial_balance'))
+  assert.throws(()=>f.service.saveRights(f.employee.id,[{leaveType:'annual_main',status:'no_right'}]),code('INVALID_ARGUMENTS'))
+  const record=f.service.registerLeave({requestId:randomUUID(),employeeId:f.employee.id,leaveType:'annual_main',startDate:'2027-01-04',endDate:'2027-01-05',
+    usedDays:2,orderNumber:'№ 1',orderDate:'2027-01-03',durationExplanation:null,allocations:[{periodId:period.id,days:2}]})
+  assert.equal(record.leaveType,'annual_main')
+  assert.equal(f.service.getBalances(f.employee.id)[0].availableDays,6)
 })
 
 test('v9 to v12 preserves registrations, cancellations, balances and protective source; restore remains immutable',async t=>{
