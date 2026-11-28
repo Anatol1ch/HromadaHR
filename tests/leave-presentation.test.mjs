@@ -1,7 +1,7 @@
 import { leaveRecordBelongsToEmployee, journalRows, emptyLeaveFilters, contextualLeaveFilters } from '../src/components/leave/registry.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { balanceSummary, allocationDraft, formatLeaveDays, formatLeaveDayCount, formatLeaveCount, leaveBalanceOverviewMetrics, leaveOverviewAccounting, leaveOverviewCompactNoRight, leaveOverviewMetrics, leaveOverviewProposals, specialLeaveAnnualAvailability, specialLeaveAnnualMetrics } from '../src/components/leave/summary.ts'
+import { balanceSummary, allocationDraft, allocatablePeriods, formatLeaveDays, formatLeaveDayCount, formatLeaveCount, leaveBalanceOverviewMetrics, leaveOverviewAccounting, leaveOverviewCompactNoRight, leaveOverviewMetrics, leaveOverviewProposals, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability, specialLeaveAnnualMetrics } from '../src/components/leave/summary.ts'
 import { leavePeriodAttentionTarget } from '../src/components/leave/attention.ts'
 import { changedLeaveRights } from '../src/components/leave/rights-draft.ts'
 import { leaveWorkspaceLabels, rightLabels } from '../src/components/leave/presentation.ts'
@@ -233,6 +233,30 @@ test('manual allocation starts empty, validates row limits and counts only eligi
   assert.equal(revised.total, 2)
   assert.equal(allocationDraft(rows, draft, 6).shortfall, 0)
   assert.deepEqual(draft, { old: '2', next: '4' })
+})
+
+test('registration uses the accounting period covering its start and only offers FIFO-eligible balances', () => {
+  const periods = [
+    { periodStart: '2026-10-15', periodEnd: '2027-10-14', status: 'proposed' },
+    { periodStart: '2027-10-15', periodEnd: '2028-10-14', status: 'proposed' },
+  ]
+  assert.equal(registrationPeriodAtStart(periods, '2027-01-15')?.periodStart, '2026-10-15')
+  assert.equal(registrationPeriodAtStart(periods, '2027-10-15')?.periodStart, '2027-10-15')
+  assert.equal(registrationPeriodAtStart(periods, '2028-10-15'), null)
+
+  const balances = [
+    { id: 'current', periodStart: '2026-10-15', availableDays: 8 },
+    { id: 'future', periodStart: '2027-10-15', availableDays: 30 },
+    { id: 'empty', periodStart: '2025-10-15', availableDays: 0 },
+  ]
+  assert.deepEqual(allocatablePeriods(balances, '2027-01-15').map(period => period.id), ['current'])
+  assert.deepEqual(allocatablePeriods(balances, null), [])
+})
+
+test('server FIFO proposal is presented as an editable draft without persistence', () => {
+  const proposal = { allocations: [{ periodId: 'older', days: 7 }, { periodId: 'current', days: 3 }], shortfall: 0 }
+  assert.deepEqual(recommendedAllocationDraft(proposal), { older: '7', current: '3' })
+  assert.deepEqual(proposal.allocations, [{ periodId: 'older', days: 7 }, { periodId: 'current', days: 3 }])
 })
 
 test('resumed allocation requires explicit removal of unavailable period values', () => {

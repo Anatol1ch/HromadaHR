@@ -227,6 +227,11 @@
 }
 .leave-allocation-state { display:grid; flex:1 1 15rem; gap:var(--space-1); min-width:0; padding:var(--space-2) var(--space-3); border-radius:var(--radius-control); background:var(--surface-card); }
 .leave-allocation-state strong { color:var(--accent-hover); font-variant-numeric:tabular-nums; }
+.leave-allocation-manual { margin-top:var(--space-2); border-top:1px solid var(--border-surface); }
+.leave-allocation-manual > summary { width:fit-content; max-width:100%; padding-block:var(--space-2); color:var(--accent-hover); cursor:pointer; font-weight:600; }
+.leave-allocation-manual > summary:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; border-radius:var(--radius-control); }
+.leave-allocation-manual[open] > summary { margin-bottom:var(--space-2); }
+.leave-allocation-manual > .leave-allocation-summary { margin-top:var(--space-2); }
 .leave-allocation-track { height:6px; overflow:hidden; border-radius:6px; background:var(--accent-soft); }
 .leave-allocation-track > span { display:block; height:100%; border-radius:inherit; background:var(--accent); }
 .leave-registration .secondary-button.leave-confirm-period { min-height:var(--control-height-compact); white-space:normal; }

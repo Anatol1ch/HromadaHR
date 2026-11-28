@@ -10,8 +10,8 @@ import BalanceEditor from './BalanceEditor'
 import { historicalBalancePeriods, type Period } from './draft'
 import { leaveLabels } from './presentation'
 
-export default function RegistrationBalanceEditor({ employeeId, employeeName, type, throughDate, navigationGuard, onReturn }: {
-  employeeId: string; employeeName?: string; type: PeriodLeaveType; throughDate: string
+export default function RegistrationBalanceEditor({ employeeId, employeeName, type, throughDate, focusPeriodStart, navigationGuard, onReturn }: {
+  employeeId: string; employeeName?: string; type: PeriodLeaveType; throughDate: string; focusPeriodStart?: string
   navigationGuard: RefObject<NavigationGuard>; onReturn: (saved: boolean) => void
 }) {
   const [retry, setRetry] = useState(0)
@@ -42,6 +42,7 @@ export default function RegistrationBalanceEditor({ employeeId, employeeName, ty
   if (data) return <BalanceEditor employeeId={employeeId} employeeName={employeeName} periods={data.periods}
     type={type} typeLabel={leaveLabels[type]} navigationGuard={navigationGuard} historicalOnly={data.historicalOnly}
     childrenRightStatus={data.childrenRightStatus}
+    focusPeriodStart={focusPeriodStart}
     serviceStart={data.serviceStart} closeLabel="Повернутися до оформлення" onClose={() => onReturn(false)} onSaved={daysWritten => {
       if (!daysWritten) notifySystemToast('success', 'Дату набуття права збережено', 'Пропозиції періодів оновлено.')
       onReturn(daysWritten)

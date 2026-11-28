@@ -41,6 +41,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   const attentionRequest = useRef(0)
   const [managerType, setManagerType] = useState<LeaveType | null>(null)
   const [managerOpener, setManagerOpener] = useState<HTMLElement | null>(null)
+  const [managerFromRegistration, setManagerFromRegistration] = useState(false)
   const [preferredType, setPreferredType] = useState<LeaveType>('annual_main')
   const [creating, setCreating] = useState(false)
   const [context, setContext] = useState<LeaveJournalContext | null>(null)
@@ -105,11 +106,19 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   }
   function manage(type: LeaveType, opener: HTMLElement, target: AttentionTarget = null) {
     navigationGuard.current(() => {
+      setManagerFromRegistration(false)
       setPreferredType(type)
       setManagerOpener(opener)
       setAttentionTarget(target)
       setManagerType(type)
     })
+  }
+  function manageFromRegistration(type: LeaveType, opener: HTMLElement) {
+    setPreferredType(type)
+    setManagerOpener(opener)
+    setAttentionTarget(null)
+    setManagerFromRegistration(true)
+    setManagerType(type)
   }
   function openAttention(item: LeavePeriodAttentionItem, opener: HTMLElement) {
     const target = leavePeriodAttentionTarget(item)
@@ -120,7 +129,8 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
     setManagerType(null)
     setAttentionTarget(null)
     setContext(next)
-    setContextSource('filter')
+    setContextSource(managerFromRegistration ? 'registration' : 'filter')
+    setManagerFromRegistration(false)
     focusHistory()
   }
   function resumeJournalContext() {
@@ -173,10 +183,11 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
       employeeName={fullName(employee)} throughDate={throughDate} today={today}
       attentionItems={attentionItems} attentionTarget={attentionTarget} refreshRevision={refreshRevision}
       navigationGuard={navigationGuard} returnFocus={managerOpener} onAttentionTargetHandled={() => setAttentionTarget(null)}
-      onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null) }}/>}
+      onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
 
     {creating && <LeaveRegistrationForm employeeId={employeeId} employeeName={fullName(employee)} hireDate={employee.hireDate}
       initialType={preferredType} navigationGuard={navigationGuard} history={history} returnFocus={registrationOpener.current}
+      managementOpen={managerFromRegistration} onManageType={manageFromRegistration}
       onClose={closeRegistration} onSaved={() => {
         closeRegistration()
         notifySystemToast('success', 'Відпустку зареєстровано', 'Облік та історію оновлено.')

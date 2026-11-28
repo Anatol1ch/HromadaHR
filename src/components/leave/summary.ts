@@ -1,4 +1,4 @@
-import { isPeriodLeave, type ConfirmedLeavePeriod, type LeaveRecord, type LeaveType, type PeriodBalance, type PeriodLeaveType, type ProposedLeavePeriod } from '../../../shared/leave.ts'
+import { isPeriodLeave, type AllocationProposal, type ConfirmedLeavePeriod, type LeaveRecord, type LeaveType, type PeriodBalance, type PeriodLeaveType, type ProposedLeavePeriod } from '../../../shared/leave.ts'
 import { calendarDays } from '../../../shared/leave-calculations.ts'
 export function balanceSummary(type: PeriodLeaveType, balances: PeriodBalance[], proposals: ProposedLeavePeriod[]) {
   const saved = balances.filter(period => period.leaveType === type)
@@ -209,13 +209,31 @@ export function allocationDraft(available: PeriodBalance[], drafts: Record<strin
   const ignored = Object.entries(drafts).some(([id, value]) => value !== '' && value !== '0' && !available.some(period => period.id === id))
   return {
     values: values.flatMap(entry => entry.days !== null && entry.days > 0 ? [{ periodId: entry.periodId, days: entry.days }] : []),
-    invalid, total, shortfall: days - capacity, complete: invalid.size === 0 && total === days && (!requireAvailableDrafts || !ignored),
+    invalid, total, capacity, shortfall: days - capacity, complete: invalid.size === 0 && total === days && (!requireAvailableDrafts || !ignored),
     ignored,
     message: invalid.size > 0 ? 'Вкажіть ціле число від нуля до доступного залишку.' :
       requireAvailableDrafts && ignored ? 'Перевірте недоступні списання.' :
       total > days ? 'Потрібно прибрати ' + formatLeaveDays(total - days) :
       total < days ? 'Залишилося розподілити ' + formatLeaveDays(days - total) : 'Розподіл завершено',
   }
+}
+
+/** Matches the accounting period that contains the requested leave start date. */
+export function registrationPeriodAtStart<T extends Pick<ConfirmedLeavePeriod | ProposedLeavePeriod, 'periodStart' | 'periodEnd'>>(
+  periods: T[], startDate: string): T | null {
+  return periods.filter(period => period.periodStart <= startDate && period.periodEnd >= startDate)
+    .sort((a, b) => b.periodStart.localeCompare(a.periodStart))[0] ?? null
+}
+
+/** Renderer presents the Main FIFO proposal as the initial editable draft; it never persists it. */
+export function recommendedAllocationDraft(proposal: AllocationProposal): Record<string, string> {
+  return Object.fromEntries(proposal.allocations.map(item => [item.periodId, String(item.days)]))
+}
+
+/** Keep manual allocation choices within the same start-date rule used by Main FIFO. */
+export function allocatablePeriods<T extends { periodStart: string; availableDays: number }>(
+  periods: T[], startDate: string | null): T[] {
+  return startDate ? periods.filter(period => period.availableDays > 0 && period.periodStart <= startDate) : []
 }
 
 export function futureAllocationPeriod(proposals: ProposedLeavePeriod[], saved: ConfirmedLeavePeriod[], throughDate: string) {
