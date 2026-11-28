@@ -170,10 +170,10 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
             <fieldset className="service-accounting-fields" disabled={busy}>
               {mode === 'continuous' && <>
                 <div className="service-accounting-continuous-row">
-                  <div className="recipient-field employee-field"><label htmlFor={id + '-continuous'}>Дата початку безперервної служби *</label><DateField id={id + '-continuous'} value={drafts.continuous.startDate} initialDraft={drafts.continuous.startDraft} max={today} required disabled={busy} error={visibleErrors ? activeFields.startDate : undefined} onDraftChange={text => changeDraft('continuous', { ...drafts.continuous, startDraft: text })} onChange={date => changeDraft('continuous', { startDate: date, startDraft: formatDateInput(date) })}/></div>
+                  <label htmlFor={id + '-continuous'}>Дата початку безперервної служби *</label>
+                  <DateField id={id + '-continuous'} value={drafts.continuous.startDate} initialDraft={drafts.continuous.startDraft} max={today} required disabled={busy} error={visibleErrors ? activeFields.startDate : undefined} onDraftChange={text => changeDraft('continuous', { ...drafts.continuous, startDraft: text })} onChange={date => changeDraft('continuous', { startDate: date, startDraft: formatDateInput(date) })}/>
                   {hasHireDate && <button type="button" className="secondary-button service-accounting-copy-date" disabled={busy} onClick={() => changeDraft('continuous', { startDate: hireDate, startDraft: formatDateInput(hireDate) })}><CalendarCheck size={16} aria-hidden="true"/>Використати дату прийняття</button>}
                 </div>
-                {visibleErrors && activeFields.startDate && <span className="field-error">{activeFields.startDate}</span>}
               </>}
               {mode === 'periods' && <>
                 <ServicePeriodEditor rows={drafts.periods} errors={visibleErrors ? activeFields.periods : {}} today={today} hireDate={hireDate} busy={busy} hasHireDate={hasHireDate} createId={() => crypto.randomUUID()} onChange={periods => changeDraft('periods', periods)}/>
@@ -185,16 +185,14 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
                 </div>
                 <div className="service-accounting-snapshot-divider" aria-hidden="true"/>
                 <div className="service-accounting-continuous-row">
-                  <div className="recipient-field employee-field">
-                    <label htmlFor={id + '-as-of'}>Стаж визначено станом на *</label>
-                    <DateField id={id + '-as-of'} value={drafts.snapshot.asOfDateIso} initialDraft={drafts.snapshot.asOfDate} max={today} required disabled={busy} error={visibleErrors ? activeFields.snapshot.asOfDate : undefined} onDraftChange={text => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: text })} onChange={date => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: formatDateInput(date), asOfDateIso: date })}/>
-                    {!hasHireDate && <span id={id + '-snapshot-hire-date-help'} className="visually-hidden">Дія недоступна: дата прийняття відсутня, некоректна або пізніша за сьогодні.</span>}
-                  </div>
+                  <label htmlFor={id + '-as-of'}>Стаж визначено станом на *</label>
+                  <DateField id={id + '-as-of'} value={drafts.snapshot.asOfDateIso} initialDraft={drafts.snapshot.asOfDate} max={today} required disabled={busy} error={visibleErrors ? activeFields.snapshot.asOfDate : undefined} onDraftChange={text => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: text })} onChange={date => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: formatDateInput(date), asOfDateIso: date })}/>
                   <button type="button" className="secondary-button service-accounting-copy-date" disabled={busy || !hasHireDate || drafts.snapshot.asOfDateIso === hireDate}
                     aria-describedby={!hasHireDate ? id + '-snapshot-hire-date-help' : undefined}
                     onClick={() => { const next = snapshotDraftWithHireDate(drafts.snapshot, hireDate, today); if (next) changeDraft('snapshot', next) }}>
                     <CalendarCheck size={16} aria-hidden="true"/>Використати дату прийняття
                   </button>
+                  {!hasHireDate && <span id={id + '-snapshot-hire-date-help'} className="visually-hidden">Дія недоступна: дата прийняття відсутня, некоректна або пізніша за сьогодні.</span>}
                 </div>
               </div>}
             </fieldset>
