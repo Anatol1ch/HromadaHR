@@ -318,3 +318,7 @@ Read-only цільово перевірено `Anatol1ch/HromadaAID` за SHA `3
 ### Етап 9.12.15 – Спільна геометрія Shell
 
 Джерело: read-only `Anatol1ch/HromadaAID`, SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; переглянуто `src/App.tsx` (`topbar-inner`, структурований breadcrumb) і `src/styles.css` (спільний gutter токен). Рішення: адаптувати лише layout-принцип до наявного HromadaHR Shell. Причина: однакові горизонтальні межі topbar/контенту та стабільна послідовність breadcrumb без сторінкових винятків. Фактичний стан: `--workspace-inline-gutter` є єдиним responsive значенням для toggle, breadcrumb area, bell та контентного поля; кольори й leave UI лишилися HromadaHR. Предметні компоненти відпусток у HromadaAID не виявлялися/не переносилися.
+
+### Етап 9.12.15.2 – Повторне використання UI
+
+HromadaAID read-only повторно звірено за remote HEAD `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; перевірені приклади `src/RecipientRegistry.tsx` і `src/AidRegistry.tsx` не містять потрібного кадрового attention-grid або snapshot стажу. Новий інтерфейс зібрано з уже наявних HR патернів `LeaveTypeIcon`, `leave-balance-detail-button`, `DateField` і copy-date дії continuous-режиму. Код, залежності та предметну логіку AID не переносили.

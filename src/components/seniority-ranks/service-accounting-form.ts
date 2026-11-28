@@ -1,5 +1,5 @@
 import type { ServiceAccounting, ServiceAccountingInput, ServicePeriod } from '../../../shared/seniority-ranks.ts'
-import { formatDateInput, parseDateInput, todayIsoDate } from '../../lib/dates.ts'
+import { formatDateInput, isIsoCalendarDate, parseDateInput, todayIsoDate } from '../../lib/dates.ts'
 import { snapshotErrors, snapshotInput, type SnapshotDraft } from './service-accounting-model.ts'
 
 export type ServiceAccountingMode = ServiceAccountingInput['mode']
@@ -26,6 +26,11 @@ export type ServiceAccountingDraftErrors = {
   form?: string
 }
 export type ServiceAccountingDraftResult = { input?: ServiceAccountingInput; errors: ServiceAccountingDraftErrors }
+
+export function snapshotDraftWithHireDate(draft: ServiceAccountingDrafts['snapshot'], hireDate: string, today = todayIsoDate()): ServiceAccountingDrafts['snapshot'] | null {
+  if (!isIsoCalendarDate(hireDate) || hireDate > today) return null
+  return { ...draft, asOfDate: formatDateInput(hireDate), asOfDateIso: hireDate }
+}
 
 const emptyPeriod = (id: string): ServicePeriodDraft => ({ id, startDate: '', startDraft: '', endDate: '', endDraft: '', current: false })
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canSaveServiceAccounting, createServiceAccountingDrafts, serviceAccountingDraftInput } from '../src/components/seniority-ranks/service-accounting-form.ts'
+import { canSaveServiceAccounting, createServiceAccountingDrafts, serviceAccountingDraftInput, snapshotDraftWithHireDate } from '../src/components/seniority-ranks/service-accounting-form.ts'
 
 const id1 = '00000000-0000-4000-8000-000000000001'
 const id2 = '00000000-0000-4000-8000-000000000002'
@@ -39,6 +39,16 @@ test('editor initializes each persisted mode from its original source facts and 
     { id: id1, startDate: '2010-01-01', startDraft: '01.01.2010', endDate: '2012-12-31', endDraft: '31.12.2012', current: false },
     { id: id2, startDate: '2015-03-04', startDraft: '04.03.2015', endDate: '', endDraft: '', current: true },
   ])
+})
+
+test('snapshot hire-date shortcut changes only the as-of date and rejects missing, malformed or future hire dates', () => {
+  const snapshot = { years: '8', months: '4', days: '12', asOfDate: '01.01.2026', asOfDateIso: '2026-01-01' }
+  assert.deepEqual(snapshotDraftWithHireDate(snapshot, '2019-10-15', '2027-01-15'), {
+    years: '8', months: '4', days: '12', asOfDate: '15.10.2019', asOfDateIso: '2019-10-15',
+  })
+  assert.equal(snapshotDraftWithHireDate(snapshot, '', '2027-01-15'), null)
+  assert.equal(snapshotDraftWithHireDate(snapshot, '31.02.2019', '2027-01-15'), null)
+  assert.equal(snapshotDraftWithHireDate(snapshot, '2027-01-16', '2027-01-15'), null)
 })
 
 test('continuous draft submits only a validated calendar date and blocks future or partial text', () => {

@@ -197,7 +197,11 @@
 .employee-form-modal .employee-form-grid.service-accounting-snapshot-grid { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .service-accounting-snapshot-divider { grid-column: 1 / -1; width: 100%; border-top: 1px solid var(--border-surface); }
 .service-accounting-snapshot-date-row { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; align-items: center; min-width: 0; }
-.service-accounting-snapshot-date-label { grid-column: 1 / span 2; }
+.service-accounting-snapshot-date-label { grid-column: 1 / span 2; display:grid; justify-items:start; align-content:center; gap:var(--space-1); }
+.service-accounting-snapshot-copy-date { min-height:28px; padding:0; font-size:12px; }
+.service-accounting-snapshot-copy-date:hover:not(:disabled) { text-decoration:underline; }
+.service-accounting-snapshot-copy-date:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; border-radius:var(--radius-control); }
+.service-accounting-snapshot-copy-date:disabled { opacity:.6; cursor:default; }
 .service-accounting-snapshot-date { grid-column: 3; min-width: 0; }
 .service-accounting-preview { min-width: 0; }
 .service-accounting-preview > .service-empty-state { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-2); min-height: 100px; text-align: center; }

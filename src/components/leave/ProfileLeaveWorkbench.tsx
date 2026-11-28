@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { BriefcaseBusiness, CalendarDays, ClipboardList, ListChecks, Plus, Settings2, ShieldCheck, Wallet, WalletCards } from 'lucide-react'
+import { CircleAlert, ClipboardList, Plus, Settings2, Wallet } from 'lucide-react'
 import type { EmployeeCard } from '../../../shared/personnel'
 import type { LeavePeriodAttentionItem, LeavePeriodAttentionSummary, LeaveType } from '../../../shared/leave'
 import { fullName, personnelMessage } from '../../employees/model'
@@ -15,9 +15,8 @@ import useAccountingDate from './useAccountingDate'
 import { leaveRecordBelongsToEmployee, type LeaveJournalContext, type RegistrationHistory } from './registry'
 import { notifySystemToast } from '../SystemToastHost'
 import type { LeaveWorkspaceData } from './workspace-data'
-import { leaveAttentionPresentation } from './presentation'
-
-const leaveAttentionIcons = { balance: WalletCards, service: BriefcaseBusiness, right: ShieldCheck, calendar: CalendarDays, period: ListChecks }
+import { leaveAttentionPresentation, leaveWorkspaceLabels } from './presentation'
+import LeaveTypeIcon from './LeaveTypeIcon'
 
 type LoadedWorkspace = {
   key: string
@@ -208,15 +207,22 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
   if (!items.length) return null
   return <section className="leave-attention-list" aria-label="Потрібні дії щодо відпусток">
     <div className="leave-attention-list-heading"><ClipboardList size={17} aria-hidden="true"/><strong>Потрібні дії</strong></div>
+    <div className="leave-attention-grid" role="table" aria-label="Завдання кадровика">
+      <div className="leave-attention-grid-header" role="row">
+        <span role="columnheader">Вид відпустки</span><span role="columnheader">Потрібна дія</span>
+        <span role="columnheader">Що перевірити</span><span role="columnheader">Дії</span>
+      </div>
     {items.map(item => {
       const presentation = leaveAttentionPresentation(item)
-      const Icon = leaveAttentionIcons[presentation.icon]
-      return <div className="leave-attention-item" key={`${item.leaveType}/${item.periodStart ?? item.reviewReason}`}>
-      <Icon className="leave-attention-item-icon" size={17} aria-hidden="true"/>
-      <span className="leave-attention-copy"><strong>{presentation.title}</strong><small>{presentation.detail}</small></span>
-      <button type="button" className="secondary-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
-        <Settings2 size={15} aria-hidden="true"/>{presentation.action}
-      </button>
-    </div>})}
+      return <div className="leave-attention-item" role="row" key={`${item.leaveType}/${item.periodStart ?? ''}/${item.periodEnd ?? ''}/${item.reviewReason ?? item.kind}`}>
+        <span className="leave-attention-cell leave-attention-leave-type" role="cell"><LeaveTypeIcon type={item.leaveType}/><strong>{leaveWorkspaceLabels[item.leaveType]}</strong></span>
+        <span className="leave-attention-cell leave-attention-task" role="cell"><CircleAlert size={15} aria-hidden="true"/><strong>{presentation.task}</strong></span>
+        <span className="leave-attention-cell leave-attention-detail" role="cell">{presentation.detail}</span>
+        <span className="leave-attention-cell leave-attention-action-cell" role="cell"><button type="button" className="secondary-button leave-balance-detail-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
+          <Settings2 size={15} aria-hidden="true"/>{presentation.action}
+        </button></span>
+      </div>
+    })}
+    </div>
   </section>
 }

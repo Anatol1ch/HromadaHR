@@ -217,19 +217,22 @@ test('children historical accounting remains visible but is not presented as ava
   assert.equal(hasRight.remaining.value, '6')
 })
 
-test('attention tasks use typed reasons and context for compact titles and explanations', () => {
+test('attention tasks use typed reasons and context for compact structured rows', () => {
   const base = { employeeId: 'employee', leaveType: 'annual_main', periodStart: null, periodEnd: null, kind: 'review_data', suggestedDays: null }
   assert.deepEqual(leaveAttentionPresentation({ ...base, reviewReason: 'initial_balance' }), {
-    title: 'Початкові залишки', detail: 'Щорічна основна · Перевірте залишки станом на 01.01.2027', action: 'Керувати', icon: 'balance',
+    task: 'Початкові залишки', detail: 'Перевірте залишки станом на 01.01.2027', action: 'Керувати',
   })
-  assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'oms_service_additional', reviewReason: 'service_data' }).title, 'Право за стажем ОМС')
+  assert.deepEqual(leaveAttentionPresentation({ ...base, leaveType: 'oms_service_additional', reviewReason: 'service_data' }), {
+    task: 'Перевірка стажу', detail: 'Уточніть відомості, необхідні для визначення права', action: 'Керувати',
+  })
+  assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', reviewReason: 'right' }).detail, 'Підтвердьте наявність або відсутність права')
   assert.equal(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', reviewReason: 'right' }).action, 'Перевірити право')
   assert.deepEqual(leaveAttentionPresentation({ ...base, leaveType: 'children_social_additional', periodStart: '2027-01-01', kind: 'needs_confirmation' }), {
-    title: 'Тривалість за рік', detail: 'Додаткова на дітей · Оберіть 10 або 17 днів за 2027 рік', action: 'Обрати тривалість', icon: 'calendar',
+    task: 'Вибір тривалості', detail: 'Оберіть 10 або 17 днів за 2027 рік', action: 'Обрати тривалість',
   })
   const period = leaveAttentionPresentation({ ...base, periodStart: '2027-06-18', periodEnd: '2028-06-17', kind: 'needs_confirmation', suggestedDays: 30 })
-  assert.equal(period.title, 'Підтвердження періоду')
-  assert.equal(period.detail, 'Щорічна основна · 18.06.2027–17.06.2028 · Пропозиція 30 к. дн.')
+  assert.equal(period.task, 'Підтвердження періоду')
+  assert.equal(period.detail, '18.06.2027–17.06.2028 · Пропозиція 30 к. дн.')
   const noSuggestion = leaveAttentionPresentation({ ...base, periodStart: '2027-06-18', periodEnd: '2028-06-17', kind: 'needs_confirmation' })
   assert.equal(noSuggestion.detail.includes('Пропозиція'), false)
 })
