@@ -81,6 +81,20 @@ test('initial balance completeness is explicit and invalidated transactionally b
   assert.deepEqual(storage.database.pragma('foreign_key_check'),[])
 })
 
+test('child leave without current right does not generate an initial-balance review task',async t=>{
+  const f=fixture(t),storage=await f.open(),{employee:person}=await employee(storage,'2020-01-01')
+  const leave=new LeaveService({getDatabase:()=>storage.database},()=>false,()=> '2026-06-01')
+  leave.saveRights(person.id,[{leaveType:'children_social_additional',status:'no_right'}])
+  const items=leave.getPeriodAttention('2026-06-01').items.filter(item=>item.employeeId===person.id&&item.leaveType==='children_social_additional')
+  assert.deepEqual(items,[])
+  leave.saveRights(person.id,[{leaveType:'children_social_additional',status:null}])
+  const unknown=leave.getPeriodAttention('2026-06-01').items.filter(item=>item.employeeId===person.id&&item.leaveType==='children_social_additional')
+  assert.equal(unknown.length,1);assert.equal(unknown[0].reviewReason,'right')
+  leave.saveRights(person.id,[{leaveType:'children_social_additional',status:'has_right'}])
+  const right=leave.getPeriodAttention('2026-06-01').items.filter(item=>item.employeeId===person.id&&item.leaveType==='children_social_additional')
+  assert.equal(right.length,1);assert.equal(right[0].reviewReason,'initial_balance')
+})
+
 test('v10 restore preserves old periods and the v11 service date survives reopen and restore', async t => {
   const f = fixture(t)
   const old = await f.open(migrations.slice(0, 10))

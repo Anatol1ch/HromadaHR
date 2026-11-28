@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { balanceSummary, allocationDraft, allocatablePeriods, formatLeaveDays, formatLeaveDayCount, formatLeaveCount, leaveBalanceOverviewMetrics, leaveOverviewAccounting, leaveOverviewCompactNoRight, leaveOverviewMetrics, leaveOverviewProposals, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability, specialLeaveAnnualMetrics } from '../src/components/leave/summary.ts'
 import { leavePeriodAttentionTarget } from '../src/components/leave/attention.ts'
-import { changedLeaveRights } from '../src/components/leave/rights-draft.ts'
+import { changedLeaveRights, effectiveLeaveRightStatus } from '../src/components/leave/rights-draft.ts'
 import { leaveWorkspaceLabels, rightLabels } from '../src/components/leave/presentation.ts'
 import { leaveTypes } from '../shared/leave.ts'
 import { readFileSync } from 'node:fs'
@@ -209,6 +209,12 @@ test('focused right editor submits only its selected status and uses the agreed 
   assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], draft, saved), [
     { leaveType: 'annual_main', status: 'no_right' },
   ])
+  assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], {}, []), [])
+  assert.deepEqual(changedLeaveRights([{ value: 'annual_main' }], { annual_main: 'no_right' }, []), [
+    { leaveType: 'annual_main', status: 'no_right' },
+  ])
+  assert.equal(effectiveLeaveRightStatus('annual_main','unknown'),'has_right')
+  assert.equal(effectiveLeaveRightStatus('annual_main','no_right'),'no_right')
   assert.equal(leaveWorkspaceLabels.oms_service_additional, 'Додаткова за стаж ОМС')
   assert.equal(leaveWorkspaceLabels.study_leave, 'Навчальна')
   assert.equal(leaveWorkspaceLabels.veteran_special_leave, 'Для УБД та інших категорій')

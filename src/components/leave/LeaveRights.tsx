@@ -33,8 +33,8 @@ export default function LeaveRights({employeeId,leaveType,navigationGuard,onSave
     {!saved&&!error&&<DataState kind="loading" compact message="Завантаження статусу права…"/>}
     {saved&&<div className="leave-rights-list">{options.map(option => {
       const right = saved?.find(item => item.leaveType === option.value)
-      const value = draft[option.value] ?? ''
-      const savedValue = right?.status ?? ''
+      const value = draft[option.value] ?? (option.value === 'annual_main' ? 'has_right' : '')
+      const savedValue = right?.status ?? (option.value === 'annual_main' ? 'has_right' : '')
       const savedState = rightStates.find(state => state.value === savedValue)
       return <div className="leave-right-row" key={option.value}>
         <div className="leave-right-description"><LeaveTypeIcon type={option.value}/><div>
@@ -43,7 +43,7 @@ export default function LeaveRights({employeeId,leaveType,navigationGuard,onSave
           {right && <small>Попередня перевірка – {formatDateTime(right.checkedAt)}</small>}
         </div></div>
         <div role="radiogroup" aria-labelledby={radioId + option.value} className="leave-right-switch">
-          {rightStates.map(({ value: state, label, Icon }) => <label key={state}>
+          {rightStates.filter(state => option.value !== 'annual_main' || state.value !== '').map(({ value: state, label, Icon }) => <label key={state}>
             <input type="radio" name={radioId + option.value} value={state} checked={!!saved && value === state} disabled={!saved || busy}
               onChange={() => setDraft(current => ({ ...current, [option.value]: state }))}/>
             <span><Icon size={16} aria-hidden="true"/>{label}</span>

@@ -160,10 +160,18 @@ export class LeaveService {
           periods:employeePeriods, serviceProjection },date).filter(item =>
           !(item.reviewReason==='initial_balance' && reviewed.has(`${employee.id}/${item.leaveType}`)))
         const initialTypes:PeriodLeaveType[]=[]
-        if(employee.hireDate<ELECTRONIC_ACCOUNTING_START) initialTypes.push('annual_main','children_social_additional')
+        if(employee.hireDate<ELECTRONIC_ACCOUNTING_START) {
+          if(employeeRights.find(right=>right.leaveType==='annual_main')?.status!=='no_right') initialTypes.push('annual_main')
+          // A historical child-leave balance is only an action item after HR confirms
+          // that this leave applies. Unknown rights already produce a separate review task.
+          if(employeeRights.find(right=>right.leaveType==='children_social_additional')?.status==='has_right') {
+            initialTypes.push('children_social_additional')
+          }
+        }
         if(employeePeriods.some(period=>period.leaveType==='oms_service_additional'&&period.accountingBasis==='initial_balance') ||
           (serviceLeaveStart!==null&&serviceLeaveStart<ELECTRONIC_ACCOUNTING_START)) initialTypes.push('oms_service_additional')
         for(const leaveType of initialTypes) {
+          if(employeeRights.find(right=>right.leaveType===leaveType)?.status==='no_right') continue
           if(reviewed.has(`${employee.id}/${leaveType}`)||employeeItems.some(item=>item.leaveType===leaveType&&item.reviewReason==='initial_balance')) continue
           employeeItems.push({employeeId:employee.id,leaveType,periodStart:null,periodEnd:null,kind:'review_data',reviewReason:'initial_balance',suggestedDays:null})
         }

@@ -1,7 +1,7 @@
 /* Vertical nav geometry adapted from HromadaAID d3e53cea4047f71af07de195330139e43387a326; see docs/UI-TRANSFER.md. */
 
 
-.app-shell { --sidebar-width:258px; display:flex; min-width:0; min-height:100dvh; }
+.app-shell { --sidebar-width:258px; --workspace-inline-gutter:38px; display:flex; min-width:0; min-height:100dvh; }
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
@@ -21,7 +21,7 @@
 .sidebar > * { flex-shrink: 0; }
 .sidebar-header { min-width:0; height:65px; flex:none; }
 .brand { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; column-gap:8px; width:100%; height:65px; min-width:0; transition:grid-template-columns 220ms cubic-bezier(.4, 0, .2, 1),column-gap 220ms cubic-bezier(.4, 0, .2, 1); }
-.topbar-sidebar-toggle { justify-self:end; }
+.topbar-sidebar-toggle { justify-self:start; }
 .brand-mark { display:grid; grid-column:1; place-items:center; justify-self:center; width:42px; height:42px; background:var(--accent); color:var(--surface-card); border-radius:var(--radius-card); }
 .brand-copy { min-width:0; max-width:180px; overflow:hidden; opacity:1; transition:max-width 220ms cubic-bezier(.4, 0, .2, 1),opacity 160ms ease; }
 .brand-name { font-family: 'Segoe UI', Tahoma, sans-serif; color: var(--accent-hover); font-weight: 800; letter-spacing: -.6px; font-size: 21px; line-height: 25px; }
@@ -57,7 +57,7 @@
 
 .main-area { margin-left:var(--sidebar-width); width:calc(100% - var(--sidebar-width)); min-width:0; min-height:100dvh; transition:margin-left 220ms cubic-bezier(.4, 0, .2, 1),width 220ms cubic-bezier(.4, 0, .2, 1); }
 .topbar { height: 68px; background: var(--surface-card); border-bottom: 1px solid var(--border-surface); display: flex; align-items: center; justify-content: center; padding: 0; }
-.topbar-inner { display:grid; grid-template-columns:calc(var(--control-height) + var(--space-4) + 1px) 1px minmax(0,1fr) auto; align-items:center; gap:var(--space-3); width:100%; min-width:0; margin:0; padding:0 38px; }
+.topbar-inner { display:grid; grid-template-columns:var(--control-height) 1px minmax(0,1fr) auto; align-items:center; gap:var(--space-3); width:100%; min-width:0; margin:0; padding:0 var(--workspace-inline-gutter); }
 .crumb { min-width: 0; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); }
 .crumb ol { display: flex; flex-wrap: nowrap; align-items: center; column-gap:12px; min-width:0; list-style: none; margin: 0; padding: 0; }
 .crumb li { display:inline-flex; align-items:center; flex:0 2 auto; gap:var(--space-2); min-width:0; white-space:nowrap; }
@@ -71,7 +71,7 @@
 .crumb button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; color: var(--accent-hover); background: var(--accent-soft); }
 @media (prefers-reduced-motion:reduce) { .crumb button { transition: none; } }
 
-.content { width: 100%; min-width: 0; padding: 35px 38px var(--space-6); }
+.content { width: 100%; min-width: 0; padding: 35px var(--workspace-inline-gutter) var(--space-6); }
 .home-content { display: flex; flex-direction: column; min-height: calc(100vh - 68px); }
 .home-content > * { flex-shrink: 0; }
 .page-heading { display: flex; justify-content: space-between; align-items: flex-end; margin: 0 0 27px; gap: var(--space-5); }
@@ -112,25 +112,23 @@
 }
 
 @media (max-width: 1280px) {
-  .app-shell { --sidebar-width:244px; }
-  .content { padding-left: 25px; padding-right: 25px; }
-  .topbar-inner { padding-left: 25px; padding-right: 25px; }
+  .app-shell { --sidebar-width:244px; --workspace-inline-gutter:25px; }
 }
 
 @media (max-width: 1100px) {
-  .content { padding-left: 20px; padding-right: 20px; }
-  .topbar-inner { padding-left: 20px; padding-right: 20px; }
+  .app-shell { --workspace-inline-gutter:20px; }
   .page-heading:not(.workspace-heading) h1 { font-size: 32px; }
 }
 @media (max-width: 800px) {
 }
 @media (max-width: 760px) {
   .topbar { height: auto; min-height: 58px; }
-  .topbar-inner { gap:var(--space-2); padding:0 var(--space-3); }
+  .app-shell { --workspace-inline-gutter:var(--space-3); }
+  .topbar-inner { gap:var(--space-2); }
   .crumb ol { column-gap:var(--space-1); }
   .crumb li { gap:var(--space-1); }
   .crumb button { padding-inline:6px; }
-  .content { padding: 18px var(--space-3); }
+  .content { padding: 18px var(--workspace-inline-gutter); }
   .home-content { min-height: calc(100vh - 58px); }
 }
 @media (max-width:600px) {

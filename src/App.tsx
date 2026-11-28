@@ -217,7 +217,7 @@ export default function App() {
           <span className="employee-profile-return-separator" aria-hidden="true" />
           <nav className="crumb" aria-label="Навігаційні крихти">
             <ol>
-              <li className={active === 'home' ? 'crumb-current' : undefined}>{active === 'home' ? <span>Робочий простір</span> :
+              <li>{active === 'home' ? <span>Робочий простір</span> :
                 <button type="button" onClick={() => navigate('home')}>Робочий простір</button>}</li>
               {active==='employees'&&employeeProfileLabel?<>
                 <li><ChevronRight size={15} aria-hidden="true"/><button type="button" onClick={returnToRegistry}>Працівники</button></li>

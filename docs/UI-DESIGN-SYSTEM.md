@@ -116,3 +116,6 @@ Subgrid доречний, якщо сусідні панелі мають змі
 - Еталон «Загальні відомості»: `src/components/employees/EmployeeProfilePage.tsx`, `src/styles/employee-profile.css`.
 - Еталон «Стаж і надбавка»: `src/components/seniority-ranks/ServiceAccountingPanel.tsx`, `ProfileIndicatorPanel.tsx`, `ServiceProjectionView.tsx`, `src/styles/seniority-ranks.css`.
 - Редактори та поля: `src/components/employees/EmployeeForm.tsx`, `src/components/seniority-ranks/ServiceAccountingModal.tsx`, `IndicatorEditor.tsx`, `src/components/Modal.tsx`, `DateField.tsx`, `Select.tsx`.
+### Спільна горизонтальна сітка Shell
+
+У topbar початковий і кінцевий контролі вирівнюються з межами робочого контенту через один адаптивний gutter-токен; середня breadcrumb зона стискається всередині доступного простору. Не розподіляйте breadcrumb сегменти по всій ширині й не компенсуйте геометрію локальними абсолютними позиціями.

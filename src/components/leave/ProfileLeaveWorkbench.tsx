@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Info, Plus, Wallet } from 'lucide-react'
+import { ClipboardList, Plus, Settings2, Wallet } from 'lucide-react'
 import type { EmployeeCard } from '../../../shared/personnel'
 import type { LeavePeriodAttentionItem, LeavePeriodAttentionSummary, LeaveType } from '../../../shared/leave'
 import { fullName, personnelMessage } from '../../employees/model'
@@ -176,7 +176,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         <LeaveJournal employeeId={employeeId} records={history.records} navigationGuard={navigationGuard}
           onChanged={refresh} history={history} context={context} onResume={resumeJournalContext}
           contextReturnLabel={contextSource === 'registration' ? 'Повернутися до оформлення' : 'Показати всю історію'}
-          allowContextActions={contextSource !== 'registration'}/>}
+          allowContextActions={contextSource !== 'registration'} profilePresentation/>}
     </section>
 
     {managerType && <LeaveTypeManagerDialog key={managerType} type={managerType} employeeId={employeeId} data={data}
@@ -205,11 +205,11 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
   </Alert>
   if (!items.length) return null
   return <section className="leave-attention-list" aria-label="Потрібні дії щодо відпусток">
-    <div className="leave-attention-list-heading"><Info size={16} aria-hidden="true"/><strong>Потрібні дії</strong></div>
+    <div className="leave-attention-list-heading"><ClipboardList size={17} aria-hidden="true"/><strong>Потрібні дії</strong></div>
     {items.map(item => <div className="leave-attention-item" key={`${item.leaveType}/${item.periodStart ?? item.reviewReason}`}>
       <span>{attentionDescription(item)}</span>
-      <button type="button" className="secondary-button" onClick={event => onOpen(item, event.currentTarget)}>
-        {item.reviewReason === 'right' ? 'Перевірити право' : item.kind === 'needs_confirmation' && item.leaveType === 'children_social_additional' ? 'Обрати тривалість' : 'Керувати'}
+      <button type="button" className="secondary-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
+        <Settings2 size={15} aria-hidden="true"/>{item.reviewReason === 'right' ? 'Перевірити право' : item.kind === 'needs_confirmation' && item.leaveType === 'children_social_additional' ? 'Обрати тривалість' : 'Керувати'}
       </button>
     </div>)}
   </section>

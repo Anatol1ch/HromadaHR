@@ -17,6 +17,7 @@ import type { LeaveWorkspaceData } from './workspace-data'
 import { personnelMessage } from '../../employees/model'
 import { notifySystemToast } from '../SystemToastHost'
 import type { Period } from './draft'
+import { effectiveLeaveRightStatus } from './rights-draft'
 
 const periodTypes: readonly PeriodLeaveType[] = ['annual_main', 'oms_service_additional', 'children_social_additional']
 type Pane = 'summary' | 'periods'
@@ -32,7 +33,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   const [serviceStartError, setServiceStartError] = useState('')
   const [reviewBusy, setReviewBusy] = useState(false)
   const [reviewError, setReviewError] = useState('')
-  const status = data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown'
+  const status = effectiveLeaveRightStatus(type, data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown')
   const proposals = data ? leaveOverviewProposals(type, status, data.proposals, throughDate, today) : []
   const metrics = data ? leaveBalanceOverviewMetrics(type, status, data.balances, proposals, data.records,
     data.employeeId, today.slice(0, 4), today, attentionItems.find(item => item.leaveType === type)) : undefined
