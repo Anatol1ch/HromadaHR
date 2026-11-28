@@ -196,13 +196,15 @@
 .service-accounting-snapshot-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; column-gap: 16px; min-width: 0; }
 .employee-form-modal .employee-form-grid.service-accounting-snapshot-grid { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .service-accounting-snapshot-divider { grid-column: 1 / -1; width: 100%; border-top: 1px solid var(--border-surface); }
-.service-accounting-snapshot-date-row { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; align-items: center; min-width: 0; }
-.service-accounting-snapshot-date-label { grid-column: 1 / span 2; display:grid; justify-items:start; align-content:center; gap:var(--space-1); }
-.service-accounting-snapshot-copy-date { min-height:28px; padding:0; font-size:12px; }
-.service-accounting-snapshot-copy-date:hover:not(:disabled) { text-decoration:underline; }
+.service-accounting-snapshot-date-row { display: grid; grid-column: 1 / -1; grid-template-columns:minmax(12rem,1fr) minmax(0,2fr); column-gap:var(--space-3); align-items:center; min-width:0; }
+.service-accounting-snapshot-date-label { min-width:0; }
+.service-accounting-snapshot-date-controls { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:end; gap:var(--space-2); min-width:0; }
+.service-accounting-snapshot-copy-date { height:auto; min-height:var(--control-height-compact); padding:var(--space-1) var(--space-2); gap:var(--space-1); font-size:12px; white-space:nowrap; }
+.service-accounting-snapshot-copy-date:hover:not(:disabled) { background:var(--surface-panel); }
 .service-accounting-snapshot-copy-date:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; border-radius:var(--radius-control); }
 .service-accounting-snapshot-copy-date:disabled { opacity:.6; cursor:default; }
-.service-accounting-snapshot-date { grid-column: 3; min-width: 0; }
+.service-accounting-snapshot-copy-date svg { flex:none; }
+.service-accounting-snapshot-date { min-width:0; }
 .service-accounting-preview { min-width: 0; }
 .service-accounting-preview > .service-empty-state { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-2); min-height: 100px; text-align: center; }
 .service-accounting-preview-result { display: grid; justify-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-surface); border-radius: var(--radius-panel); background: var(--accent-soft); text-align: center; }
@@ -235,11 +237,12 @@
   .service-accounting-snapshot-fields { grid-template-columns: minmax(0, 1fr); }
   .employee-form-modal .employee-form-grid.service-accounting-snapshot-grid { grid-template-columns: minmax(0, 1fr); }
   .service-accounting-snapshot-date-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); }
-  .service-accounting-snapshot-date-label, .service-accounting-snapshot-date { grid-column: 1; }
+  .service-accounting-snapshot-date-controls { grid-template-columns:minmax(0,1fr); justify-items:start; }
+  .service-accounting-snapshot-date { width:100%; }
 }
 @media (max-width: 520px) {
   .service-period-dates { grid-template-columns: minmax(0, 1fr); }
-  .service-accounting-snapshot-divider, .service-accounting-snapshot-date { grid-column: 1; }
+  .service-accounting-snapshot-divider { grid-column: 1; }
   .service-period-actions { grid-template-columns: minmax(0, 1fr); }
   .service-accounting-footer { align-items: stretch; flex-direction: column; }
   .service-period-actions > button, .service-accounting-footer > button, .service-accounting-footer .employee-form-actions > button { width: 100%; }

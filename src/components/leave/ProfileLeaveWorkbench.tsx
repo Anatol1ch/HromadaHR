@@ -216,7 +216,7 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
       const presentation = leaveAttentionPresentation(item)
       return <div className="leave-attention-item" role="row" key={`${item.leaveType}/${item.periodStart ?? ''}/${item.periodEnd ?? ''}/${item.reviewReason ?? item.kind}`}>
         <span className="leave-attention-cell leave-attention-leave-type" role="cell"><LeaveTypeIcon type={item.leaveType}/><strong>{leaveWorkspaceLabels[item.leaveType]}</strong></span>
-        <span className="leave-attention-cell leave-attention-task" role="cell"><CircleAlert size={15} aria-hidden="true"/><strong>{presentation.task}</strong></span>
+        <span className="leave-attention-cell leave-attention-task" role="cell"><span><CircleAlert size={15} aria-hidden="true"/><strong>{presentation.task}</strong></span></span>
         <span className="leave-attention-cell leave-attention-detail" role="cell">{presentation.detail}</span>
         <span className="leave-attention-cell leave-attention-action-cell" role="cell"><button type="button" className="secondary-button leave-balance-detail-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
           <Settings2 size={15} aria-hidden="true"/>{presentation.action}

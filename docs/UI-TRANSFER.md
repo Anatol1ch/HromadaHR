@@ -808,3 +808,9 @@ Breadcrumb root link і root span тепер мають однаковий го�
 ### Етап 9.12.15.2 – Структура завдань, центрування й дата snapshot
 
 Цільово звірено read-only HromadaAID `364f547200ebd63f9a2fe6592fae0768e77e9eb9`, зокрема раніше перевірені `src/RecipientRegistry.tsx` і `src/AidRegistry.tsx`. У доступних перевірених прикладах немає профільного списку кадрових дій або редактора snapshot стажу. Не переносили предметний код і не додавали нових компонентних патернів: увага повторно використовує HR `LeaveTypeIcon`/`leave-balance-detail-button`, а швидка дата стажу — наявну кнопку копіювання дати в режимі continuous, `DateField`, `formatDateInput` і семантичні токени. Адаптації локальні до профільного leave-workbench та `ServiceAccountingModal`; контракти й облікова логіка незмінні.
+
+### Етап 9.12.15.3 – Узгодження leave grid та стажевої дати
+
+Цільово перевірений раніше read-only HromadaAID remote HEAD `364f547200ebd63f9a2fe6592fae0768e77e9eb9` не має потрібних кадрових attention/seniority компонентів; підтверджено `git ls-remote` на початок етапу. Тому повторно використано HromadaHR `LeaveTypeIcon`, `leave-balance-detail-button`, `secondary-button`, `DateField` і семантичні токени без нового UI-патерну з AID.
+
+У профільному attention-grid збережено CSS Grid, частки 27/17/44/12 узгоджують останню вісь з 12% action column `LeaveAccountingTable`; локальний негативний inset компенсує 4px різниці між padding InfoSection і warning-container. `.leave-attention-action` більше не перевизначає геометрію shared кнопки. У профільному журналі стилі застосовуються до всіх `registry-sort-button`, а заголовки без сортування й клітинки також центровані локально; global DictionaryTable не змінено. Snapshot дата використовує secondary кнопку поруч із полем; на вузькій ширині порядок: label → button → DateField.

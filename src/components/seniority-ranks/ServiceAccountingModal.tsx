@@ -187,14 +187,16 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
                 <div className="service-accounting-snapshot-date-row">
                   <div className="recipient-field employee-field service-accounting-snapshot-date-label">
                     <label htmlFor={id + '-as-of'}>Стаж визначено станом на *</label>
-                    <button type="button" className="text-button service-accounting-snapshot-copy-date" disabled={busy || !hasHireDate || drafts.snapshot.asOfDateIso === hireDate}
+                  </div>
+                  <div className="service-accounting-snapshot-date-controls">
+                    <button type="button" className="secondary-button service-accounting-snapshot-copy-date" disabled={busy || !hasHireDate || drafts.snapshot.asOfDateIso === hireDate}
                       aria-describedby={!hasHireDate ? id + '-snapshot-hire-date-help' : undefined}
                       onClick={() => { const next = snapshotDraftWithHireDate(drafts.snapshot, hireDate, today); if (next) changeDraft('snapshot', next) }}>
-                      <CalendarCheck size={15} aria-hidden="true"/>Використати дату прийняття
+                      <CalendarCheck size={15} aria-hidden="true"/>Дата прийняття
                     </button>
                     {!hasHireDate && <span id={id + '-snapshot-hire-date-help'} className="visually-hidden">Дія недоступна: дата прийняття відсутня, некоректна або пізніша за сьогодні.</span>}
+                    <div className="recipient-field employee-field service-accounting-snapshot-date"><DateField id={id + '-as-of'} value={drafts.snapshot.asOfDateIso} initialDraft={drafts.snapshot.asOfDate} max={today} required disabled={busy} error={visibleErrors ? activeFields.snapshot.asOfDate : undefined} onDraftChange={text => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: text })} onChange={date => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: formatDateInput(date), asOfDateIso: date })}/></div>
                   </div>
-                  <div className="recipient-field employee-field service-accounting-snapshot-date"><DateField id={id + '-as-of'} value={drafts.snapshot.asOfDateIso} initialDraft={drafts.snapshot.asOfDate} max={today} required disabled={busy} error={visibleErrors ? activeFields.snapshot.asOfDate : undefined} onDraftChange={text => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: text })} onChange={date => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: formatDateInput(date), asOfDateIso: date })}/></div>
                 </div>
               </div>}
             </fieldset>
