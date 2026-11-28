@@ -99,6 +99,7 @@
 .leave-attention-list-heading,.leave-attention-item { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
 .leave-attention-list-heading { color:var(--feedback-warning-text); font-size:15px; }
 .leave-attention-list-heading svg { flex:none; color:var(--feedback-warning-text); }
+.leave-attention-list .leave-type-icon { color:var(--feedback-warning-text); background:color-mix(in srgb,var(--feedback-warning-bg) 42%,var(--feedback-warning-border)); }
 .leave-attention-grid { display:grid; min-width:0; margin-inline:calc(-1 * var(--space-1)); }
 .leave-attention-grid-header,.leave-attention-item { display:grid; grid-template-columns:minmax(0,27fr) minmax(0,17fr) minmax(0,44fr) minmax(0,12fr); align-items:center; column-gap:0; min-width:0; }
 .leave-attention-grid-header { padding-bottom:var(--space-1); color:var(--feedback-warning-text); font-size:11px; font-weight:650; }
@@ -111,6 +112,7 @@
 .leave-attention-task { justify-content:center; color:var(--feedback-warning-text); text-align:center; }
 .leave-attention-task > span { display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2); min-width:0; }
 .leave-attention-task svg { flex:none; }
+.leave-attention-task > span > svg { color:var(--feedback-warning-text); }
 .leave-attention-task strong { color:var(--color-text); font-weight:550; overflow-wrap:anywhere; }
 .leave-attention-detail { justify-content:center; color:var(--color-text-secondary); font-size:12px; text-align:center; overflow-wrap:anywhere; }
 .leave-attention-action-cell { justify-content:center; }
