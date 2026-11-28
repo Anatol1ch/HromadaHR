@@ -170,8 +170,10 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
             <fieldset className="service-accounting-fields" disabled={busy}>
               {mode === 'continuous' && <>
                 <div className="service-accounting-continuous-row">
-                  <label htmlFor={id + '-continuous'}>Дата початку безперервної служби *</label>
-                  <DateField id={id + '-continuous'} value={drafts.continuous.startDate} initialDraft={drafts.continuous.startDraft} max={today} required disabled={busy} error={visibleErrors ? activeFields.startDate : undefined} onDraftChange={text => changeDraft('continuous', { ...drafts.continuous, startDraft: text })} onChange={date => changeDraft('continuous', { startDate: date, startDraft: formatDateInput(date) })}/>
+                  <div className="recipient-field employee-field service-accounting-date-field">
+                    <label htmlFor={id + '-continuous'}>Дата початку безперервної служби *</label>
+                    <DateField id={id + '-continuous'} value={drafts.continuous.startDate} initialDraft={drafts.continuous.startDraft} max={today} required disabled={busy} error={visibleErrors ? activeFields.startDate : undefined} onDraftChange={text => changeDraft('continuous', { ...drafts.continuous, startDraft: text })} onChange={date => changeDraft('continuous', { startDate: date, startDraft: formatDateInput(date) })}/>
+                  </div>
                   {hasHireDate && <button type="button" className="secondary-button service-accounting-copy-date" disabled={busy} onClick={() => changeDraft('continuous', { startDate: hireDate, startDraft: formatDateInput(hireDate) })}><CalendarCheck size={16} aria-hidden="true"/>Використати дату прийняття</button>}
                 </div>
               </>}
@@ -185,8 +187,10 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
                 </div>
                 <div className="service-accounting-snapshot-divider" aria-hidden="true"/>
                 <div className="service-accounting-continuous-row">
-                  <label htmlFor={id + '-as-of'}>Стаж визначено станом на *</label>
-                  <DateField id={id + '-as-of'} value={drafts.snapshot.asOfDateIso} initialDraft={drafts.snapshot.asOfDate} max={today} required disabled={busy} error={visibleErrors ? activeFields.snapshot.asOfDate : undefined} onDraftChange={text => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: text })} onChange={date => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: formatDateInput(date), asOfDateIso: date })}/>
+                  <div className="recipient-field employee-field service-accounting-date-field">
+                    <label htmlFor={id + '-as-of'}>Стаж визначено станом на *</label>
+                    <DateField id={id + '-as-of'} value={drafts.snapshot.asOfDateIso} initialDraft={drafts.snapshot.asOfDate} max={today} required disabled={busy} error={visibleErrors ? activeFields.snapshot.asOfDate : undefined} onDraftChange={text => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: text })} onChange={date => changeDraft('snapshot', { ...drafts.snapshot, asOfDate: formatDateInput(date), asOfDateIso: date })}/>
+                  </div>
                   <button type="button" className="secondary-button service-accounting-copy-date" disabled={busy || !hasHireDate || drafts.snapshot.asOfDateIso === hireDate}
                     aria-describedby={!hasHireDate ? id + '-snapshot-hire-date-help' : undefined}
                     onClick={() => { const next = snapshotDraftWithHireDate(drafts.snapshot, hireDate, today); if (next) changeDraft('snapshot', next) }}>

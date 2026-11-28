@@ -191,10 +191,11 @@
   .employee-form-modal .employee-form-grid.allowance-fields, .employee-form-modal .employee-form-grid.allowance-document-fields, .employee-form-modal .employee-form-grid.rank-fields { grid-template-columns:minmax(0,1fr); }
 }
 .service-accounting-continuous-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); grid-template-rows: auto auto auto; align-items: stretch; column-gap: var(--space-3); row-gap: var(--space-1); min-width: 0; }
-.service-accounting-continuous-row > label { grid-column: 1; grid-row: 1; color: var(--color-text-label); font-size: 12px; font-weight: 600; }
-.service-accounting-continuous-row > .date-field-control { grid-column: 1; grid-row: 2; align-self: end; width: 100%; min-width: 0; }
-.service-accounting-continuous-row > .recipient-field-error { grid-column: 1; grid-row: 3; }
-.service-accounting-copy-date { display: inline-flex; grid-column: 2; grid-row: 2; align-items: center; align-self: end; justify-content: center; justify-self: stretch; min-width: 0; min-height: var(--control-height); height: auto; white-space: normal; text-align: center; }
+.service-accounting-date-field { display: grid; grid-column: 1; grid-row: 1 / span 3; grid-template-rows: subgrid; gap: var(--space-1); min-width: 0; }
+.service-accounting-date-field > label { grid-row: 1; color: var(--color-text-label); font-size: 12px; font-weight: 600; }
+.service-accounting-date-field > .date-field-control { grid-row: 2; width: 100%; min-width: 0; }
+.service-accounting-date-field > .recipient-field-error { grid-row: 3; }
+.service-accounting-copy-date { display: inline-flex; grid-column: 2; grid-row: 2; align-items: center; align-self: end; justify-content: center; justify-self: stretch; width: 100%; min-width: 0; min-height: var(--control-height); height: var(--control-height); white-space: normal; text-align: center; }
 .service-accounting-copy-date svg, .service-period-actions svg { flex: none; }
 .service-accounting-snapshot-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; column-gap: 16px; min-width: 0; }
 .employee-form-modal .employee-form-grid.service-accounting-snapshot-grid { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
