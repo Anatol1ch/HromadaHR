@@ -156,9 +156,9 @@ test('leave accounting metrics distinguish missing balances from confirmed zero 
 
 test('period attention carries the selected type and period into contextual management', () => {
   const period={employeeId:'employee',leaveType:'oms_service_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',kind:'needs_confirmation',suggestedDays:9}
-  assert.deepEqual(leavePeriodAttentionTarget(period), { type:'oms_service_additional',periodStart:'2027-01-01',reviewRight:false })
+  assert.deepEqual(leavePeriodAttentionTarget(period), { type:'oms_service_additional',periodStart:'2027-01-01',reviewRight:false,reviewReason:undefined })
   const review={...period,kind:'review_data',reviewReason:'right',suggestedDays:null}
-  assert.deepEqual(leavePeriodAttentionTarget(review), { type:'oms_service_additional',periodStart:null,reviewRight:true })
+  assert.deepEqual(leavePeriodAttentionTarget(review), { type:'oms_service_additional',periodStart:null,reviewRight:true,reviewReason:'right' })
 })
 
 test('summaries keep missing distinct from zero, count all registered days and isolate three types', () => {

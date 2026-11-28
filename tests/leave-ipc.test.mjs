@@ -48,7 +48,13 @@ test('typed leave IPC validates sender and payloads and completes service roundt
       confirmRestore: () => ({}), retryStorage: () => ({}) }, () => {}, personnel, leave)
   const event = { sender: contents, senderFrame: contents.mainFrame }
   const api = preload(async (channel, ...args) => handlers.get(channel)(event, ...args))
-  assert.deepEqual(Object.keys(api.leave).sort(), ['cancelLeave', 'deletePeriod', 'getBalances', 'getOmsServiceLeaveProjection', 'getPeriodAttention', 'getRecord', 'getServiceLeaveStart', 'listPeriods', 'listRecords', 'listRights', 'proposeAllocation', 'proposeEditAllocation', 'proposePeriods', 'registerLeave', 'savePeriods', 'saveRights', 'saveServiceLeaveStart', 'updateLeave'])
+  assert.deepEqual(Object.keys(api.leave).sort(), ['cancelLeave', 'confirmInitialBalanceComplete', 'deletePeriod', 'getBalances', 'getOmsServiceLeaveProjection', 'getPeriodAttention', 'getRecord', 'getServiceLeaveStart', 'listInitialBalanceReviews', 'listPeriods', 'listRecords', 'listRights', 'proposeAllocation', 'proposeEditAllocation', 'proposePeriods', 'registerLeave', 'savePeriods', 'saveRights', 'saveServiceLeaveStart', 'updateLeave'])
+  assert.deepEqual((await api.leave.listInitialBalanceReviews(employee.id)).data, [])
+  const initialReview = await api.leave.confirmInitialBalanceComplete(employee.id, 'annual_main')
+  assert.equal(initialReview.ok, true)
+  assert.equal(initialReview.data.asOfDate, '2027-01-01')
+  assert.equal((await api.leave.listInitialBalanceReviews(employee.id)).data.length, 1)
+  assert.equal((await api.leave.confirmInitialBalanceComplete(employee.id, 'study_leave')).error.code, 'INVALID_ARGUMENTS')
   const attention = await api.leave.getPeriodAttention('2028-01-01')
   assert.equal(attention.ok, true)
   assert.equal(attention.data.employeesNeedingAttention, 1)
@@ -71,8 +77,13 @@ test('typed leave IPC validates sender and payloads and completes service roundt
   const annualPeriod = { leaveType:'annual_main',periodStart:'2027-06-01',periodEnd:'2028-05-31',accountingBasis:'confirmed_entitlement',confirmedDays:30,referenceEntitlementDays:null }
   assert.equal((await api.leave.savePeriods(employee.id,[annualPeriod])).ok,true)
   const clearedAttention = await api.leave.getPeriodAttention('2028-01-01')
+  for (const type of ['annual_main', 'oms_service_additional', 'children_social_additional']) {
+    assert.equal((await api.leave.confirmInitialBalanceComplete(employee.id, type)).ok, true)
+  }
+  const fullyReviewedAttention = await api.leave.getPeriodAttention('2028-01-01')
   assert.equal(clearedAttention.data.periodsNeedingConfirmation,0)
-  assert.equal(clearedAttention.data.employeesNeedingAttention,0)
+  assert.equal(fullyReviewedAttention.data.periodsNeedingConfirmation,0)
+  assert.equal(fullyReviewedAttention.data.employeesNeedingAttention,0)
   assert.equal((await api.leave.deletePeriod((await api.leave.listPeriods(employee.id)).data[0].id)).ok,true)
 
   const save = handlers.get(ipcChannels.leaveSavePeriods)

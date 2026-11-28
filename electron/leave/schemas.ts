@@ -5,6 +5,7 @@ import { serviceProjection } from '../seniority-ranks/schemas.js'
 
 export const id = z.string().uuid()
 export const periodLeaveType = z.enum(periodLeaveTypes)
+export const initialBalanceReview = z.strictObject({ employeeId:id, leaveType:periodLeaveType, asOfDate:z.literal('2027-01-01'), confirmedAt:z.iso.datetime() })
 export const leaveType = z.enum(leaveTypes)
 export const calendarDate = z.string().refine(isCalendarDate)
 export const periodInput = z.strictObject({

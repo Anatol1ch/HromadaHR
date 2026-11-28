@@ -163,6 +163,9 @@ export function registerIpcHandlers(
   register(ipcChannels.leaveOmsServiceProjection, z.tuple([leaveSchemas.id]), leaveSchemas.omsServiceProjection, ([id]) => leave.getOmsServiceLeaveProjection(id))
   register(ipcChannels.leavePeriodAttention, z.tuple([leaveSchemas.calendarDate]), leaveSchemas.periodAttentionSummary,
     ([date]) => leave.getPeriodAttention(date))
+  register(ipcChannels.leaveListInitialBalanceReviews,z.tuple([leaveSchemas.id]),leaveSchemas.initialBalanceReview.array(),([id])=>leave.listInitialBalanceReviews(id))
+  register(ipcChannels.leaveConfirmInitialBalanceComplete,z.tuple([leaveSchemas.id,leaveSchemas.periodLeaveType]),leaveSchemas.initialBalanceReview,
+    ([id,type])=>leave.confirmInitialBalanceComplete(id,type))
   register(ipcChannels.leaveGetServiceLeaveStart, z.tuple([leaveSchemas.id]), leaveSchemas.calendarDate.nullable(), ([id]) => leave.getServiceLeaveStart(id))
   register(ipcChannels.leaveSaveServiceLeaveStart, z.tuple([leaveSchemas.id, leaveSchemas.calendarDate.nullable()]), leaveSchemas.calendarDate.nullable(), ([id,date]) => leave.saveServiceLeaveStart(id,date))
   register(ipcChannels.leaveGetRecord, z.tuple([leaveSchemas.id]), leaveSchemas.record, ([id]) => leave.getRecord(id))

@@ -20,13 +20,13 @@ import { BalanceDraftError, buildChanges, cutoff, hasNewEntitlement, initialBala
 
 export const periodLabel = (period: Period) => formatDate(period.periodStart) + '–' + formatDate(period.periodEnd)
 
-export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus }: {
+export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, inline = false }: {
   employeeId: string; employeeName?: string; periods: Period[]; type: PeriodLeaveType; typeLabel: string; navigationGuard: RefObject<NavigationGuard>
   onClose: (dateWritten: boolean) => void; onSaved: (daysWritten: boolean) => void
   rightsReady?: boolean; historicalOnly?: boolean; closeLabel?: string
   serviceStart?: string | null; manualProposals?: ProposedLeavePeriod[]
   focusPeriodStart?: string
-  childrenRightStatus?: 'has_right' | 'no_right'
+  childrenRightStatus?: 'has_right' | 'no_right'; inline?: boolean
 }) {
   const {today, throughDate}=useAccountingDate()
   const formId = useId()
@@ -46,6 +46,13 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   const [dateWritten, setDateWritten] = useState(false)
   const preview = service ? serviceDraftRows(draftRows, dateValue || null, throughDate, manualProposals, historicalOnly) : undefined
   const rows = preview?.rows ?? draftRows
+  const [showPrevious, setShowPrevious] = useState(historicalOnly)
+  const isPrevious = (row: Draft) => {
+    const end = 'period' in row ? row.period.periodEnd : parseDateInput(row.endIso)
+    return !!end && end < today
+  }
+  const previousCount = rows.filter(isPrevious).length
+  const visibleRows = rows.map((row, index) => ({ row, index })).filter(({ row }) => showPrevious || !isPrevious(row))
   const dateDirty = service && dateDraft !== formatDateInput(savedDate ?? '')
   const childYears = type === 'children_social_additional' ? periods.filter(period =>
     period.status === 'proposed' && (period.accountingBasis === 'initial_balance' ||
@@ -156,17 +163,17 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     }
   }
 
-  return <Modal title={(historicalOnly ? 'Історичні залишки – ' : 'Залишки – ') + typeLabel} description={employeeName} size="wide" className="leave-editor-modal" busy={busy} onClose={() => close(returnToParent)}
-    footer={<div className="leave-dialog-footer">
+  const footer = <div className="leave-dialog-footer">
       {error && <Alert variant="error">{error}</Alert>}
       <div className="leave-dialog-actions leave-editor-actions">
-        {type !== 'children_social_additional' && <button type="button" className="secondary-button" disabled={busy || !zeroCount} onClick={() => setConfirmZeros(true)}>Заповнити порожні нулями ({zeroCount})</button>}
+        {!inline && type !== 'children_social_additional' && <button type="button" className="secondary-button" disabled={busy || !zeroCount} onClick={() => setConfirmZeros(true)}>Заповнити порожні нулями ({zeroCount})</button>}
         <div className="leave-save-actions">
           <button type="button" className="secondary-button" disabled={busy} onClick={() => close(returnToParent)}>{closeLabel}</button>
           <button type="submit" form={formId} className="primary-button" disabled={busy}><Check size={16} aria-hidden="true" />{busy ? 'Збереження…' : 'Зберегти'}</button>
         </div>
       </div>
-    </div>}>
+    </div>
+  const content = <>
     <form id={formId} ref={form} className="leave-layout leave-editor" onSubmit={event => void submit(event)}>
       {service && <ServiceLeaveDate value={dateValue} disabled={busy} error={dateError} onChange={setDateValue}
         onDraftChange={value => { setDateDraft(value); setDateError(''); setRowError(undefined) }}/>}
@@ -185,10 +192,13 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       {type === 'children_social_additional' && !historicalOnly && childrenRightStatus !== 'has_right' &&
         periods.some(period => period.status === 'proposed' && period.accountingBasis === 'confirmed_entitlement') &&
         <Alert variant="info">Перед внесенням нової тривалості за календарний рік підтвердьте право на відпустку на дітей у розділі «Права».</Alert>}
+      {!historicalOnly && previousCount > 0 && <details className="leave-historical-periods leave-editor-history" onToggle={event => setShowPrevious(event.currentTarget.open)}>
+        <summary>Попередні періоди ({previousCount})</summary>
+      </details>}
       <DictionaryTable label="Введення залишків" className="leave-table leave-editor-table"
         columns={[{ label: 'Обліковий період' }, { label: 'Днів', width: '7.5rem', className: 'leave-editor-days' }, ...(hasRowActions ? [{label:'Дії',width:'3.5rem',className:'leave-actions-column'}] : [])]}
-        empty={rows.length ? undefined : service && !dateValue ? 'Введіть дату набуття права або додайте період вручну.' : 'Немає періодів для введення.'}>
-        {rows.map((row, index) => {
+        empty={visibleRows.length || previousCount ? undefined : service && !dateValue ? 'Введіть дату набуття права або додайте період вручну.' : 'Немає періодів для введення.'}>
+        {visibleRows.map(({ row, index }) => {
           const manualStart = 'start' in row ? parseDateInput(row.start) : null
           const basis = 'period' in row ? row.period.accountingBasis : manualStart ? manualStart < cutoff ? 'initial_balance' : 'confirmed_entitlement' : null
           return <tr key={'period' in row ? row.period.periodStart + '/' + row.period.periodEnd : row.id} data-period-start={'period' in row ? row.period.periodStart : undefined} className={'start' in row ? 'leave-manual-period' : undefined}>
@@ -238,5 +248,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
         setRows(rows.map(row => eligible(row) ? { ...row, days: '0' } : row))
         setConfirmZeros(false)
       }} />}
-  </Modal>
+  </>
+  if (inline) return <section className="leave-editor-inline" aria-label={`Редагування: ${typeLabel}`}>{content}{footer}</section>
+  return <Modal title={(historicalOnly ? 'Історичні залишки – ' : 'Залишки – ') + typeLabel} description={employeeName} size="wide" className="leave-editor-modal" busy={busy} onClose={() => close(returnToParent)} footer={footer}>{content}</Modal>
 }

@@ -57,6 +57,8 @@ const api: HromadaHRApi = {
   leave: {
     getOmsServiceLeaveProjection: id => call(ipcChannels.leaveOmsServiceProjection, id),
     getPeriodAttention: date => call(ipcChannels.leavePeriodAttention, date),
+    listInitialBalanceReviews: id => call(ipcChannels.leaveListInitialBalanceReviews,id),
+    confirmInitialBalanceComplete: (id,type) => call(ipcChannels.leaveConfirmInitialBalanceComplete,id,type),
     listRights: id => call(ipcChannels.leaveListRights,id),
     saveRights: (id,input) => call(ipcChannels.leaveSaveRights,id,input),
     getServiceLeaveStart: id => call(ipcChannels.leaveGetServiceLeaveStart, id),

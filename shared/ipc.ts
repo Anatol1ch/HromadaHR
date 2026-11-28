@@ -1,7 +1,7 @@
 import type { DocumentNumberingSeries, DocumentSeriesInput, DocumentSeriesUpdateInput, AutoNumberedDocumentInput } from './documents.js'
 import type { DocumentLeaveLinkInput, DocumentLeaveLinks, LeaveDocumentLink, DocumentsApi, DocumentsErrorCode, PersonnelDocument, PersonnelDocumentSummary, PersonnelDocumentCreateInput, PersonnelDocumentUpdateInput } from './documents.js'
 import type { ServiceAccounting, ServiceAccountingInput, SeniorityOverview, SeniorityRanksApi, SeniorityRanksErrorCode, Allowance, AllowanceInput, CurrentRank, RankInput } from './seniority-ranks.js'
-import type { EmployeeLeaveRight, LeaveRightInput, LeavePeriodAttentionSummary } from './leave.js'
+import type { EmployeeLeaveRight, LeaveRightInput, LeavePeriodAttentionSummary, InitialBalanceReview } from './leave.js'
 import type { LeaveRegistration, LeaveUpdate, LeaveRecord, PeriodBalance, AllocationProposal } from './leave.js'
 import type { ZoomPercent, ZoomStatus } from './zoom.js'
 import type { BackupHistory } from './backupHistory.js'
@@ -31,6 +31,7 @@ export const ipcChannels = {
 
   leaveOmsServiceProjection: 'leave:getOmsServiceLeaveProjection',
   leavePeriodAttention: 'leave:getPeriodAttention',
+  leaveListInitialBalanceReviews:'leave:listInitialBalanceReviews', leaveConfirmInitialBalanceComplete:'leave:confirmInitialBalanceComplete',
   leaveListRights: 'leave:listRights', leaveSaveRights: 'leave:saveRights',
   leaveGetServiceLeaveStart: 'leave:getServiceLeaveStart', leaveSaveServiceLeaveStart: 'leave:saveServiceLeaveStart',
   leaveGetRecord: 'leave:getRecord', leaveUpdate: 'leave:updateLeave', leaveCancel: 'leave:cancelLeave',
@@ -114,6 +115,8 @@ export interface IpcOperations {
 
   [ipcChannels.leaveOmsServiceProjection]: { args:[string]; result:import('./service-leave-calculations.js').OmsServiceLeaveProjection }
   [ipcChannels.leavePeriodAttention]: { args:[string]; result:LeavePeriodAttentionSummary }
+  [ipcChannels.leaveListInitialBalanceReviews]: { args:[string]; result:InitialBalanceReview[] }
+  [ipcChannels.leaveConfirmInitialBalanceComplete]: { args:[string, import('./leave.js').PeriodLeaveType]; result:InitialBalanceReview }
   [ipcChannels.leaveListRights]: { args: [string]; result: EmployeeLeaveRight[] }
   [ipcChannels.leaveSaveRights]: { args: [string, LeaveRightInput[]]; result: EmployeeLeaveRight[] }
   [ipcChannels.leaveGetServiceLeaveStart]: { args: [string]; result: string | null }

@@ -112,6 +112,18 @@
 .leave-manager-accounting { min-width:0; }
 .leave-manager-note { margin:var(--space-2) 0 0; color:var(--color-text-secondary); font-size:12px; line-height:1.45; }
 .leave-manager-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-2); }
+.leave-manager-summary-hidden { display:none; }
+.leave-initial-review { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--space-2); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-card); background:var(--surface-panel); }
+.leave-initial-review > div { display:flex; align-items:flex-start; gap:var(--space-2); min-width:0; color:var(--accent-hover); }
+.leave-initial-review span { display:grid; gap:var(--space-1); color:var(--color-text); }
+.leave-initial-review small { color:var(--color-text-secondary); line-height:1.45; }
+.leave-initial-review .alert { grid-column:1/-1; margin:0; }
+.leave-manager-period-editor { display:grid; gap:var(--space-3); min-width:0; }
+.leave-manager-period-editor > header { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-3); }
+.leave-manager-period-editor h2 { margin:0; font-size:16px; }
+.leave-manager-period-editor p { margin:var(--space-1) 0 0; color:var(--color-text-secondary); font-size:12px; line-height:1.45; }
+.leave-editor-inline { min-width:0; }
+.leave-editor-inline .leave-dialog-footer { margin-top:var(--space-3); }
 .leave-management-dialog .leave-layout { min-width:0; }
 .leave-management-dialog .leave-section-heading { flex-wrap:wrap; }
 .leave-management-dialog .leave-rights-focused .leave-right-row { grid-template-columns:minmax(0,1fr); }
@@ -135,5 +147,7 @@
 @container leave-manager (max-width:30rem) {
  .leave-manager-accounting .info-grid-three { grid-template-columns:minmax(0,1fr); }
  .leave-manager-actions > button { flex:1 1 100%; }
+ .leave-initial-review { grid-template-columns:minmax(0,1fr); }
+ .leave-manager-period-editor > header { flex-direction:column; }
 }
 @media (max-height:38rem) { .leave-management-dialog { max-height:calc(100dvh - 1rem); } }

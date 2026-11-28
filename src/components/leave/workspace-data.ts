@@ -1,4 +1,4 @@
-import type { LeaveRecord, EmployeeLeaveRight, PeriodBalance, ProposedLeavePeriod } from '../../../shared/leave'
+import type { LeaveRecord, EmployeeLeaveRight, PeriodBalance, ProposedLeavePeriod, InitialBalanceReview } from '../../../shared/leave'
 
 export type LeaveWorkspaceData = {
   employeeId: string
@@ -6,4 +6,5 @@ export type LeaveWorkspaceData = {
   proposals: ProposedLeavePeriod[]
   records: LeaveRecord[]
   rights: EmployeeLeaveRight[]
+  initialBalanceReviews: InitialBalanceReview[]
 }

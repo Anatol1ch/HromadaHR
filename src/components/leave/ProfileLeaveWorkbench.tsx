@@ -24,7 +24,7 @@ type LoadedWorkspace = {
   attentionError?: string
   error?: string
 }
-type AttentionTarget = { periodStart: string | null; requestId: number } | null
+type AttentionTarget = { periodStart: string | null; requestId: number; reviewReason?: LeavePeriodAttentionItem['reviewReason'] } | null
 
 /** One employee work page: all leave balances followed directly by the existing journal. */
 export default function ProfileLeaveWorkbench({ employee, navigationGuard, revision }: {
@@ -51,12 +51,11 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
 
   useEffect(() => {
     let active = true
-    setLoaded(undefined)
     async function load() {
       try {
         const api = window.hromadaHR.leave
-        const [balances, records, rights, attention, ...proposals] = await Promise.all([
-          api.getBalances(employeeId), api.listRecords(employeeId), api.listRights(employeeId), api.getPeriodAttention(today),
+        const [balances, records, rights, attention, initialReviews, ...proposals] = await Promise.all([
+          api.getBalances(employeeId), api.listRecords(employeeId), api.listRights(employeeId), api.getPeriodAttention(today),api.listInitialBalanceReviews(employeeId),
           ...(['annual_main', 'oms_service_additional', 'children_social_additional'] as const)
             .map(type => api.proposePeriods(employeeId, throughDate, type)),
         ] as const)
@@ -64,10 +63,11 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         if (!balances.ok) { setLoaded({ key: readKey, error: personnelMessage(balances.error.code) }); return }
         if (!records.ok) { setLoaded({ key: readKey, error: personnelMessage(records.error.code) }); return }
         if (!rights.ok) { setLoaded({ key: readKey, error: personnelMessage(rights.error.code) }); return }
+        if (!initialReviews.ok) { setLoaded({ key: readKey, error: personnelMessage(initialReviews.error.code) }); return }
         const failedProposal = proposals.find(result => !result.ok)
         if (failedProposal && !failedProposal.ok) { setLoaded({ key: readKey, error: personnelMessage(failedProposal.error.code) }); return }
         setLoaded({ key: readKey, data: {
-          employeeId, balances: balances.data, rights: rights.data,
+          employeeId, balances: balances.data, rights: rights.data, initialBalanceReviews:initialReviews.data,
           records: records.data.filter(record => leaveRecordBelongsToEmployee(record, employeeId)),
           proposals: proposals.flatMap(result => result.ok ? result.data : []),
         }, attention: attention.ok ? attention.data : undefined,
@@ -80,7 +80,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
     return () => { active = false }
   }, [employeeId, readKey, throughDate, today])
 
-  const current = loaded?.key === readKey ? loaded : undefined
+  const current = loaded && (loaded.key === readKey || loaded.data?.employeeId === employeeId) ? loaded : undefined
   const data = current?.data
   const attentionItems = current?.attention?.items.filter(item => item.employeeId === employeeId) ?? []
   const history: RegistrationHistory = {
@@ -114,7 +114,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   function openAttention(item: LeavePeriodAttentionItem, opener: HTMLElement) {
     const target = leavePeriodAttentionTarget(item)
     manage(target.type, opener, target.reviewRight ? null
-      : { periodStart: target.periodStart, requestId: ++attentionRequest.current })
+      : { periodStart: target.periodStart, requestId: ++attentionRequest.current, reviewReason:target.reviewReason })
   }
   function openJournalContext(next: LeaveJournalContext) {
     setManagerType(null)
@@ -170,7 +170,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
     </section>
 
     {managerType && <LeaveTypeManagerDialog key={managerType} type={managerType} employeeId={employeeId} data={data}
-      employeeName={fullName(employee)} hireDate={employee.hireDate} throughDate={throughDate} today={today}
+      employeeName={fullName(employee)} throughDate={throughDate} today={today}
       attentionItems={attentionItems} attentionTarget={attentionTarget} refreshRevision={refreshRevision}
       navigationGuard={navigationGuard} returnFocus={managerOpener} onAttentionTargetHandled={() => setAttentionTarget(null)}
       onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null) }}/>}
@@ -208,7 +208,7 @@ function attentionDescription(item: LeavePeriodAttentionItem) {
   const name = item.leaveType === 'annual_main' ? 'Щорічна основна'
     : item.leaveType === 'oms_service_additional' ? 'Додаткова за стаж ОМС' : 'Додаткова на дітей'
   if (item.reviewReason === 'right') return `Перевірте право на відпустку «${name}».`
-  if (item.reviewReason === 'initial_balance') return `Внесіть початковий залишок: ${name}${item.leaveType === 'children_social_additional' && item.periodStart ? ` за ${item.periodStart.slice(0, 4)} рік` : ''}.`
+  if (item.reviewReason === 'initial_balance') return `Перевірте початковий облік: ${name}.`
   if (item.reviewReason === 'service_data') return `Перевірте дані стажу для відпустки «${name}».`
   if (item.leaveType === 'children_social_additional') return `Оберіть 10 або 17 днів для ${item.periodStart?.slice(0, 4) ?? ''} року.`
   const period = item.periodStart && item.periodEnd ? ` ${formatDate(item.periodStart)}–${formatDate(item.periodEnd)}` : ''

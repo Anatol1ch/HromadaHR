@@ -1,5 +1,5 @@
-import { CalendarDays, History } from 'lucide-react'
-import { useState, type RefObject } from 'react'
+import { CalendarDays, History, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useState, type RefObject } from 'react'
 import type { LeavePeriodAttentionItem, LeaveType, PeriodLeaveType } from '../../../shared/leave'
 import Alert from '../Alert'
 import DataState from '../DataState'
@@ -7,81 +7,120 @@ import InfoItem from '../InfoItem'
 import InfoSection from '../InfoSection'
 import Modal from '../Modal'
 import type { NavigationGuard } from '../employees/useUnsavedChanges'
-import LeaveBalances from './LeaveBalances'
 import LeaveRights from './LeaveRights'
+import BalanceEditor from './BalanceEditor'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import { leaveBalanceOverviewMetrics, leaveOverviewProposals } from './summary'
 import { leaveWorkspaceLabels } from './presentation'
 import type { LeaveJournalContext } from './registry'
 import type { LeaveWorkspaceData } from './workspace-data'
+import { personnelMessage } from '../../employees/model'
+import { notifySystemToast } from '../SystemToastHost'
+import type { Period } from './draft'
 
-const periodTypes = ['annual_main', 'oms_service_additional', 'children_social_additional'] as const
-type PeriodType = typeof periodTypes[number]
-type ManagerPane = 'summary' | 'periods'
+const periodTypes: readonly PeriodLeaveType[] = ['annual_main', 'oms_service_additional', 'children_social_additional']
+type Pane = 'summary' | 'periods'
 
-export default function LeaveTypeManagerDialog({ type, employeeId, data, employeeName, hireDate, throughDate, today, attentionItems, attentionTarget, refreshRevision, navigationGuard, returnFocus, onAttentionTargetHandled, onChanged, onOpenHistory, onClose }: {
-  type: LeaveType
-  employeeId: string
-  data?: LeaveWorkspaceData
-  employeeName: string
-  hireDate: string
-  throughDate: string
-  today: string
-  attentionItems: LeavePeriodAttentionItem[]
-  attentionTarget?: { periodStart: string | null; requestId: number } | null
-  refreshRevision: number
-  navigationGuard: RefObject<NavigationGuard>
-  returnFocus: HTMLElement | null
-  onAttentionTargetHandled: () => void
-  onChanged: () => void
-  onOpenHistory: (context: LeaveJournalContext) => void
-  onClose: () => void
+export default function LeaveTypeManagerDialog({ type, employeeId, data, employeeName, throughDate, today, attentionItems, attentionTarget, refreshRevision, navigationGuard, returnFocus, onAttentionTargetHandled, onChanged, onOpenHistory, onClose }: {
+  type: LeaveType; employeeId: string; data?: LeaveWorkspaceData; employeeName: string; throughDate: string; today: string
+  attentionItems: LeavePeriodAttentionItem[]; attentionTarget?: { periodStart: string | null; requestId: number; reviewReason?: LeavePeriodAttentionItem['reviewReason'] } | null; refreshRevision: number
+  navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onAttentionTargetHandled: () => void; onChanged: () => void
+  onOpenHistory: (context: LeaveJournalContext) => void; onClose: () => void
 }) {
-  const [pane, setPane] = useState<ManagerPane>(attentionTarget ? 'periods' : 'summary')
+  const [pane, setPane] = useState<Pane>(attentionTarget && attentionTarget.reviewReason !== 'initial_balance' ? 'periods' : 'summary')
+  const [serviceStart, setServiceStart] = useState<string | null>(null)
+  const [serviceStartError, setServiceStartError] = useState('')
+  const [reviewBusy, setReviewBusy] = useState(false)
+  const [reviewError, setReviewError] = useState('')
   const status = data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown'
   const proposals = data ? leaveOverviewProposals(type, status, data.proposals, throughDate, today) : []
   const metrics = data ? leaveBalanceOverviewMetrics(type, status, data.balances, proposals, data.records,
     data.employeeId, today.slice(0, 4), today, attentionItems.find(item => item.leaveType === type)) : undefined
-  const isPeriodic = periodTypes.includes(type as PeriodType)
+  const isPeriodic = periodTypes.includes(type as PeriodLeaveType)
+  const periods = useMemo<Period[]>(() => {
+    if (!data || !isPeriodic) return []
+    const entries = new Map<string, Period>()
+    for (const period of data.proposals.filter(item => item.leaveType === type)) entries.set(period.periodStart, period)
+    for (const period of data.balances.filter(item => item.leaveType === type)) entries.set(period.periodStart, period)
+    return [...entries.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
+  }, [data, isPeriodic, type])
+  const hasInitialReview = data?.initialBalanceReviews.some(review => review.leaveType === type && review.asOfDate === '2027-01-01') ?? false
+  const historicalOnly = status === 'no_right'
 
-  function requestClose() {
-    navigationGuard.current(onClose)
-  }
-  function changePane(next: ManagerPane) {
-    navigationGuard.current(() => setPane(next))
-  }
+  useEffect(() => {
+    if (type !== 'oms_service_additional') { setServiceStart(null); return }
+    let active = true
+    void window.hromadaHR.leave.getServiceLeaveStart(employeeId).then(result => {
+      if (!active) return
+      if (result.ok) { setServiceStart(result.data); setServiceStartError('') }
+      else setServiceStartError(personnelMessage(result.error.code))
+    }).catch(() => { if (active) setServiceStartError('Не вдалося завантажити дату набуття права.') })
+    return () => { active = false }
+  }, [employeeId, refreshRevision, type])
+
+  function requestClose() { navigationGuard.current(onClose) }
+  // The right draft stays mounted while the period editor is shown, so switching
+  // panes never discards or silently persists it.
+  function changePane(next: Pane) { setPane(next) }
   function openHistory() {
     navigationGuard.current(() => onOpenHistory({ employeeId, type, year: today.slice(0, 4) }))
   }
+  async function confirmInitialBalanceReview() {
+    if (reviewBusy || !isPeriodic) return
+    setReviewBusy(true); setReviewError('')
+    try {
+      const result = await window.hromadaHR.leave.confirmInitialBalanceComplete(employeeId, type as PeriodLeaveType)
+      if (!result.ok) { setReviewError(personnelMessage(result.error.code)); return }
+      notifySystemToast('success', 'Початковий облік підтверджено', 'Внесені історичні залишки збережені окремо.')
+      onChanged()
+    } catch { setReviewError('Не вдалося підтвердити повноту початкових даних.') }
+    finally { setReviewBusy(false) }
+  }
 
   return <Modal title={leaveWorkspaceLabels[type]} description={employeeName} headerIcon={<LeaveTypeIcon type={type}/>} size="wide"
-    className="leave-design-dialog leave-management-dialog" returnFocus={returnFocus} onClose={requestClose}>
-    {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : pane === 'summary' ? <>
-      <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard} onSaved={onChanged}/>
-      <InfoSection className="leave-manager-accounting" title="Облік днів" icon={<CalendarDays size={17} aria-hidden="true"/>}>
-        {!metrics ? <p className="leave-muted">Завантаження показників…</p> : <>
-          <dl className="info-grid info-grid-three">
-            <InfoItem label={isPeriodic ? 'Підтверджено' : type === 'study_leave' ? 'Використано за рік' : `Норматив / використано за ${today.slice(0, 4)} рік`}
-              value={isPeriodic ? metrics.confirmed.value : type === 'study_leave' ? metrics.used.value : `${metrics.confirmed.value} / ${metrics.used.value}`}
-              detail={isPeriodic ? metrics.confirmed.detail?.join(' · ') : undefined}/>
-            {isPeriodic && <InfoItem label="Використано" value={metrics.used.value} detail={metrics.used.detail?.join(' · ')}/>}
-            <InfoItem label={isPeriodic ? 'Залишок' : type === 'study_leave' ? 'Доступність' : 'Стан за рік'}
-              value={metrics.remaining.value} emphasis={metrics.remaining.emphasis}/>
-          </dl>
-          {metrics.note && <p className="leave-manager-note">{metrics.note}</p>}
-          {type === 'chernobyl_special_leave' && <p className="leave-manager-note">Реєстрація належить року її початку.</p>}
-        </>}
-      </InfoSection>
-      {isPeriodic
-        ? <div className="leave-manager-actions"><button type="button" className="primary-button" onClick={() => changePane('periods')}>Керувати періодами</button></div>
-        : <div className="leave-manager-actions"><button type="button" className="primary-button" disabled={!data} onClick={openHistory}>
-          <History size={16} aria-hidden="true"/>Відкрити історію за {today.slice(0, 4)} рік
-        </button></div>}
-    </> : isPeriodic ? <LeaveBalances key={type} employeeId={data.employeeId} employeeName={employeeName} hireDate={hireDate}
-      type={type as PeriodLeaveType} navigationGuard={navigationGuard} refreshRevision={refreshRevision} rightsReady={!!data.rights}
-      historicalOnly={status === 'no_right'} childrenRightStatus={status === 'has_right' || status === 'no_right' ? status : undefined}
-      attentionTarget={attentionTarget} onAttentionTargetHandled={onAttentionTargetHandled} onChanged={onChanged} modalMode
-      onBack={() => changePane('summary')}/>
-      : <Alert variant="info">Для цього виду окремий редактор періодів не застосовується.</Alert>}
+    className="leave-design-dialog leave-management-dialog" returnFocus={returnFocus} busy={reviewBusy} onClose={requestClose}>
+    {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <>
+      <div className={pane === 'summary' ? 'leave-manager-summary' : 'leave-manager-summary leave-manager-summary-hidden'} aria-hidden={pane !== 'summary'}>
+        <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard} onSaved={onChanged}/>
+        <InfoSection className="leave-manager-accounting" title="Поточний стан" icon={<CalendarDays size={17} aria-hidden="true"/>}>
+          {!metrics ? <p className="leave-muted">Завантаження показників…</p> : <>
+            <dl className="info-grid info-grid-three">
+              <InfoItem label={isPeriodic ? 'Підтверджено' : type === 'study_leave' ? `Використано за ${today.slice(0, 4)} рік` : `Норматив / використано · ${today.slice(0, 4)}`}
+                value={isPeriodic ? metrics.confirmed.value : type === 'study_leave' ? metrics.used.value : `${metrics.confirmed.value} / ${metrics.used.value}`}
+                detail={isPeriodic ? metrics.confirmed.detail?.join(' · ') : undefined}/>
+              {isPeriodic && <InfoItem label="Використано" value={metrics.used.value} detail={metrics.used.detail?.join(' · ')}/>}
+              <InfoItem label={isPeriodic ? 'Залишок' : type === 'study_leave' ? 'Доступність' : 'Стан за рік'}
+                value={metrics.remaining.value} emphasis={metrics.remaining.emphasis}/>
+            </dl>
+            {metrics.note && <p className="leave-manager-note">{metrics.note}</p>}
+            {type === 'chernobyl_special_leave' && <p className="leave-manager-note">Реєстрація належить року її початку.</p>}
+          </>}
+        </InfoSection>
+        {isPeriodic && <section className="leave-initial-review" aria-label="Початкові залишки станом на 01.01.2027">
+          <div><ShieldCheck size={17} aria-hidden="true"/><span><strong>Початковий облік</strong><small>{hasInitialReview ? 'Повноту підтверджено станом на 01.01.2027' : 'Перевірте залишки до 01.01.2027. Порожні поля не означають нуль.'}</small></span></div>
+          <button type="button" className="secondary-button" disabled={reviewBusy} onClick={() => void confirmInitialBalanceReview()}>
+            {hasInitialReview ? 'Підтвердити повторно' : 'Інших залишків немає'}
+          </button>
+          {reviewError && <Alert variant="error">{reviewError}</Alert>}
+        </section>}
+        {serviceStartError && <Alert variant="error">{serviceStartError}</Alert>}
+        {isPeriodic
+          ? <div className="leave-manager-actions"><button type="button" className="primary-button" onClick={() => changePane('periods')}>{periods.length ? 'Керувати періодами' : 'Внести залишки'}</button></div>
+          : <div className="leave-manager-actions"><button type="button" className="primary-button" onClick={openHistory}>
+            <History size={16} aria-hidden="true"/>Відкрити історію за {today.slice(0, 4)} рік
+          </button></div>}
+      </div>
+      {pane === 'periods' && isPeriodic && <section className="leave-manager-period-editor" aria-label={`Періоди: ${leaveWorkspaceLabels[type]}`}>
+        <header><div><h2>{type === 'annual_main' ? 'Робочі роки' : type === 'children_social_additional' ? `Календарні роки · ${today.slice(0, 4)}` : 'Облікові періоди'}</h2>
+          <p>{type === 'annual_main' ? 'Актуальний період показано першим. Пропозиція 30 днів залишається непідтвердженою до збереження.' : type === 'oms_service_additional' ? 'Рекомендація використовує чинний прогноз стажу; підтверджуйте лише після перевірки.' : 'Кожен календарний рік має незалежне підтвердження 10 або 17 днів.'}</p></div>
+        </header>
+        <BalanceEditor inline employeeId={employeeId} employeeName={employeeName} periods={periods} type={type as PeriodLeaveType} typeLabel={leaveWorkspaceLabels[type]}
+          navigationGuard={navigationGuard} rightsReady={!!data.rights} historicalOnly={historicalOnly} closeLabel="До керування видом"
+          serviceStart={serviceStart} focusPeriodStart={attentionTarget?.periodStart ?? undefined}
+          childrenRightStatus={status === 'has_right' || status === 'no_right' ? status : undefined}
+          onClose={dateWritten => { setPane('summary'); if (dateWritten) onChanged(); onAttentionTargetHandled() }}
+          onSaved={() => { setPane('summary'); onAttentionTargetHandled(); onChanged(); notifySystemToast('success','Облікові періоди збережено','Показники перечитуються з основного обліку.') }}/>
+      </section>}
+    </>}
   </Modal>
 }

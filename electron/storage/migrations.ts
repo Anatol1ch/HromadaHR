@@ -196,7 +196,34 @@ CREATE TABLE personnel_reminder_states (
 {version:22,name:'service_accounting_model',requiresBackup:true,sql:serviceAccountingSql},
 {version:23,name:'remove_allowance_review_date',requiresBackup:true,sql:allowanceReviewRemovalSql},
 {version:24,name:'rank_editor_refinement',requiresBackup:true,sql:rankEditorRefinementSql},
-{version:25,name:'special_leave_full_duration',requiresBackup:true,sql:specialLeaveFullDurationSql}]
+{version:25,name:'special_leave_full_duration',requiresBackup:true,sql:specialLeaveFullDurationSql},
+{version:26,name:'leave_initial_balance_completeness',requiresBackup:true,sql:`
+CREATE TABLE leave_initial_balance_reviews (
+ employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+ leave_type TEXT NOT NULL CHECK(leave_type IN ('annual_main','oms_service_additional','children_social_additional')),
+ as_of_date TEXT NOT NULL CHECK(as_of_date='2027-01-01'),
+ confirmed_at TEXT NOT NULL,
+ PRIMARY KEY(employee_id,leave_type,as_of_date)
+) STRICT;
+CREATE TRIGGER leave_initial_balance_reviews_invalidate_insert
+BEFORE INSERT ON leave_period_balances
+WHEN NEW.accounting_basis='initial_balance'
+BEGIN
+ DELETE FROM leave_initial_balance_reviews WHERE employee_id=NEW.employee_id AND leave_type=NEW.leave_type;
+END;
+CREATE TRIGGER leave_initial_balance_reviews_invalidate_update
+BEFORE UPDATE ON leave_period_balances
+WHEN OLD.accounting_basis='initial_balance' OR NEW.accounting_basis='initial_balance'
+BEGIN
+ DELETE FROM leave_initial_balance_reviews WHERE employee_id=OLD.employee_id AND leave_type=OLD.leave_type;
+END;
+CREATE TRIGGER leave_initial_balance_reviews_invalidate_delete
+BEFORE DELETE ON leave_period_balances
+WHEN OLD.accounting_basis='initial_balance'
+BEGIN
+ DELETE FROM leave_initial_balance_reviews WHERE employee_id=OLD.employee_id AND leave_type=OLD.leave_type;
+END;
+` }]
 
 function checksum(migration: Migration) {
   return createHash('sha256').update(`${migration.name}\n${migration.sql}`).digest('hex')

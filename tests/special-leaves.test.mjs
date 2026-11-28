@@ -255,7 +255,7 @@ async function legacyV8(t,version=8) {
 test('v8 rebuild preserves every row, relation, trigger, cancellation and legacy idempotency',async t=>{
   const f=await legacyV8(t)
   const upgraded=await openStorageSafely(f.file);f.handles.push(upgraded)
-  assert.equal(upgraded.schemaVersion,25)
+  assert.equal(upgraded.schemaVersion,26)
   const db=upgraded.database,service=new LeaveService({getDatabase:()=>db},()=>false)
   assert.deepEqual(db.prepare('SELECT * FROM leave_records ORDER BY id').all().map(({grant_basis,...row})=>{assert.equal(grant_basis,null);return row}),f.rows)
   assert.deepEqual(db.prepare('SELECT * FROM leave_allocations ORDER BY record_id').all(),f.allocations)
@@ -266,7 +266,8 @@ test('v8 rebuild preserves every row, relation, trigger, cancellation and legacy
   assert.equal(service.registerLeave({...f.input,grantBasis:null}).revision,4)
   assert.throws(()=>service.registerLeave({...f.input,grantBasis:'Нова підстава'}),code('CONFLICT'))
   const names=db.prepare("SELECT name FROM sqlite_schema WHERE type='trigger' AND name LIKE 'leave_%' ORDER BY name").all().map(x=>x.name)
-  assert.deepEqual(names,['leave_allocation_insert','leave_allocation_no_update','leave_employee_delete','leave_period_balances_no_overlap_insert',
+  assert.deepEqual(names,['leave_allocation_insert','leave_allocation_no_update','leave_employee_delete','leave_initial_balance_reviews_invalidate_delete',
+    'leave_initial_balance_reviews_invalidate_insert','leave_initial_balance_reviews_invalidate_update','leave_period_balances_no_overlap_insert',
     'leave_period_balances_no_overlap_update','leave_period_protect_update','leave_record_allocation_mode_update','leave_record_identity_update','leave_record_no_overlap','leave_record_no_overlap_update',
     'leave_special_full_duration_insert','leave_special_full_duration_update'])
   assert.equal(db.pragma('foreign_key_list(leave_allocations)').find(x=>x.from==='record_id').table,'leave_records')
@@ -310,7 +311,7 @@ test('restore v7 and v8 migrates immutable sources, including edited/cancelled r
     assert.equal(selection.schemaVersion,version)
     await backup.confirmRestore(selection.token,async()=>true)
     assert.deepEqual(readFileSync(f.file),before)
-    assert.equal(storage.getStatus().schemaVersion,25)
+    assert.equal(storage.getStatus().schemaVersion,26)
     const service=new LeaveService(storage,()=>backup.isBusy())
     assert.equal(service.registerLeave(f.input).id,f.activeId)
     assert.equal(service.getRecord(f.cancelledId).status,'cancelled')

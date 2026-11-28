@@ -1,6 +1,6 @@
 import { isPeriodLeave, specialLeaveLimit } from '../../shared/leave.js'
 import { calendarDays, fifoAllocation } from '../../shared/leave-calculations.js'
-import type { LeaveRecord, LeaveRegistration, LeaveUpdate, PeriodBalance, EmployeeLeaveRight, LeaveRightInput, LeavePeriodAttentionSummary } from '../../shared/leave.js'
+import type { LeaveRecord, LeaveRegistration, LeaveUpdate, PeriodBalance, EmployeeLeaveRight, LeaveRightInput, LeavePeriodAttentionSummary, InitialBalanceReview } from '../../shared/leave.js'
 import { randomUUID } from 'node:crypto'
 import { projectOmsServiceLeave } from '../../shared/service-leave-calculations.js'
 import { leavePeriodAttentionForEmployee } from '../../shared/leave-attention.js'
@@ -10,7 +10,7 @@ import type Database from 'better-sqlite3'
 import type { Storage } from '../storage/index.js'
 import type { ConfirmedLeavePeriod, LeaveErrorCode, LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../shared/leave.js'
 import * as schemas from './schemas.js'
-import { accountingBasisForPeriod, isCanonicalPeriod, proposedPeriods, serviceLeaveProposals } from './periods.js'
+import { accountingBasisForPeriod, ELECTRONIC_ACCOUNTING_START, isCanonicalPeriod, proposedPeriods, serviceLeaveProposals } from './periods.js'
 
 export class LeaveError extends Error {
   constructor(readonly code: LeaveErrorCode) { super(code) }
@@ -58,6 +58,25 @@ export class LeaveService {
   listRights = (employeeId: string) => {
     this.parse(schemas.id, employeeId)
     return this.run(db => { this.employee(db,employeeId); return this.rights(db,employeeId) })
+  }
+  listInitialBalanceReviews = (employeeId:string):InitialBalanceReview[] => {
+    this.parse(schemas.id,employeeId)
+    return this.run(db=>{
+      this.employee(db,employeeId)
+      return db.prepare<[string],InitialBalanceReview>(`SELECT employee_id AS employeeId,leave_type AS leaveType,
+        as_of_date AS asOfDate,confirmed_at AS confirmedAt FROM leave_initial_balance_reviews WHERE employee_id=? ORDER BY leave_type`).all(employeeId)
+    })
+  }
+  confirmInitialBalanceComplete = (employeeId:string,leaveType:PeriodLeaveType):InitialBalanceReview => {
+    this.parse(schemas.id,employeeId)
+    const type=this.parse(schemas.periodLeaveType,leaveType)
+    return this.run(db=>db.transaction(()=>{
+      this.employee(db,employeeId)
+      const confirmedAt=new Date().toISOString()
+      db.prepare(`INSERT INTO leave_initial_balance_reviews(employee_id,leave_type,as_of_date,confirmed_at) VALUES (?,?,'2027-01-01',?)
+        ON CONFLICT(employee_id,leave_type,as_of_date) DO UPDATE SET confirmed_at=excluded.confirmed_at`).run(employeeId,type,confirmedAt)
+      return {employeeId,leaveType:type,asOfDate:'2027-01-01' as const,confirmedAt}
+    }).immediate())
   }
   saveRights = (employeeId: string, input: LeaveRightInput[]) => {
     this.parse(schemas.id,employeeId)
@@ -124,6 +143,9 @@ export class LeaveService {
       const starts = new Map(db.prepare<[], {employeeId:string;acquiredOn:string}>(
         'SELECT employee_id AS employeeId,acquired_on AS acquiredOn FROM employee_service_leave_start').all()
         .map(row => [row.employeeId,row.acquiredOn]))
+      const reviewed = new Set(db.prepare<[],{employeeId:string;leaveType:PeriodLeaveType}>(
+        "SELECT employee_id AS employeeId,leave_type AS leaveType FROM leave_initial_balance_reviews WHERE as_of_date='2027-01-01'").all()
+        .map(row=>`${row.employeeId}/${row.leaveType}`))
       const items = employees.flatMap(employee => {
         const employeePeriods = periods.filter(period => period.employeeId === employee.id)
         const employeeRights = rights.filter(right => right.employeeId === employee.id)
@@ -134,8 +156,18 @@ export class LeaveService {
             rightStatus:employeeRights.find(right => right.leaveType === 'oms_service_additional')?.status ?? 'unknown',
             periods:employeePeriods.filter(period => period.leaveType === 'oms_service_additional'),
           }) : null
-        return leavePeriodAttentionForEmployee({ employeeId:employee.id, hireDate:employee.hireDate, employeeType:employee.employeeType, serviceLeaveStart, rights:employeeRights,
-          periods:employeePeriods, serviceProjection },date)
+        const employeeItems = leavePeriodAttentionForEmployee({ employeeId:employee.id, hireDate:employee.hireDate, employeeType:employee.employeeType, serviceLeaveStart, rights:employeeRights,
+          periods:employeePeriods, serviceProjection },date).filter(item =>
+          !(item.reviewReason==='initial_balance' && reviewed.has(`${employee.id}/${item.leaveType}`)))
+        const initialTypes:PeriodLeaveType[]=[]
+        if(employee.hireDate<ELECTRONIC_ACCOUNTING_START) initialTypes.push('annual_main','children_social_additional')
+        if(employeePeriods.some(period=>period.leaveType==='oms_service_additional'&&period.accountingBasis==='initial_balance') ||
+          (serviceLeaveStart!==null&&serviceLeaveStart<ELECTRONIC_ACCOUNTING_START)) initialTypes.push('oms_service_additional')
+        for(const leaveType of initialTypes) {
+          if(reviewed.has(`${employee.id}/${leaveType}`)||employeeItems.some(item=>item.leaveType===leaveType&&item.reviewReason==='initial_balance')) continue
+          employeeItems.push({employeeId:employee.id,leaveType,periodStart:null,periodEnd:null,kind:'review_data',reviewReason:'initial_balance',suggestedDays:null})
+        }
+        return employeeItems
       })
       const confirmationCount = items.filter(item => item.kind === 'needs_confirmation').length
       return { items, employeesNeedingAttention:new Set(items.map(item => item.employeeId)).size,
