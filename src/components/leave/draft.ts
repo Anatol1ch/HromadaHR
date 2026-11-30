@@ -111,6 +111,26 @@ export async function saveBalanceDraft(api: Pick<LeaveApi, 'saveServiceLeaveStar
   return { savedDate }
 }
 
+export async function saveAnnualDraftAndReview(api: Pick<LeaveApi, 'savePeriods'>, employeeId: string,
+  changes: LeavePeriodInput[], confirmReview: () => Promise<string | null>) {
+  let periodsSaved = false
+  if (changes.length) {
+    try {
+      const result = await api.savePeriods(employeeId, changes)
+      if (!result.ok) return { kind: 'period-error' as const, periodsSaved, code: result.error.code }
+      periodsSaved = true
+    } catch { return { kind: 'period-error' as const, periodsSaved, code: undefined } }
+  }
+  try {
+    const error = await confirmReview()
+    return error
+      ? { kind: 'review-error' as const, periodsSaved, message: error }
+      : { kind: 'saved' as const, periodsSaved }
+  } catch {
+    return { kind: 'review-error' as const, periodsSaved, message: 'Не вдалося підтвердити повноту початкових даних.' }
+  }
+}
+
 export function suggestedPeriodEnd(start: string) {
   return start && start.slice(0, 4) !== '9999' ? shiftDays(shiftMonths(start, 12), -1) : ''
 }

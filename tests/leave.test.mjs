@@ -414,3 +414,25 @@ test('next-year proposals preserve anniversary, leap-day clamp and nonannual pol
   assert.equal(proposedPeriods('oms_service_additional','2024-02-29','2025-02-28')[0].periodEnd,'2025-02-27')
   assert.equal(proposedPeriods('children_social_additional','2023-06-15','2027-01-01').at(-1).periodStart,'2027-01-01')
 })
+
+test('annual proposal horizon advances through successive working years without persisting proposals',async t=>{
+  const f=fixture(t),connection=await f.open()
+  const {employee:person}=await employee(connection,'2023-06-15')
+  const leave=new LeaveService({getDatabase:()=>connection.database},()=>false)
+  const proposalAt = date => leave.proposePeriods(person.id,date,'annual_main')
+  const first=proposalAt('2027-06-14')
+  const second=proposalAt('2027-06-15')
+  const third=proposalAt('2028-06-15')
+  const nextStarts = periods => periods.filter(period=>period.periodStart>periods.at(-2).periodEnd).map(period=>period.periodStart)
+  assert.deepEqual(nextStarts(first),['2027-06-15'])
+  assert.deepEqual(nextStarts(second),['2028-06-15'])
+  assert.deepEqual(nextStarts(third),['2029-06-15'])
+  assert.equal(first.find(period=>period.periodStart==='2027-06-15').suggestedDays,30)
+  assert.equal(second.find(period=>period.periodStart==='2028-06-15').suggestedDays,30)
+  assert.equal(third.find(period=>period.periodStart==='2029-06-15').suggestedDays,30)
+  for(const periods of [first,second,third]) {
+    assert.equal(new Set(periods.map(period=>period.periodStart)).size,periods.length)
+    assert.equal(periods.filter(period=>period.periodStart>periods.at(-2).periodEnd).length,1)
+  }
+  assert.deepEqual(leave.listPeriods(person.id),[])
+})

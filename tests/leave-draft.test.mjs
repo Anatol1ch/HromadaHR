@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
+import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
 
 test('manual service dates suggest a clamped anniversary and preserve an edited end', () => {
   const row = { id: 1, start: '29.02.2024', startIso: '', end: '', endIso: '', days: '' }
@@ -21,6 +21,27 @@ test('confirmation is limited to new entitlements, including explicit zero and m
   assert.equal(hasNewEntitlement(buildChanges([historical, correction]), [initial, confirmed]), false)
   assert.equal(hasNewEntitlement(buildChanges([historical, correction, { period: next, days: '0' }]), [initial, confirmed, next]), true)
   assert.equal(hasNewEntitlement(buildChanges([{ period: next, days: '' }]), [next]), false)
+})
+
+test('annual initial review follows period save and can be retried after partial success', async () => {
+  const changes=[{leaveType:'annual_main',periodStart:'2026-06-15',periodEnd:'2027-06-14',accountingBasis:'initial_balance',confirmedDays:12,referenceEntitlementDays:null}]
+  const calls=[]
+  const api={savePeriods:async (_employeeId, input)=>{calls.push(['periods',input]);return {ok:true,data:[]}}}
+  const partial=await saveAnnualDraftAndReview(api,'employee',changes,async()=>{calls.push(['review']);return 'Тимчасова помилка'})
+  assert.deepEqual(calls.map(([name])=>name),['periods','review'])
+  assert.deepEqual(partial,{kind:'review-error',periodsSaved:true,message:'Тимчасова помилка'})
+  const retried=await saveAnnualDraftAndReview(api,'employee',[],async()=>{calls.push(['review-retry']);return null})
+  assert.deepEqual(calls.map(([name])=>name),['periods','review','review-retry'])
+  assert.deepEqual(retried,{kind:'saved',periodsSaved:false})
+})
+
+test('annual initial review does not run when saving periods fails', async () => {
+  const calls=[]
+  const api={savePeriods:async()=>{calls.push('periods');return {ok:false,error:{code:'STORAGE_UNAVAILABLE'}}}}
+  const changes=[{leaveType:'annual_main',periodStart:'2026-06-15',periodEnd:'2027-06-14',accountingBasis:'initial_balance',confirmedDays:12,referenceEntitlementDays:null}]
+  const result=await saveAnnualDraftAndReview(api,'employee',changes,async()=>{calls.push('review');return null})
+  assert.deepEqual(calls,['periods'])
+  assert.deepEqual(result,{kind:'period-error',periodsSaved:false,code:'STORAGE_UNAVAILABLE'})
 })
 
 test('annual draft displays a suggestion while preserving confirmed values on reopen', () => {

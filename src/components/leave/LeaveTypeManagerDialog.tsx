@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, CalendarRange, CheckCircle2, ChevronRight, CircleAlert, History, ShieldCheck } from 'lucide-react'
+import { CalendarDays, CalendarPlus, CalendarRange, CheckCircle2, CircleAlert, History, ShieldCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -16,7 +16,7 @@ import type { LeaveJournalContext } from './registry'
 import type { LeaveWorkspaceData } from './workspace-data'
 import { personnelMessage } from '../../employees/model'
 import { notifySystemToast } from '../SystemToastHost'
-import { annualScenarioForTarget, cutoff, type AnnualLeaveScenario, type Period } from './draft'
+import { annualScenarioForTarget, annualScenarioPeriods, cutoff, type Period } from './draft'
 import { effectiveLeaveRightStatus } from './rights-draft'
 import { formatDate } from '../../lib/dates'
 
@@ -35,9 +35,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
 }) {
   const periodHeadingId = useId()
   const annualMain = type === 'annual_main'
-  const [annualScenario, setAnnualScenario] = useState<AnnualLeaveScenario | null>(null)
+  const [annualScenario, setAnnualScenario] = useState<'new' | null>(null)
   const [annualFocusPeriodStart, setAnnualFocusPeriodStart] = useState<string | undefined>(() => annualMain ? attentionTarget?.periodStart ?? undefined : undefined)
-  const returnScenarioFocus = useRef<AnnualLeaveScenario | null>(null)
+  const handledAnnualAttentionRequest = useRef<number | null>(null)
   const [editingPeriods, setEditingPeriods] = useState(() => !!attentionTarget && attentionTarget.reviewReason !== 'initial_balance')
   const [editOmsRight, setEditOmsRight] = useState(false)
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
@@ -51,7 +51,6 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   const editTrigger = useRef<HTMLButtonElement>(null)
   const initialReviewTrigger = useRef<HTMLButtonElement>(null)
   const periodHeading = useRef<HTMLHeadingElement>(null)
-  const annualActionRefs = useRef<Partial<Record<AnnualLeaveScenario, HTMLButtonElement | null>>>({})
   useUnsavedChanges(false, reviewPending, navigationGuard, overview)
 
   useEffect(() => {
@@ -59,21 +58,16 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   }, [editingPeriods, attentionTarget?.periodStart, !!data])
 
   useEffect(() => {
-    if (!annualMain || annualScenario || !returnScenarioFocus.current) return
-    const frame = requestAnimationFrame(() => {
-      annualActionRefs.current[returnScenarioFocus.current!]?.focus()
-      returnScenarioFocus.current = null
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [annualMain, annualScenario])
-
-  useEffect(() => {
-    if (!annualMain || !attentionTarget || annualScenario || !data) return
+    if (!annualMain || !attentionTarget || !data || handledAnnualAttentionRequest.current === attentionTarget.requestId) return
     const target = attentionTarget.periodStart
       ? [...(data?.balances ?? []), ...(data?.proposals ?? [])].find(period => period.periodStart === attentionTarget.periodStart)
       : undefined
-    setAnnualScenario(annualScenarioForTarget(target, attentionTarget.reviewReason))
-  }, [annualMain, annualScenario, attentionTarget, data])
+    const targetScenario = annualScenarioForTarget(target, attentionTarget.reviewReason)
+    handledAnnualAttentionRequest.current = attentionTarget.requestId
+    setAnnualFocusPeriodStart(target?.periodStart ?? undefined)
+    onAttentionTargetHandled()
+    if (targetScenario === 'new') setAnnualScenario('new')
+  }, [annualMain, attentionTarget, data, onAttentionTargetHandled])
 
   const periodic = isPeriodLeave(type)
   const annualLimit = specialLeaveLimit(type)
@@ -101,16 +95,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     : rightLabels[effectiveStatus]
   const recommended = decision?.source === 'calculated' && decision.status === 'has_right' ? projection?.recommendedDays : null
 
-  function openAnnualScenario(mode: AnnualLeaveScenario, periodStart?: string) {
+  function openAnnualNewPeriod(periodStart?: string) {
     setAnnualFocusPeriodStart(periodStart)
-    if (!annualScenario) returnScenarioFocus.current = mode
-    setAnnualScenario(mode)
-  }
-
-  function returnAnnualHub() {
-    returnScenarioFocus.current = annualScenario
-    setAnnualScenario(null)
-    onAttentionTargetHandled()
+    setAnnualScenario('new')
   }
 
   async function confirmAnnualInitialBalance(): Promise<string | null> {
@@ -119,8 +106,6 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     try {
       const result = await window.hromadaHR.leave.confirmInitialBalanceComplete(employeeId, 'annual_main')
       if (!result.ok) return personnelMessage(result.error.code)
-      notifySystemToast('success', 'Повноту початкового обліку підтверджено', 'Історичні залишки враховано.')
-      onChanged()
       return null
     } catch { return 'Не вдалося підтвердити повноту початкових даних.' }
     finally { reviewPending.current = false }
@@ -131,14 +116,17 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     const confirmedValue = metrics?.confirmed.kind === 'value' ? metrics.confirmed.value : '—'
     const usedValue = metrics?.used.kind === 'value' ? metrics.used.value : '—'
     const remainingKnown = metrics?.remaining.kind === 'value'
+    const annualAvailableRemaining = remainingKnown
+      ? Number(metrics!.remaining.value.replace(/[^\d-]/g, '')) : null
     const annualPeriods = [...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
+    const annualProposals = annualScenarioPeriods(annualPeriods, 'new')
+    const nextAnnualProposal = annualProposals.find(period => period.periodEnd >= throughDate) ?? annualProposals[0]
 
     return <>
     <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
       size="wide" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
       busy={reviewBusy || rightBusy} onClose={() => navigationGuard.current(onClose)}
-      footer={<div className="leave-manager-actions"><button type="button" className="secondary-button"
-        disabled={reviewBusy || rightBusy} onClick={() => navigationGuard.current(onClose)}>Закрити</button></div>}>
+      footer={<div className="leave-manager-actions leave-annual-main-actions" ref={setActions}/> }>
       {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div className="leave-annual-hub-content">
         <InfoSection className="leave-annual-hub-section" title="Право на відпустку" icon={<ShieldCheck size={17} aria-hidden="true"/>}
           action={<div className="leave-annual-right-statuses">
@@ -160,31 +148,50 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           </dl>
         </InfoSection>
 
-        <InfoSection className="leave-annual-hub-section" title="Керування" icon={<CalendarRange size={17} aria-hidden="true"/>}>
-          <div className="leave-annual-hub-actions">
-            <button ref={node => { annualActionRefs.current.initial = node }} type="button" className="leave-annual-hub-action"
-              onClick={() => openAnnualScenario('initial')}>
-              <span className="leave-annual-hub-action-icon"><CalendarDays size={18} aria-hidden="true"/></span>
-              <span className="leave-annual-hub-action-copy"><strong>Облікові періоди</strong><small>Внесення залишків, перегляд і коригування облікових даних</small></span>
-              <ChevronRight size={17} aria-hidden="true"/>
-            </button>
-            <button ref={node => { annualActionRefs.current.new = node }} type="button" className="leave-annual-hub-action"
-              onClick={() => openAnnualScenario('new')}>
-              <span className="leave-annual-hub-action-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
-              <span className="leave-annual-hub-action-copy"><strong>Нові робочі періоди</strong><small>Підтвердження належних днів відпустки</small></span>
-              <ChevronRight size={17} aria-hidden="true"/>
-            </button>
+        <InfoSection className="leave-annual-hub-section leave-annual-periods-section" title="Облікові періоди" icon={<CalendarRange size={17} aria-hidden="true"/>}>
+          <div className="leave-annual-periods-content">
+            <BalanceEditor inline actions={actions} employeeId={employeeId} periods={annualPeriods} type="annual_main"
+              typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard}
+              onClose={() => onClose()} onSaved={(daysWritten, reviewCompleted) => {
+                onChanged()
+                if (reviewCompleted) notifySystemToast('success', daysWritten ? 'Залишки збережено та повноту підтверджено' : 'Повноту початкового обліку підтверджено', 'Облікові дані оновлюються з Main.')
+                else if (daysWritten) notifySystemToast('success', 'Облікові періоди збережено', 'Показники оновлюються з Main.')
+                setAnnualFocusPeriodStart(undefined)
+              }}
+              onPartialSave={() => {
+                onChanged()
+                notifySystemToast('error', 'Залишки збережено, але повноту не підтверджено', 'Перевірте стан і повторіть підтвердження.')
+              }}
+              annualMode="initial" initialReviewConfirmed={!!hasInitialReview} initialReviewRequired={needsInitialBalanceReview}
+              annualAvailableRemaining={annualAvailableRemaining}
+              annualProposals={(data?.proposals ?? []).filter(period => period.leaveType === 'annual_main')}
+              annualThroughDate={throughDate} onConfirmInitialBalance={confirmAnnualInitialBalance}
+              focusPeriodStart={annualScenario === 'new' ? undefined : annualFocusPeriodStart}/>
+            {nextAnnualProposal && <div className="leave-annual-next-period">
+              <span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
+              <div className="leave-annual-next-period-copy">
+                <strong>{annualProposals.length > 1 ? `Періоди до підтвердження · ${annualProposals.length}` : nextAnnualProposal.periodEnd < today ? 'Непідтверджений робочий період' : 'Наступний робочий період'}</strong>
+                <span>{formatDate(nextAnnualProposal.periodStart)}–{formatDate(nextAnnualProposal.periodEnd)}</span>
+                <small>{nextAnnualProposal.periodStart > today ? 'Майбутній період' : nextAnnualProposal.periodEnd >= today ? 'Поточний період' : 'Період потребує підтвердження'}{nextAnnualProposal.status === 'proposed' && nextAnnualProposal.suggestedDays !== undefined ? ` · Рекомендовано ${nextAnnualProposal.suggestedDays} к. дн.` : ''}</small>
+              </div>
+              <button type="button" className="secondary-button" onClick={() => navigationGuard.current(() => openAnnualNewPeriod(nextAnnualProposal.periodStart))}>
+                Підтвердити
+              </button>
+            </div>}
           </div>
         </InfoSection>
       </div>}
     </Modal>
     {annualScenario && <BalanceEditor employeeId={employeeId} periods={annualPeriods} type="annual_main"
-      typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard} onClose={() => returnAnnualHub()}
+      typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard} onClose={() => {
+        setAnnualScenario(null)
+        setAnnualFocusPeriodStart(undefined)
+      }}
       onSaved={() => {
         onChanged()
-        notifySystemToast('success', 'Облікові дані збережено', 'Поточний стан оновлюється.')
-        if (annualScenario === 'new') returnAnnualHub()
-        else setAnnualFocusPeriodStart(undefined)
+        notifySystemToast('success', 'Робочий період підтверджено', 'Показники оновлюються з Main.')
+        setAnnualScenario(null)
+        setAnnualFocusPeriodStart(undefined)
       }}
       annualMode={annualScenario} initialReviewConfirmed={!!hasInitialReview} initialReviewRequired={needsInitialBalanceReview}
       annualProposals={(data?.proposals ?? []).filter(period => period.leaveType === 'annual_main')} annualThroughDate={throughDate}
