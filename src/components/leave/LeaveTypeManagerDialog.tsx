@@ -1,4 +1,4 @@
-import { BadgeCheck, CalendarDays, CalendarPlus, CalendarRange, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, History, ShieldCheck } from 'lucide-react'
+import { CalendarDays, CalendarPlus, CalendarRange, CheckCircle2, ChevronRight, CircleAlert, History, ShieldCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -90,6 +90,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     if (period.leaveType === type) periods.set(period.periodStart, period)
   }
   const hasInitialReview = data?.initialBalanceReviews.some(review => review.leaveType === type && review.asOfDate === cutoff)
+  const needsInitialBalanceReview = attentionItems.some(item => item.leaveType === 'annual_main' && item.reviewReason === 'initial_balance')
   const showOmsEditor = !!decision && (editOmsRight || decision.source === 'manual' || decision.status === 'requires_review')
   const omsStatus = decision?.status === 'requires_review' ? 'Потрібна перевірка'
     : decision?.status === 'not_applicable' ? 'Не застосовується'
@@ -140,26 +141,19 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           action={<div className="leave-annual-right-statuses">
             <span className="leave-right-status is-has_right"><CheckCircle2 size={14} aria-hidden="true"/>Право гарантовано</span>
             {storedAnnualStatus === 'no_right' && <span className="leave-right-status is-no_right"><CircleAlert size={14} aria-hidden="true"/>Збережене рішення: права немає</span>}
-            {storedAnnualStatus === 'unknown' && <span className="leave-right-status"><CircleAlert size={14} aria-hidden="true"/>Статус не перевірено</span>}
           </div>}>
           {null}
         </InfoSection>
 
-        <InfoSection className="leave-annual-hub-section" title="Облік днів · календарні дні" icon={<CalendarDays size={17} aria-hidden="true"/>}>
+        {needsInitialBalanceReview && !hasInitialReview && <Alert variant="warning" className="leave-annual-incomplete-alert">
+          <strong>Початковий облік не завершено</strong><br/>Перевірте повноту внесених залишків станом на {formatDate(cutoff)}.
+        </Alert>}
+        <InfoSection className="leave-annual-hub-section" title="Облік днів" icon={<CalendarDays size={17} aria-hidden="true"/>}>
           <dl className="leave-annual-hub-metrics">
-            <div><dt>Підтверджено</dt><dd>{confirmedValue}</dd></div>
-            <div><dt>Використано</dt><dd>{usedValue}</dd></div>
-            <div><dt>Доступний залишок</dt><dd>{remainingKnown ? metrics!.remaining.value : 'Облік неповний'}</dd></div>
+            <div><dt>Підтверджено</dt><dd><span>{confirmedValue}</span>{metrics?.confirmed.kind === 'value' && <small>к. дн.</small>}</dd></div>
+            <div><dt>Використано</dt><dd><span>{usedValue}</span>{metrics?.used.kind === 'value' && <small>к. дн.</small>}</dd></div>
+            <div><dt>Доступний залишок</dt><dd><span>{remainingKnown ? metrics!.remaining.value : 'Облік неповний'}</span>{remainingKnown && <small>к. дн.</small>}</dd></div>
           </dl>
-          {metrics?.remaining.detail?.length ? <small className="leave-annual-hub-note">{metrics.remaining.detail.join(' · ')}</small> : null}
-          <div className="leave-annual-hub-review">
-            <span className="leave-annual-review-icon"><ClipboardCheck size={17} aria-hidden="true"/></span>
-            <span className="leave-annual-review-copy"><strong>Початковий облік</strong><small>Станом на {formatDate(cutoff)}</small></span>
-            <span className={`leave-annual-review-status${hasInitialReview ? ' is-complete' : ' is-pending'}`}>
-              {hasInitialReview ? <BadgeCheck size={15} aria-hidden="true"/> : <CircleAlert size={15} aria-hidden="true"/>}
-              {hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}
-            </span>
-          </div>
         </InfoSection>
 
         <InfoSection className="leave-annual-hub-section" title="Керування" icon={<CalendarRange size={17} aria-hidden="true"/>}>
