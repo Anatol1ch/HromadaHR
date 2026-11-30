@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { annualPeriodDrafts, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
+import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
 
 test('manual service dates suggest a clamped anniversary and preserve an edited end', () => {
   const row = { id: 1, start: '29.02.2024', startIso: '', end: '', endIso: '', days: '' }
@@ -45,7 +45,7 @@ test('annual workspace leaves proposals unconfirmed until one selected period is
     accountingBasis:'confirmed_entitlement',confirmedDays:30,referenceEntitlementDays:null }])
 })
 
-test('annual management tabs separate periods by accounting basis and omit unconfirmed proposals', () => {
+test('annual accounting statement combines initial and confirmed entitlement periods without proposals or duplicates', () => {
   const initial = { leaveType:'annual_main',periodStart:'2026-06-15',periodEnd:'2027-06-14',accountingBasis:'initial_balance',status:'confirmed',confirmedDays:5,referenceEntitlementDays:null }
   const currentProposal = { leaveType:'annual_main',periodStart:'2027-06-15',periodEnd:'2028-06-14',accountingBasis:'confirmed_entitlement',status:'proposed',suggestedDays:30 }
   const futureProposal = { ...currentProposal,periodStart:'2028-06-15',periodEnd:'2029-06-14' }
@@ -54,20 +54,17 @@ test('annual management tabs separate periods by accounting basis and omit uncon
   const periods = [initial,currentProposal,futureProposal,oldConfirmed,confirmedCurrent]
   assert.deepEqual(annualScenarioPeriods(periods,'initial'),[initial])
   assert.deepEqual(annualScenarioPeriods(periods,'new'),[currentProposal,futureProposal])
-  assert.deepEqual(annualScenarioPeriods(periods,'history'),[oldConfirmed,confirmedCurrent])
-  assert.equal(new Set([
-    ...annualScenarioPeriods(periods,'initial'),
-    ...annualScenarioPeriods(periods,'history'),
-  ].map(period => period.periodStart)).size, 3)
-  const initialDrafts = annualPeriodDrafts(annualScenarioPeriods(periods,'initial'))
+  assert.deepEqual(annualAccountingPeriods(periods),[oldConfirmed,initial,confirmedCurrent])
+  assert.equal(new Set(annualAccountingPeriods([...periods,initial]).map(period => period.periodStart)).size, 3)
+  const initialDrafts = annualPeriodDrafts(annualAccountingPeriods(periods))
   const newDrafts = annualPeriodDrafts(annualScenarioPeriods(periods,'new'))
   assert.deepEqual(buildChanges(initialDrafts),[])
   assert.deepEqual(buildChanges(newDrafts),[])
-  assert.deepEqual(buildChanges(newDrafts.map((row,index) => index === 0 ? { ...row,days:'30' } : row)),[
-    { leaveType:'annual_main',periodStart:currentProposal.periodStart,periodEnd:currentProposal.periodEnd,
-      accountingBasis:'confirmed_entitlement',confirmedDays:30,referenceEntitlementDays:null },
+  const mixedChanges = buildChanges(initialDrafts.map((row,index) => index === 0 ? { ...row,days:'14' } : index === 1 ? { ...row,days:'4' } : row))
+  assert.deepEqual(mixedChanges.map(({periodStart,accountingBasis,confirmedDays}) => [periodStart,accountingBasis,confirmedDays]),[
+    [oldConfirmed.periodStart,'confirmed_entitlement',14], [initial.periodStart,'initial_balance',4],
   ])
-  assert.deepEqual(annualScenarioPeriods(periods,'history').filter(period => period.status !== 'confirmed'),[])
+  assert.deepEqual(annualScenarioPeriods(periods,'new').filter(period => period.status !== 'proposed'),[])
 })
 
 test('annual attention routes to the scenario matching the stored accounting basis', () => {
@@ -76,8 +73,30 @@ test('annual attention routes to the scenario matching the stored accounting bas
   const current = { ...proposed,status:'confirmed',confirmedDays:22,referenceEntitlementDays:30 }
   assert.equal(annualScenarioForTarget(initial,'needs_confirmation'),'initial')
   assert.equal(annualScenarioForTarget(proposed,'needs_confirmation'),'new')
-  assert.equal(annualScenarioForTarget(current,'needs_confirmation'),'history')
+  assert.equal(annualScenarioForTarget(current,'needs_confirmation'),'initial')
   assert.equal(annualScenarioForTarget(undefined,'initial_balance'),'initial')
+})
+
+test('equivalent annual period refreshes keep the same snapshot while changed accounting values refresh it', () => {
+  const saved = { leaveType:'annual_main',periodStart:'2024-06-15',periodEnd:'2025-06-14',accountingBasis:'initial_balance',status:'confirmed',confirmedDays:15,referenceEntitlementDays:null,usedDays:4,availableDays:11 }
+  const next = { ...saved }
+  assert.equal(annualPeriodsSnapshot([saved]),annualPeriodsSnapshot([next]))
+  assert.equal(annualPeriodsSnapshot([saved,{...saved,periodStart:'2023-06-15'}]),
+    annualPeriodsSnapshot([{...saved,periodStart:'2023-06-15'},saved]))
+  assert.notEqual(annualPeriodsSnapshot([saved]),annualPeriodsSnapshot([{...saved,confirmedDays:16}]))
+  assert.notEqual(annualPeriodsSnapshot([saved]),annualPeriodsSnapshot([{...saved,availableDays:10}]))
+})
+
+test('new-period completion is positive only when the next due entitlement is saved and initial review is complete', () => {
+  const next = { leaveType:'annual_main',periodStart:'2027-06-15',periodEnd:'2028-06-14',accountingBasis:'confirmed_entitlement',status:'proposed' }
+  const later = { ...next,periodStart:'2028-06-15',periodEnd:'2029-06-14' }
+  const savedNext = { ...next,status:'confirmed',confirmedDays:30,referenceEntitlementDays:30,id:'saved',employeeId:'worker',usedDays:0,availableDays:30 }
+  assert.equal(annualNewPeriodsComplete([savedNext],[next,later],'2027-01-01',false),true)
+  assert.equal(annualNewPeriodsComplete([], [next,later],'2027-01-01',false),false)
+  assert.equal(annualNewPeriodsComplete([savedNext],[next,later],'2027-01-01',true),false)
+  const earlier = { ...next,periodStart:'2027-01-01',periodEnd:'2027-06-14' }
+  assert.equal(annualNewPeriodsComplete([savedNext],[earlier,next,later],'2027-01-01',false),false)
+  assert.equal(annualNewPeriodsComplete([savedNext],[],'2027-01-01',false),false)
 })
 
 test('initial balance batch edits include changed initial rows only and leave new proposals untouched', () => {

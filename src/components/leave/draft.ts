@@ -11,7 +11,7 @@ export type Draft = ({ period: Period; days: string } | ManualDraft) & {
   suggestedAnnual?: boolean
   suggestionDismissed?: boolean
 }
-export type AnnualLeaveScenario = 'initial' | 'new' | 'history'
+export type AnnualLeaveScenario = 'initial' | 'new'
 
 const periodKey = (period: Period) => period.periodStart + '/' + period.periodEnd
 
@@ -33,14 +33,47 @@ export function annualPeriodDrafts(periods: Period[]): Draft[] {
 
 export function annualScenarioPeriods(periods: Period[], scenario: AnnualLeaveScenario): Period[] {
   if (scenario === 'initial') return periods.filter(period => period.accountingBasis === 'initial_balance')
-  if (scenario === 'new') return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'proposed')
-  return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed')
+  return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'proposed')
 }
 
 export function annualScenarioForTarget(period: Period | undefined, reviewReason?: LeavePeriodAttentionItem['reviewReason']): AnnualLeaveScenario {
   if (period?.accountingBasis === 'initial_balance' || (!period && reviewReason === 'initial_balance')) return 'initial'
-  if (period?.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed') return 'history'
+  if (period?.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed') return 'initial'
   return 'new'
+}
+
+/** The annual accounting statement combines initial periods with saved entitlements, never proposals. */
+export function annualAccountingPeriods(periods: Period[]): Period[] {
+  const unique = new Map<string, Period>()
+  for (const period of periods) {
+    if (period.accountingBasis !== 'initial_balance' &&
+      !(period.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed')) continue
+    const current = unique.get(period.periodStart)
+    if (!current || (current.status === 'proposed' && period.status === 'confirmed')) unique.set(period.periodStart, period)
+  }
+  return [...unique.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
+}
+
+/** A value-based snapshot lets consumers distinguish refreshed objects from changed accounting data. */
+export function annualPeriodsSnapshot(periods: Period[]): string {
+  return JSON.stringify(periods.map(period => period.status === 'confirmed'
+    ? [period.leaveType, period.periodStart, period.periodEnd, period.accountingBasis, period.status,
+      period.confirmedDays, period.referenceEntitlementDays,
+      'usedDays' in period ? period.usedDays : null, 'availableDays' in period ? period.availableDays : null]
+    : [period.leaveType, period.periodStart, period.periodEnd, period.accountingBasis, period.status, period.suggestedDays])
+    .sort((a, b) => String(a[1]).localeCompare(String(b[1]))))
+}
+
+export function annualNewPeriodsComplete(periods: Period[], proposals: ProposedLeavePeriod[], throughDate: string, initialReviewRequired: boolean): boolean {
+  if (initialReviewRequired) return false
+  const candidates = proposals.filter(period => period.leaveType === 'annual_main' && period.accountingBasis === 'confirmed_entitlement')
+    .sort((a, b) => a.periodStart.localeCompare(b.periodStart))
+  const next = candidates.find(period => period.periodEnd >= throughDate)
+  if (!next) return false
+  const confirmedStarts = new Set(periods.filter(period => period.leaveType === 'annual_main' &&
+    period.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed').map(period => period.periodStart))
+  return confirmedStarts.has(next.periodStart) && candidates.filter(period => period.periodStart <= next.periodStart)
+    .every(period => confirmedStarts.has(period.periodStart))
 }
 
 export function serviceDraftRows(rows: Draft[], start: string | null, throughDate: string, manual: ProposedLeavePeriod[], historicalOnly: boolean) {

@@ -103,12 +103,12 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
 
   function openAnnualScenario(mode: AnnualLeaveScenario, periodStart?: string) {
     setAnnualFocusPeriodStart(periodStart)
-    if (!annualScenario) returnScenarioFocus.current = mode === 'history' ? 'initial' : mode
+    if (!annualScenario) returnScenarioFocus.current = mode
     setAnnualScenario(mode)
   }
 
   function returnAnnualHub() {
-    returnScenarioFocus.current = annualScenario === 'history' ? 'initial' : annualScenario
+    returnScenarioFocus.current = annualScenario
     setAnnualScenario(null)
     onAttentionTargetHandled()
   }
@@ -187,8 +187,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
         else setAnnualFocusPeriodStart(undefined)
       }}
       annualMode={annualScenario} initialReviewConfirmed={!!hasInitialReview} initialReviewRequired={needsInitialBalanceReview}
+      annualProposals={(data?.proposals ?? []).filter(period => period.leaveType === 'annual_main')} annualThroughDate={throughDate}
       onConfirmInitialBalance={confirmAnnualInitialBalance}
-      focusPeriodStart={annualFocusPeriodStart} onAnnualModeChange={openAnnualScenario}/>}
+      focusPeriodStart={annualFocusPeriodStart}/>}
     </>
   }
 
