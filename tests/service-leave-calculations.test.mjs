@@ -87,6 +87,34 @@ test('effective OMS right ignores legacy manual status when dated service data d
  assert.deepEqual(project(confirmed,on,'staff',{...facts,rightStatus:'unknown'}).rightDecision,
   {status:'not_applicable',source:'not_applicable',reason:null})
 })
+test('confirmed snapshot service keeps an established OMS right after its date without confirming forecast crossings',()=>{
+ const snapshot={mode:'snapshot',years:22,months:6,days:20,asOfDate:'2026-10-01'}
+ for(const on of ['2026-10-01','2026-10-02','2026-10-31']) {
+  const p=project(snapshot,on,'official',{...facts,acquiredOn:null,rightStatus:'unknown'})
+  assert.deepEqual(p.rightDecision,{status:'has_right',source:'calculated',reason:null})
+  assert.equal(p.recommendedDays,15)
+  assert.equal(p.acquiredOn,null)
+ }
+ const maximum={mode:'snapshot',years:24,months:0,days:1,asOfDate:'2026-10-01'}
+ assert.equal(project(maximum,'2026-10-31').rightDecision.status,'has_right')
+ assert.equal(project(maximum,'2026-10-31').recommendedDays,15)
+
+ const below={mode:'snapshot',years:9,months:11,days:0,asOfDate:'2026-10-01'}
+ assert.equal(project(below,'2026-10-01').rightDecision.status,'no_right')
+ assert.equal(project({...below,years:10,months:0},'2026-10-01').rightDecision.status,'no_right')
+ const atThreshold={mode:'snapshot',years:10,months:0,days:0,asOfDate:'2026-10-01'}
+ assert.equal(project(atThreshold,'2026-10-01').rightDecision.status,'no_right')
+ assert.deepEqual(project(atThreshold,'2026-10-02').rightDecision,
+  {status:'requires_review',source:'requires_review',reason:'estimate'})
+})
+test('closed confirmed service periods establish existing right even when accrual is no longer open',()=>{
+ const closed={mode:'periods',periods:[{id:'12345678-1234-4123-8123-123456789012',startDate:'2000-01-01',endDate:'2022-06-21'}]}
+ const p=project(closed,'2026-10-01')
+ assert.equal(p.calculation.status,'calculated')
+ assert.equal(p.calculation.accrues,false)
+ assert.deepEqual(p.rightDecision,{status:'has_right',source:'calculated',reason:null})
+ assert.equal(p.recommendedDays,15)
+})
 test('acquisition date and per-period days use dated credited service and do not invent a snapshot date',()=>{
  const continuous={mode:'continuous',startDate:'2000-01-01'}
  assert.equal(omsServiceAcquiredOn(continuous,'2027-06-01'),'2010-01-02')
@@ -95,6 +123,10 @@ test('acquisition date and per-period days use dated credited service and do not
  assert.equal(omsServiceAcquiredOn({...continuous,startDate:'2020-01-01'},'2027-06-01'),null)
  assert.equal(omsServiceAcquiredOn({...baseline,years:24,months:0,days:0},baseline.asOfDate),null)
  assert.equal(project({...baseline,years:24,months:0,days:0},baseline.asOfDate).recommendedDays,15)
+ const snapshot={mode:'snapshot',years:22,months:6,days:20,asOfDate:'2026-10-01'}
+ assert.equal(omsServiceDaysAt(snapshot,'2026-09-30'),null)
+ assert.equal(omsServiceDaysAt(snapshot,'2026-10-01'),15)
+ assert.equal(omsServiceDaysAt(snapshot,'2026-10-31'),15)
 })
 test('explicit suggestion changes one eligible blank draft and preserves IPC conversion and all other rows',()=>{
  const proposed={...period,status:'proposed'},row={period:proposed,days:''},other={period:{...proposed,periodStart:'2029-01-01',periodEnd:'2029-12-31'},days:'8'},rows=[row,other]

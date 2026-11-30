@@ -10,6 +10,7 @@ export interface LeavePeriodAttentionFacts {
   rights: EmployeeLeaveRight[]
   periods: ConfirmedLeavePeriod[]
   serviceProjection: OmsServiceLeaveProjection | null
+  servicePeriodDaysAt?: (periodStart: string) => number | null
 }
 
 const rightStatus = (facts: LeavePeriodAttentionFacts, type: PeriodLeaveType) =>
@@ -55,8 +56,9 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
 
   if (facts.employeeType !== 'official') return items
   const servicePeriods = facts.periods.filter(period => period.leaveType === 'oms_service_additional')
-  const proposed = facts.serviceLeaveStart
-    ? serviceLeaveProposals(facts.serviceLeaveStart, today, servicePeriods)
+  const serviceStart=facts.serviceProjection?.acquiredOn??facts.serviceLeaveStart
+  const proposed = serviceStart
+    ? serviceLeaveProposals(serviceStart, today, servicePeriods, facts.servicePeriodDaysAt)
       .find(period => period.periodStart <= today && period.periodEnd >= today)
     : undefined
   const projection = facts.serviceProjection
@@ -74,11 +76,10 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
       kind:'review_data',reviewReason:'service_data',suggestedDays:null})
     return items
   }
-  if (!facts.serviceLeaveStart) {
-    items.push({ employeeId: facts.employeeId, leaveType: 'oms_service_additional', periodStart: null, periodEnd: null,
-      kind: 'review_data', reviewReason: 'service_data', suggestedDays: null })
-    return items
-  }
+  // A confirmed right can be established from snapshot service even when no historical
+  // acquisition date can be reconstructed. Do not turn that accounting limitation into a
+  // generic service-data task or manufacture a period for the attention list.
+  if (!serviceStart) return items
   if (!proposed) return items
   if (proposed.accountingBasis === 'initial_balance') {
     items.push({ employeeId: facts.employeeId, leaveType: 'oms_service_additional', periodStart: proposed.periodStart,
@@ -91,7 +92,8 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
       periodEnd: proposed.periodEnd, kind: 'review_data', reviewReason: 'service_data', suggestedDays: null })
   } else if (projection.recommendedDays > 0) {
     items.push({ employeeId: facts.employeeId, leaveType: 'oms_service_additional', periodStart: proposed.periodStart,
-      periodEnd: proposed.periodEnd, kind: 'needs_confirmation', suggestedDays: projection.recommendedDays })
+      periodEnd: proposed.periodEnd, kind: 'needs_confirmation', suggestedDays: proposed.suggestedDays ??
+        (facts.servicePeriodDaysAt ? null : projection.recommendedDays) })
   }
   return items
 }

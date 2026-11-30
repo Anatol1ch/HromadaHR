@@ -174,13 +174,14 @@ export class LeaveService {
         const employeePeriods = periods.filter(period => period.employeeId === employee.id)
         const employeeRights = rights.filter(right => right.employeeId === employee.id)
         const serviceLeaveStart = starts.get(employee.id) ?? null
-        const serviceProjection = projectOmsServiceLeave(readServiceAccounting(db,employee.id),date,employee.employeeType,{
+        const serviceAccounting=readServiceAccounting(db,employee.id)
+        const serviceProjection = projectOmsServiceLeave(serviceAccounting,date,employee.employeeType,{
           acquiredOn:serviceLeaveStart,
           rightStatus:employeeRights.find(right => right.leaveType === 'oms_service_additional')?.status ?? 'unknown',
           periods:employeePeriods.filter(period => period.leaveType === 'oms_service_additional'),
         })
         const employeeItems = leavePeriodAttentionForEmployee({ employeeId:employee.id, hireDate:employee.hireDate, employeeType:employee.employeeType, serviceLeaveStart, rights:employeeRights,
-          periods:employeePeriods, serviceProjection },date).filter(item =>
+          periods:employeePeriods, serviceProjection, servicePeriodDaysAt:periodStart=>omsServiceDaysAt(serviceAccounting,periodStart) },date).filter(item =>
           !(item.reviewReason==='initial_balance' && reviewed.has(`${employee.id}/${item.leaveType}`)))
         const initialTypes:PeriodLeaveType[]=[]
         if(employee.hireDate<ELECTRONIC_ACCOUNTING_START) {

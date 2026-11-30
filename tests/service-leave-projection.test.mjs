@@ -107,6 +107,41 @@ test('dated OMS service automatically anchors proposals and evaluates duration s
  assert.deepEqual(leave.listPeriods(e.id),[])
  assert.deepEqual(f.db.prepare("SELECT * FROM employee_leave_rights WHERE employee_id=? AND leave_type='oms_service_additional'").all(e.id),[])
 })
+test('confirmed OMS snapshot keeps established right through later estimated projections without inventing acquisition date',async t=>{
+ const f=await fixture(t),{s,e,leave}=f,snapshot={mode:'snapshot',years:22,months:6,days:20,asOfDate:'2026-10-01'}
+ s.saveServiceAccounting(e.id,snapshot)
+ for(const date of ['2026-10-01','2026-10-02','2026-10-31']) {
+  const projection=leave.getOmsServiceLeaveProjection(e.id,date)
+  assert.equal(projection.calculation.accuracy,date===snapshot.asOfDate?'confirmed':'estimate')
+  assert.deepEqual(projection.rightDecision,{status:'has_right',source:'calculated',reason:null})
+  assert.equal(projection.recommendedDays,15)
+  assert.equal(projection.acquiredOn,null)
+ }
+ assert.deepEqual(leave.proposePeriods(e.id,'2026-10-31','oms_service_additional'),[])
+ assert.equal(leave.getPeriodAttention('2026-10-31').items.some(item=>item.employeeId===e.id&&
+  item.leaveType==='oms_service_additional'&&item.reviewReason==='service_data'),false)
+ const max={...snapshot,years:24,months:0,days:1}
+ s.saveServiceAccounting(e.id,max)
+ const maximum=leave.getOmsServiceLeaveProjection(e.id,'2026-10-31')
+ assert.equal(maximum.rightDecision.status,'has_right');assert.equal(maximum.recommendedDays,15)
+})
+test('closed OMS service history keeps an established right without an open accrual interval',async t=>{
+ const f=await fixture(t),{s,e,leave}=f
+ s.saveServiceAccounting(e.id,{mode:'periods',periods:[{id:randomUUID(),startDate:'2000-01-01',endDate:'2022-06-21'}]})
+ const projection=leave.getOmsServiceLeaveProjection(e.id,'2026-10-01')
+ assert.equal(projection.calculation.accrues,false)
+ assert.deepEqual(projection.rightDecision,{status:'has_right',source:'calculated',reason:null})
+ assert.equal(projection.recommendedDays,15)
+ assert.equal(projection.acquiredOn,'2010-01-01')
+})
+test('period attention uses the derived OMS acquisition date and period-specific duration',async t=>{
+ const f=await fixture(t),{s,e,leave}=f
+ s.saveServiceAccounting(e.id,{mode:'continuous',startDate:'2000-01-01'})
+ const attention=leave.getPeriodAttention('2027-01-02').items.filter(item=>item.employeeId===e.id&&item.leaveType==='oms_service_additional')
+ assert.equal(attention.length,1)
+ assert.deepEqual([attention[0].periodStart,attention[0].periodEnd,attention[0].kind,attention[0].suggestedDays],
+  ['2027-01-02','2028-01-01','needs_confirmation',15])
+})
 test('new read-only typed IPC validates arguments, output and sender/frame/URL without leaking internals',async t=>{
  const f=await fixture(t),handlers=new Map(),url='file:///hr/index.html',contents={isDestroyed:()=>false,mainFrame:{url}},event={sender:contents,senderFrame:null};event.senderFrame=contents.mainFrame
  registerIpcHandlers({handle:(c,h)=>handlers.set(c,h)},()=>({isDestroyed:()=>false,webContents:contents}),url,()=>({}),()=>({}),{},()=>{},f.p,f.leave,undefined,undefined,undefined,f.s)

@@ -349,6 +349,12 @@ test('period attention includes only current actionable entitlements and distinc
         rightDecision:{status:'has_right',source:'manual',reason:null}}}
   const serviceTask=leavePeriodAttentionForEmployee(oms,'2027-02-01')
   assert.equal(serviceTask.length,1);assert.equal(serviceTask[0].leaveType,'oms_service_additional');assert.equal(serviceTask[0].suggestedDays,9)
+  const derivedPeriod=leavePeriodAttentionForEmployee({...oms,serviceLeaveStart:null,
+    serviceProjection:{...oms.serviceProjection,acquiredOn:'2017-02-01'},servicePeriodDaysAt:()=>7},'2027-02-01')
+  assert.equal(derivedPeriod.length,1);assert.equal(derivedPeriod[0].suggestedDays,7)
+  const snapshotRightWithoutDate=leavePeriodAttentionForEmployee({...oms,serviceLeaveStart:null,
+    serviceProjection:{...oms.serviceProjection,acquiredOn:null}},'2027-02-01')
+  assert.deepEqual(snapshotRightWithoutDate,[])
   const unknown=leavePeriodAttentionForEmployee({...oms,rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'children_social_additional',status:'no_right'}],
     serviceProjection:{...oms.serviceProjection,rightDecision:{status:'requires_review',source:'requires_review',reason:'service_data'}}},'2027-02-01')
   assert.equal(unknown[0].kind,'review_data');assert.equal(unknown[0].reviewReason,'service_data');assert.equal(unknown[0].suggestedDays,null)

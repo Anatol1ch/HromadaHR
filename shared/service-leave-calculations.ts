@@ -54,10 +54,12 @@ export function omsServiceAcquiredOn(baseline:ServiceAccountingInput|null,on:str
 /** Normative days for an OMS period, calculated at its first day rather than copied from today's rate. */
 export function omsServiceDaysAt(baseline:ServiceAccountingInput|null,on:string):number|null {
  if(!baseline||!isIsoCalendarDate(on))return null
+ // A snapshot cannot reconstruct duration before its as-of date. Later recommendations may use
+ // the existing projection, but remain suggestions until a кадровик confirms the entitlement.
+ if(baseline.mode==='snapshot'&&on<baseline.asOfDate)return null
  const input=serviceInputAt(baseline,on)
  const calculation=input&&calculateService(input,on)
  if(calculation?.status!=='calculated'||!calculation.current)return null
- if(calculation.accuracy!=='confirmed'&&baseline.mode==='snapshot')return null
  return serviceLeaveDays(calculation.current)
 }
 export interface OmsServiceLeaveFacts {
@@ -94,9 +96,11 @@ export function projectOmsServiceLeave(baseline:ServiceAccountingInput|null,on:s
  if(type!=='official'||(facts.acquiredOn!==null&&!isIsoCalendarDate(facts.acquiredOn))) {
   result.status='requires_review';return result
  }
- if(calculation.current&&(omsServiceNewLawEffectiveOn===null||on<omsServiceNewLawEffectiveOn)) {
-  result.recommendedDays=serviceLeaveDays(calculation.current)
-  result.nextThreshold=nextServiceLeaveThreshold(calculation.current)
+ const snapshotConfirmed=baseline?.mode==='snapshot'?calculateService(baseline,baseline.asOfDate):null
+ const recommendationDuration=calculation.current??(snapshotConfirmed?.status==='calculated'?snapshotConfirmed.current:null)
+ if(recommendationDuration&&(omsServiceNewLawEffectiveOn===null||on<omsServiceNewLawEffectiveOn)) {
+  result.recommendedDays=serviceLeaveDays(recommendationDuration)
+  result.nextThreshold=nextServiceLeaveThreshold(recommendationDuration)
   if(calculation.status==='calculated'&&calculation.accrues&&baseline&&result.nextThreshold) {
    const years=result.nextThreshold.years
    result.reviewOn=serviceThresholdDate(baseline,on,duration=>above(duration,years))
@@ -109,10 +113,33 @@ export function projectOmsServiceLeave(baseline:ServiceAccountingInput|null,on:s
  // Law 3077-IX is not effective yet; its transition is tied to six months after martial law ends.
  // Once an official effective date is known, the guard below prevents using this old scale after it.
  const legacyRulesApply=omsServiceNewLawEffectiveOn===null||on<omsServiceNewLawEffectiveOn
- const reliableLegacyCalculation=legacyRulesApply&&calculation.status==='calculated'&&calculation.current!==null&&
-  calculation.accrues&&(calculation.accuracy==='confirmed'||calculation.mode==='continuous'||calculation.mode==='periods')
- if(reliableLegacyCalculation) {
-  const computed=serviceLeaveDays(calculation.current!)>0?'has_right':'no_right'
+ let decisionDuration:Duration|null=null
+ let decisionIsReliable=false
+ if(legacyRulesApply&&baseline) {
+  if(baseline.mode==='snapshot') {
+   // A snapshot is authoritative only on its own date. Preserve an already established right,
+   // but never turn a later forecast crossing into a confirmed кадрове decision.
+   const currentDays=calculation.status==='calculated'&&calculation.current?serviceLeaveDays(calculation.current):null
+   if(snapshotConfirmed?.status==='calculated'&&snapshotConfirmed.accuracy==='confirmed'&&snapshotConfirmed.current) {
+    const confirmedDays=serviceLeaveDays(snapshotConfirmed.current)
+    if(confirmedDays>0) {
+     decisionDuration=snapshotConfirmed.current
+     decisionIsReliable=true
+    } else if(currentDays===0) {
+     decisionDuration=snapshotConfirmed.current
+     decisionIsReliable=true
+    }
+   }
+  } else if(calculation.status==='calculated'&&calculation.current&&
+    (calculation.mode==='continuous'||calculation.mode==='periods')) {
+   // `accrues` means there is an open service interval for future forecasts. Closed intervals
+   // still represent confirmed service and can establish an existing entitlement.
+   decisionDuration=calculation.current
+   decisionIsReliable=true
+  }
+ }
+ if(decisionIsReliable&&decisionDuration) {
+  const computed=serviceLeaveDays(decisionDuration)>0?'has_right':'no_right'
   result.rightDecision={status:computed,source:'calculated',reason:null}
  } else {
   result.rightDecision={status:'requires_review',source:'requires_review',reason:!legacyRulesApply?'law_change':
