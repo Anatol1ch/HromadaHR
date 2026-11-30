@@ -342,3 +342,7 @@ HromadaAID read-only повторно звірено за remote HEAD `364f54720
 ### Етап 9.12.16.10 — Єдина відомість у робочому Modal
 
 Цільово використано попередній read-only висновок про `Anatol1ch/HromadaAID` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`: доступне дерево не містить сумісного leave-management/period-accounting редактора. Не переносили чужі реєстри чи доменну логіку. Продовжено використання HromadaHR `Modal`, `InfoSection`, `DictionaryTable`, `BalanceEditor`, `Alert`, `ValidatedInput`, draft helpers і семантичних токенів. Перехід від дочірніх сценаріїв до одного інтегрованого вікна є лише presentation для `annual_main`; Main, IPC, SQLite та правила обліку не змінені.
+
+### 9.12.17 — Керування відпусткою за стаж ОМС
+
+Джерело: read-only `Anatol1ch/HromadaAID`, SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; цільово перевірено `src/RecipientRegistry.tsx`, `src/AidRegistry.tsx`, `src/components/Modal.tsx`. Рішення: не переносити AID реєстри чи статуси — придатного кадрового відпускного права/періодного обліку немає. Обґрунтування: лише HromadaHR має потрібні `rightDecision`, `saveRights`, `savePeriods`, initial-review та FIFO контракти. Фактичний стан: UI повторно використовує HR `Modal`, `InfoSection`, `DictionaryTable`, `LeaveRights`, `BalanceEditor`, draft helpers та семантичні стилі; AID read-only, runtime-залежностей немає.

@@ -6,6 +6,11 @@ import type { Draft } from './draft'
 export function serviceDraftIdentity(row:Draft):string {
  return 'period' in row?`${row.period.periodStart}/${row.period.periodEnd}`:`manual:${row.id}`
 }
+export function omsPeriodRecommendation(projection:OmsServiceLeaveProjection|null,periodStart:string,periodEnd:string,today:string):number|null {
+ if(!projection||projection.status!=='calculated'||projection.calculation.status!=='calculated'||
+  projection.rightDecision.status!=='has_right'||projection.recommendedDays===null||periodStart>today||periodEnd<today||periodStart>periodEnd)return null
+ return projection.recommendedDays
+}
 export function serviceLeaveSuggestion(row:Draft,projection:OmsServiceLeaveProjection|null,today:string):number|null {
  if(row.suggestionDismissed||!projection||projection.status!=='calculated'||projection.calculation.status!=='calculated'||projection.calculation.calculatedOn!==today||projection.rightStatus!=='has_right'||projection.recommendedDays===null||row.days.trim())return null
  if('period' in row&&(row.period.status!=='proposed'||row.period.leaveType!=='oms_service_additional'))return null
@@ -14,7 +19,7 @@ export function serviceLeaveSuggestion(row:Draft,projection:OmsServiceLeaveProje
  const basis='period' in row?row.period.accountingBasis:start?accountingBasisForPeriod(start):null
  if(!start||!end||start>today||end<today||start>end||basis!=='confirmed_entitlement'||accountingBasisForPeriod(start)!=='confirmed_entitlement')return null
  if(projection.currentPeriods.some(p=>p.periodStart<=end&&p.periodEnd>=start))return null
- return projection.recommendedDays
+ return omsPeriodRecommendation(projection,start,end,today)
 }
 /** Only the selected blank row changes; all persistence still belongs to buildChanges/saveBalanceDraft. */
 export function applyServiceLeaveSuggestion(rows:Draft[],identity:string,projection:OmsServiceLeaveProjection|null,today:string):Draft[] {
