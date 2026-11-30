@@ -1,62 +1,96 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { CircleHelp, CircleCheck, CircleX } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import type { EmployeeLeaveRight, LeaveType } from '../../../shared/leave'
-import { leaveOptions, rightLabels } from './presentation'
-import LeaveTypeIcon from './LeaveTypeIcon'
 import Alert from '../Alert'
 import DataState from '../DataState'
-import { formatDateTime } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
-import { notifySystemToast } from '../SystemToastHost'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import { changedLeaveRights } from './rights-draft'
 
 const rightStates = [
-  { value: '', label: rightLabels.unknown, Icon: CircleHelp },
-  { value: 'has_right', label: rightLabels.has_right, Icon: CircleCheck },
-  { value: 'no_right', label: rightLabels.no_right, Icon: CircleX },
+  { value: '', label: 'Не перевірено' },
+  { value: 'has_right', label: 'Право підтверджено' },
+  { value: 'no_right', label: 'Права немає' },
 ] as const
-export default function LeaveRights({employeeId,leaveType,navigationGuard,onSaved}: {employeeId:string;leaveType:LeaveType;navigationGuard:RefObject<NavigationGuard>;onSaved:()=>void}) {
-  const radioId=useId()
-  const [saved,setSaved]=useState<EmployeeLeaveRight[]>()
-  const [draft,setDraft]=useState<Record<string,string>>({})
-  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0)
-  const owner=useRef<HTMLElement>(null),pending=useRef(false),alive=useRef(false)
-  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
-  useEffect(()=>{let active=true;void window.hromadaHR.leave.listRights(employeeId).then(result=>{if(!active)return;if(result.ok){setSaved(result.data);setDraft(Object.fromEntries(result.data.map(r=>[r.leaveType,r.status])))}else setError(personnelMessage(result.error.code))}).catch(()=>{if(active)setError('Не вдалося завантажити права.')});return()=>{active=false}},[employeeId,retry])
-  const options=leaveOptions.filter(option => option.value === leaveType)
-  const changes=saved?changedLeaveRights(options,draft,saved):[]
-  useUnsavedChanges(changes.length>0,pending,navigationGuard,owner)
-  async function save(){if(pending.current||!saved||!changes.length)return;pending.current=true;setBusy(true);setError('');try{const result=await window.hromadaHR.leave.saveRights(employeeId,changes);if(!alive.current)return;if(result.ok){setSaved(result.data);setDraft(Object.fromEntries(result.data.map(r=>[r.leaveType,r.status])));onSaved();notifySystemToast('success','Статуси права збережено','Дні та минулі реєстрації не змінено.')}else setError(personnelMessage(result.error.code))}catch{if(alive.current)setError('Результат не підтверджено. Повторне збереження тих самих статусів безпечне.')}finally{pending.current=false;if(alive.current)setBusy(false)}}
-  return <section ref={owner} className="leave-rights-panel leave-rights-focused"><header className="employee-group-heading"><h2>Право на відпустку</h2></header>
-    {error && !saved && <Alert variant="error" action={<button type="button" onClick={() => { setError(''); setRetry(value => value + 1) }}>Повторити</button>}>{error}</Alert>}
-    {!saved&&!error&&<DataState kind="loading" compact message="Завантаження статусу права…"/>}
-    {saved&&<div className="leave-rights-list">{options.map(option => {
-      const right = saved?.find(item => item.leaveType === option.value)
-      const value = draft[option.value] ?? (option.value === 'annual_main' ? 'has_right' : '')
-      const savedValue = right?.status ?? (option.value === 'annual_main' ? 'has_right' : '')
-      const savedState = rightStates.find(state => state.value === savedValue)
-      return <div className="leave-right-row" key={option.value}>
-        <div className="leave-right-description"><LeaveTypeIcon type={option.value}/><div>
-          <strong id={radioId + option.value}>{option.label}</strong>
-          {value !== savedValue && <small>Збережений стан – {savedState?.label}</small>}
-          {right && <small>Попередня перевірка – {formatDateTime(right.checkedAt)}</small>}
-        </div></div>
-        <div role="radiogroup" aria-labelledby={radioId + option.value} className="leave-right-switch">
-          {rightStates.filter(state => option.value !== 'annual_main' || state.value !== '').map(({ value: state, label, Icon }) => <label key={state}>
-            <input type="radio" name={radioId + option.value} value={state} checked={!!saved && value === state} disabled={!saved || busy}
-              onChange={() => setDraft(current => ({ ...current, [option.value]: state }))}/>
-            <span><Icon size={16} aria-hidden="true"/>{label}</span>
-          </label>)}
-        </div>
+
+export default function LeaveRights({ employeeId, leaveType, navigationGuard, onSaved, actions, onBusyChange }: {
+  employeeId: string; leaveType: LeaveType; navigationGuard: RefObject<NavigationGuard>
+  onSaved: () => void; actions: HTMLElement | null; onBusyChange: (busy: boolean) => void
+}) {
+  const formId = useId()
+  const [saved, setSaved] = useState<EmployeeLeaveRight[]>()
+  const [draft, setDraft] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const owner = useRef<HTMLFormElement>(null)
+  const pending = useRef(false)
+  const alive = useRef(false)
+  const savedValue = saved?.find(right => right.leaveType === leaveType)?.status ?? ''
+  const changes = saved ? changedLeaveRights([{ value: leaveType }], { [leaveType]: draft }, saved) : []
+
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useEffect(() => {
+    let active = true
+    void window.hromadaHR.leave.listRights(employeeId).then(result => {
+      if (!active) return
+      if (result.ok) {
+        setSaved(result.data)
+        setDraft(result.data.find(right => right.leaveType === leaveType)?.status ?? '')
+      } else setError(personnelMessage(result.error.code))
+    }).catch(() => { if (active) setError('Не вдалося завантажити права.') })
+    return () => { active = false }
+  }, [employeeId, leaveType, retry])
+  useUnsavedChanges(changes.length > 0, pending, navigationGuard, owner)
+
+  async function save() {
+    if (pending.current || !changes.length) return
+    pending.current = true
+    setBusy(true)
+    onBusyChange(true)
+    setError('')
+    try {
+      const result = await window.hromadaHR.leave.saveRights(employeeId, changes)
+      if (!alive.current) return
+      if (result.ok) {
+        setSaved(result.data)
+        setDraft(result.data.find(right => right.leaveType === leaveType)?.status ?? '')
+        onSaved()
+        requestAnimationFrame(() => {
+          if (owner.current?.isConnected) owner.current.querySelector<HTMLInputElement>('input:checked')?.focus()
+        })
+      } else setError(personnelMessage(result.error.code))
+    } catch {
+      if (alive.current) setError('Результат не підтверджено. Повторне збереження тих самих статусів безпечне.')
+    } finally {
+      pending.current = false
+      onBusyChange(false)
+      if (alive.current) setBusy(false)
+    }
+  }
+
+  return <form id={formId} ref={owner} tabIndex={-1} className="leave-manager-right-form" onSubmit={event => { event.preventDefault(); void save() }}>
+    {!saved && !error && <DataState kind="loading" compact message="Завантаження статусу права…"/>}
+    {saved && <fieldset>
+      <legend>{leaveType === 'oms_service_additional' ? 'Кадровий статус' : 'Право на відпустку'}</legend>
+      <div className="leave-right-switch">
+        {rightStates.map(({ value, label }) => <label key={value}>
+          <input type="radio" name={formId + '-right'} value={value} checked={draft === value} disabled={busy}
+            onChange={() => setDraft(value)}/>
+          <span>{label}</span>
+        </label>)}
       </div>
-    })}</div>}
-    {error && saved && <Alert variant="error">{error}</Alert>}
-    <footer className="leave-rights-footer">
-      <span className="leave-muted" role="status">{changes.length > 0 ? 'Є незбережені зміни' : ''}</span>
-      <button type="button" className="primary-button" disabled={!saved||!changes.length||busy} onClick={() => void save()}>
-        {busy ? 'Збереження…' : 'Зберегти права'}
-      </button>
-    </footer>
-  </section>
+    </fieldset>}
+    <small className="leave-muted" role="status">{changes.length > 0 &&
+      `Є незбережені зміни. Збережений статус — ${rightStates.find(state => state.value === savedValue)?.label}.`}</small>
+    {error && <Alert variant="error" action={!saved && <button type="button" onClick={() => { setError(''); setRetry(value => value + 1) }}>Повторити</button>}>{error}</Alert>}
+    {actions && (changes.length > 0 || busy) && createPortal(<>
+      <button type="button" className="secondary-button" disabled={busy} onClick={() => {
+        setDraft(savedValue)
+        setError('')
+        requestAnimationFrame(() => owner.current?.querySelector<HTMLInputElement>('input:checked')?.focus())
+      }}>Скасувати зміни</button>
+      <button type="submit" form={formId} className="primary-button" disabled={busy}>{busy ? 'Збереження…' : 'Зберегти право'}</button>
+    </>, actions)}
+  </form>
 }

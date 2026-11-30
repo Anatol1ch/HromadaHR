@@ -182,7 +182,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
 
     {managerType && <LeaveTypeManagerDialog key={managerType} type={managerType} employeeId={employeeId} data={data}
       employeeName={fullName(employee)} throughDate={throughDate} today={today}
-      attentionItems={attentionItems} attentionTarget={attentionTarget} refreshRevision={refreshRevision}
+      attentionItems={attentionItems} attentionTarget={attentionTarget}
       navigationGuard={navigationGuard} returnFocus={managerOpener} onAttentionTargetHandled={() => setAttentionTarget(null)}
       onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
 
