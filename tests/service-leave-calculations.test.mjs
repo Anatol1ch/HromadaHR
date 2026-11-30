@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { projectOmsServiceLeave,serviceLeaveDays,nextServiceLeaveThreshold,serviceLeaveThresholds } from '../dist-electron/shared/service-leave-calculations.js'
+import { omsServiceAcquiredOn,omsServiceDaysAt,projectOmsServiceLeave,serviceLeaveDays,nextServiceLeaveThreshold,serviceLeaveThresholds } from '../dist-electron/shared/service-leave-calculations.js'
 import { calculateService } from '../dist-electron/shared/service-calculations.js'
 import { serviceLeaveSuggestion,applyServiceLeaveSuggestion,applyAvailableServiceLeaveSuggestions,serviceDraftIdentity } from '../src/components/leave/service-leave-draft.ts'
 import { buildChanges } from '../src/components/leave/draft.ts'
@@ -62,7 +62,7 @@ test('right status is evidence, historical remaining days are not normative dura
  assert.equal(project(baseline,baseline.asOfDate,'official',{...facts,periods:[{...period,confirmedDays:9}]}).currentPeriods[0].comparison,'matches')
  assert.deepEqual(project(baseline,baseline.asOfDate,'official',{...facts,periods:[{...period,periodStart:'2029-01-01',periodEnd:'2029-12-31'}]}).currentPeriods,[])
 })
-test('effective OMS right uses only confirmed pre-2027 calculations and exposes manual conflicts and rule transitions',()=>{
+test('effective OMS right ignores legacy manual status when dated service data determines it',()=>{
  const on='2026-11-30',confirmed={...baseline,asOfDate:on,years:10,months:0,days:1}
  const calculated=project(confirmed,on,'official',{...facts,rightStatus:'unknown'})
  assert.deepEqual(calculated.rightDecision,{status:'has_right',source:'calculated',reason:null})
@@ -70,13 +70,15 @@ test('effective OMS right uses only confirmed pre-2027 calculations and exposes 
  assert.deepEqual(project({...confirmed,days:0},on,'official',{...facts,rightStatus:'unknown'}).rightDecision,
   {status:'no_right',source:'calculated',reason:null})
  assert.deepEqual(project(confirmed,on,'official',{...facts,rightStatus:'no_right'}).rightDecision,
-  {status:'requires_review',source:'requires_review',reason:'manual_conflict'})
+  {status:'has_right',source:'calculated',reason:null})
  assert.deepEqual(project({...confirmed,years:10,days:0},on,'official',{...facts,rightStatus:'has_right'}).rightDecision,
-  {status:'requires_review',source:'requires_review',reason:'manual_conflict'})
+  {status:'no_right',source:'calculated',reason:null})
  const estimated=project({...confirmed,mode:'continuous',startDate:'2016-11-29'},on,'official',{...facts,rightStatus:'has_right'})
- assert.deepEqual(estimated.rightDecision,{status:'has_right',source:'manual',reason:null})
+ assert.deepEqual(estimated.rightDecision,{status:'has_right',source:'calculated',reason:null})
+ assert.equal(estimated.recommendedDays,5)
+ assert.equal(estimated.acquiredOn,'2026-11-30')
  assert.deepEqual(project({...confirmed,mode:'continuous',startDate:'2016-11-29'},on,'official',{...facts,rightStatus:'unknown'}).rightDecision,
-  {status:'requires_review',source:'requires_review',reason:'estimate'})
+  {status:'has_right',source:'calculated',reason:null})
  const nextCalendarYear=project({...confirmed,asOfDate:'2027-01-01'},'2027-01-01','official',{...facts,rightStatus:'unknown'})
  assert.deepEqual(nextCalendarYear.rightDecision,{status:'has_right',source:'calculated',reason:null})
  assert.equal(nextCalendarYear.recommendedDays,5)
@@ -84,6 +86,15 @@ test('effective OMS right uses only confirmed pre-2027 calculations and exposes 
   {status:'has_right',source:'calculated',reason:null})
  assert.deepEqual(project(confirmed,on,'staff',{...facts,rightStatus:'unknown'}).rightDecision,
   {status:'not_applicable',source:'not_applicable',reason:null})
+})
+test('acquisition date and per-period days use dated credited service and do not invent a snapshot date',()=>{
+ const continuous={mode:'continuous',startDate:'2000-01-01'}
+ assert.equal(omsServiceAcquiredOn(continuous,'2027-06-01'),'2010-01-02')
+ assert.equal(omsServiceDaysAt(continuous,'2010-01-02'),5)
+ assert.equal(omsServiceDaysAt(continuous,'2011-01-02'),7)
+ assert.equal(omsServiceAcquiredOn({...continuous,startDate:'2020-01-01'},'2027-06-01'),null)
+ assert.equal(omsServiceAcquiredOn({...baseline,years:24,months:0,days:0},baseline.asOfDate),null)
+ assert.equal(project({...baseline,years:24,months:0,days:0},baseline.asOfDate).recommendedDays,15)
 })
 test('explicit suggestion changes one eligible blank draft and preserves IPC conversion and all other rows',()=>{
  const proposed={...period,status:'proposed'},row={period:proposed,days:''},other={period:{...proposed,periodStart:'2029-01-01',periodEnd:'2029-12-31'},days:'8'},rows=[row,other]

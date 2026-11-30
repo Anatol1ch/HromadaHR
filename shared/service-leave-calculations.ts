@@ -19,6 +19,47 @@ export function serviceLeaveDays(v:Duration):number {
 export function nextServiceLeaveThreshold(v:Duration) {
  return serviceLeaveThresholds.find(t=>!above(v,t.years))??null
 }
+function serial(on:string) { return Date.parse(on+'T00:00:00.000Z')/86400000 }
+function fromSerial(day:number) { return new Date(day*86400000).toISOString().slice(0,10) }
+function serviceInputAt(baseline:ServiceAccountingInput,on:string):ServiceAccountingInput|null {
+ if(baseline.mode==='continuous')return baseline.startDate<=on?baseline:null
+ if(baseline.mode==='snapshot')return baseline.asOfDate<=on?baseline:null
+ const periods=baseline.periods.filter(period=>period.startDate<=on).map(period=>({
+  ...period,endDate:period.endDate===null||period.endDate>on?null:period.endDate,
+ }))
+ return periods.length?{mode:'periods',periods}:null
+}
+function serviceDaysAt(baseline:ServiceAccountingInput,on:string):number|null {
+ const input=serviceInputAt(baseline,on)
+ const calculation=input&&calculateService(input,on)
+ return calculation?.status==='calculated'&&calculation.current?serviceLeaveDays(calculation.current):null
+}
+/** Derives the first actual/predicted date strictly above ten years only when dated service records support it. */
+export function omsServiceAcquiredOn(baseline:ServiceAccountingInput|null,on:string):string|null {
+ if(!baseline||!isIsoCalendarDate(on))return null
+ // A snapshot contains an aggregate duration, not the date when the threshold was crossed.
+ if(baseline.mode==='snapshot')return null
+ const first=baseline.mode==='continuous'?baseline.startDate:baseline.periods[0]?.startDate
+ if(!first||first>on||serviceDaysAt(baseline,on)===null)return null
+ let low=serial(first),high=serial(on)
+ if((serviceDaysAt(baseline,first)??0)>0)return first
+ if((serviceDaysAt(baseline,on)??0)===0)return null
+ while(low<high) {
+  const middle=Math.floor((low+high)/2)
+  if((serviceDaysAt(baseline,fromSerial(middle))??0)>0)high=middle
+  else low=middle+1
+ }
+ return fromSerial(low)
+}
+/** Normative days for an OMS period, calculated at its first day rather than copied from today's rate. */
+export function omsServiceDaysAt(baseline:ServiceAccountingInput|null,on:string):number|null {
+ if(!baseline||!isIsoCalendarDate(on))return null
+ const input=serviceInputAt(baseline,on)
+ const calculation=input&&calculateService(input,on)
+ if(calculation?.status!=='calculated'||!calculation.current)return null
+ if(calculation.accuracy!=='confirmed'&&baseline.mode==='snapshot')return null
+ return serviceLeaveDays(calculation.current)
+}
 export interface OmsServiceLeaveFacts {
  acquiredOn:string|null
  rightStatus:'unknown'|'has_right'|'no_right'
@@ -46,7 +87,7 @@ export interface OmsServiceLeaveProjection {
 export function projectOmsServiceLeave(baseline:ServiceAccountingInput|null,on:string,type:'official'|'staff',facts:OmsServiceLeaveFacts):OmsServiceLeaveProjection {
  const calculation=calculateService(baseline,on)
  const result:OmsServiceLeaveProjection={status:type==='staff'?'not_applicable':calculation.status,calculation,
-  recommendedDays:null,nextThreshold:null,reviewOn:null,reviewAccuracy:null,acquiredOn:facts.acquiredOn,rightStatus:facts.rightStatus,
+  recommendedDays:null,nextThreshold:null,reviewOn:null,reviewAccuracy:null,acquiredOn:omsServiceAcquiredOn(baseline,on)??facts.acquiredOn,rightStatus:facts.rightStatus,
   rightDecision:{status:type==='staff'?'not_applicable':'requires_review',source:type==='staff'?'not_applicable':'requires_review',reason:type==='staff'?null:'service_data'},
   currentPeriods:[],historicalBalancePresent:facts.periods.some(p=>p.leaveType==='oms_service_additional'&&p.accountingBasis==='initial_balance')}
  if(type==='staff')return result
@@ -69,17 +110,10 @@ export function projectOmsServiceLeave(baseline:ServiceAccountingInput|null,on:s
  // Once an official effective date is known, the guard below prevents using this old scale after it.
  const legacyRulesApply=omsServiceNewLawEffectiveOn===null||on<omsServiceNewLawEffectiveOn
  const reliableLegacyCalculation=legacyRulesApply&&calculation.status==='calculated'&&calculation.current!==null&&
-  calculation.accuracy==='confirmed'&&calculation.accrues
+  calculation.accrues&&(calculation.accuracy==='confirmed'||calculation.mode==='continuous'||calculation.mode==='periods')
  if(reliableLegacyCalculation) {
   const computed=serviceLeaveDays(calculation.current!)>0?'has_right':'no_right'
-  if(facts.rightStatus!=='unknown'&&facts.rightStatus!==computed) {
-   result.rightDecision={status:'requires_review',source:'requires_review',reason:'manual_conflict'}
-  } else {
-   result.rightDecision={status:computed,source:'calculated',reason:null}
-  }
- } else if(facts.rightStatus!=='unknown') {
-  // A saved HR decision remains an explicit manual source when automatic rules cannot be applied.
-  result.rightDecision={status:facts.rightStatus,source:'manual',reason:null}
+  result.rightDecision={status:computed,source:'calculated',reason:null}
  } else {
   result.rightDecision={status:'requires_review',source:'requires_review',reason:!legacyRulesApply?'law_change':
    calculation.status==='calculated'?'estimate':'service_data'}

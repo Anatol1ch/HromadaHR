@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart, shouldCompleteAnnualInitialReview } from '../src/components/leave/draft.ts'
 import { omsPeriodRecommendation } from '../src/components/leave/service-leave-draft.ts'
+import { filterZeroBalanceRows } from '../src/components/leave/zero-balance-visibility.ts'
 
 test('OMS recommendation is displayable only for reliable effective right in an active period', () => {
   const projection = { status:'calculated', calculation:{status:'calculated'}, rightDecision:{status:'has_right'}, recommendedDays:7 }
@@ -9,6 +10,18 @@ test('OMS recommendation is displayable only for reliable effective right in an 
   assert.equal(omsPeriodRecommendation(projection,'2028-01-01','2028-12-31','2027-06-01'),null)
   assert.equal(omsPeriodRecommendation({...projection,rightDecision:{status:'requires_review'}},'2027-01-01','2027-12-31','2027-06-01'),null)
   assert.equal(omsPeriodRecommendation({...projection,calculation:{status:'estimate'}},'2027-01-01','2027-12-31','2027-06-01'),null)
+})
+
+test('zero balance filter only hides saved periods with a known zero remaining balance', () => {
+  const rows = [
+    { periodStart:'2024-01-01', status:'confirmed', availableDays:0 },
+    { periodStart:'2025-01-01', status:'confirmed', availableDays:2 },
+    { periodStart:'2026-01-01', status:'confirmed', availableDays:null },
+    { periodStart:'2027-01-01', status:'proposed', suggestedDays:0 },
+  ]
+  const isZero = row => row.status === 'confirmed' && row.availableDays === 0
+  assert.deepEqual(filterZeroBalanceRows(rows, false, isZero), rows)
+  assert.deepEqual(filterZeroBalanceRows(rows, true, isZero), rows.slice(1))
 })
 
 test('manual service dates suggest a clamped anniversary and preserve an edited end', () => {

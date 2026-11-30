@@ -2,7 +2,7 @@ import { isPeriodLeave, specialLeaveLimit } from '../../shared/leave.js'
 import { calendarDays, fifoAllocation } from '../../shared/leave-calculations.js'
 import type { LeaveRecord, LeaveRegistration, LeaveUpdate, PeriodBalance, EmployeeLeaveRight, LeaveRightInput, LeavePeriodAttentionSummary, InitialBalanceReview } from '../../shared/leave.js'
 import { randomUUID } from 'node:crypto'
-import { projectOmsServiceLeave } from '../../shared/service-leave-calculations.js'
+import { omsServiceDaysAt, projectOmsServiceLeave } from '../../shared/service-leave-calculations.js'
 import { leavePeriodAttentionForEmployee } from '../../shared/leave-attention.js'
 import { readServiceAccounting } from '../storage/service-accounting.js'
 import { todayIsoDate } from '../../src/lib/dates.js'
@@ -225,11 +225,14 @@ export class LeaveService {
     return this.run(db => {
       const employee = this.employee(db, employeeId)
       if (type === 'oms_service_additional') {
-        const start = this.serviceLeaveStart(db, employeeId)
+        const projection = this.omsProjection(db,employeeId,date)
+        const start = projection.acquiredOn
         if (!start) return []
         const existing = db.prepare<[string], { period_start: string; period_end: string }>(
           "SELECT period_start, period_end FROM leave_period_balances WHERE employee_id=? AND leave_type='oms_service_additional'").all(employeeId)
-        return serviceLeaveProposals(start, date, existing.map(row => ({ periodStart: row.period_start, periodEnd: row.period_end })))
+        const accounting=readServiceAccounting(db,employeeId)
+        return serviceLeaveProposals(start,date,existing.map(row=>({periodStart:row.period_start,periodEnd:row.period_end})),
+          periodStart=>omsServiceDaysAt(accounting,periodStart))
       }
       if (Number(date.slice(0, 4)) - Number(employee.hireDate.slice(0, 4)) > 199) throw new LeaveError('INVALID_ARGUMENTS')
       return proposedPeriods(type, employee.hireDate, date)

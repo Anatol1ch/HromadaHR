@@ -86,11 +86,26 @@ test('effective OMS decision gates new entitlement confirmation and registration
  assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.source,'calculated')
 
  leave.saveRights(e.id,[{leaveType:'oms_service_additional',status:'no_right'}])
- assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.status,'requires_review')
+ assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.status,'has_right')
  assert.equal(leave.savePeriods(e.id,[{...period,confirmedDays:4}])[0].confirmedDays,4)
- assert.throws(()=>leave.savePeriods(e.id,[{...period,periodStart:'2028-01-01',periodEnd:'2028-12-31'}]),code('SPECIAL_RIGHT_REQUIRED'))
- assert.throws(()=>leave.registerLeave({...input,requestId:randomUUID(),startDate:'2027-02-03',endDate:'2027-02-03',allocations:[]}),code('SPECIAL_RIGHT_REQUIRED'))
- assert.deepEqual(leave.listRecords(e.id).map(record=>record.status),['active'])
+ const nextPeriod={...period,periodStart:'2028-01-01',periodEnd:'2028-12-31'}
+ leave.savePeriods(e.id,[nextPeriod])
+ const nextAllocation=leave.proposeAllocation(e.id,'oms_service_additional',1,'2028-02-03','2028-02-03')
+ leave.registerLeave({...input,requestId:randomUUID(),startDate:'2028-02-03',endDate:'2028-02-03',allocations:nextAllocation.allocations})
+ s.saveServiceAccounting(e.id,{...snapshot,days:0})
+ assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.status,'no_right')
+ assert.throws(()=>leave.savePeriods(e.id,[{...nextPeriod,periodStart:'2029-01-01',periodEnd:'2029-12-31'}]),code('SPECIAL_RIGHT_REQUIRED'))
+ assert.deepEqual(leave.listRecords(e.id).map(record=>record.status),['active','active'])
+})
+test('dated OMS service automatically anchors proposals and evaluates duration separately at every period',async t=>{
+ const f=await fixture(t),{s,e,leave}=f
+ s.saveServiceAccounting(e.id,{mode:'continuous',startDate:'2000-01-01'})
+ const proposals=leave.proposePeriods(e.id,'2012-01-02','oms_service_additional')
+ assert.deepEqual(proposals.slice(0,4).map(period=>[period.periodStart,period.suggestedDays]),[
+  ['2010-01-02',5],['2011-01-02',7],['2012-01-02',9],['2013-01-02',11],
+ ])
+ assert.deepEqual(leave.listPeriods(e.id),[])
+ assert.deepEqual(f.db.prepare("SELECT * FROM employee_leave_rights WHERE employee_id=? AND leave_type='oms_service_additional'").all(e.id),[])
 })
 test('new read-only typed IPC validates arguments, output and sender/frame/URL without leaking internals',async t=>{
  const f=await fixture(t),handlers=new Map(),url='file:///hr/index.html',contents={isDestroyed:()=>false,mainFrame:{url}},event={sender:contents,senderFrame:null};event.senderFrame=contents.mainFrame
