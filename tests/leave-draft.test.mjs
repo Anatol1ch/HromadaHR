@@ -65,6 +65,18 @@ test('annual management scenarios separate initial, new and saved history period
   ])
 })
 
+test('initial balance batch edits include changed initial rows only and leave new proposals untouched', () => {
+  const initialOne = { leaveType:'annual_main',periodStart:'2025-06-15',periodEnd:'2026-06-14',accountingBasis:'initial_balance',status:'confirmed',confirmedDays:12,referenceEntitlementDays:null }
+  const initialTwo = { ...initialOne,periodStart:'2026-06-15',periodEnd:'2027-06-14',confirmedDays:8 }
+  const proposal = { leaveType:'annual_main',periodStart:'2027-06-15',periodEnd:'2028-06-14',accountingBasis:'confirmed_entitlement',status:'proposed',suggestedDays:30 }
+  const rows = annualPeriodDrafts(annualScenarioPeriods([initialOne,initialTwo,proposal],'initial'))
+  const edited = rows.map((row,index) => index === 0 ? { ...row,days:'10' } : index === 1 ? { ...row,days:'7' } : row)
+  assert.deepEqual(buildChanges(edited).map(({periodStart,accountingBasis,confirmedDays}) => [periodStart,accountingBasis,confirmedDays]), [
+    [initialOne.periodStart,'initial_balance',10], [initialTwo.periodStart,'initial_balance',7],
+  ])
+  assert.deepEqual(buildChanges(rows),[])
+})
+
 const proposal = { status: 'proposed', leaveType: 'annual_main', accountingBasis: 'initial_balance',
   periodStart: '2026-06-15', periodEnd: '2027-06-14' }
 const confirmed = { ...proposal, status: 'confirmed', confirmedDays: 7, referenceEntitlementDays: 24 }

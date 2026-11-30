@@ -326,3 +326,7 @@ HromadaAID read-only повторно звірено за remote HEAD `364f54720
 ### Етап 9.12.16.1 – Автоматизоване право за стажем ОМС
 
 Цільово перевірене read-only дерево `Anatol1ch/HromadaAID` за раніше зафіксованим SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; попередній цільовий пошук кадрових відпусток/leave rights аналога не виявив. У AID немає відповідної кадрової моделі чи юридичного калькулятора, тому її код не переносився. Реалізація використовує HromadaHR `calculateService`, `projectOmsServiceLeave`, Main read-only projection, існуючі права/періоди та Alert. Перевірені компоненти є лише референсом; runtime-залежностей немає.
+
+### Етап 9.12.16.6 — Центр і редактори річної основної відпустки
+
+Джерело: read-only HromadaAID, раніше перевірений SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; використані результати цільового огляду `src/RecipientRegistry.tsx`, `src/AidRegistry.tsx` і `src/Modal.tsx`. У доступному AID немає аналогічного HR leave-management center, редактора початкових періодів чи їхніх права/entitlement контрактів. Рішення: не переносити реєстр або доменну поведінку; повторно використати наявні HromadaHR `Modal` stack/focus-trap, `InfoSection`, `DictionaryTable`, `Select`, `ValidatedInput`, `DataState` і семантичні токени. Обґрунтування: лише HromadaHR має авторитетний `savePeriods`, початкову повноту та інваріанти відпусток. Фактичний стан: три сценарії спеціалізовані для `annual_main`, без нової дизайн-системи, runtime-залежності або змін сервера/схеми.

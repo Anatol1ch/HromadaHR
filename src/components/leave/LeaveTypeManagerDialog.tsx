@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, CalendarRange, ChevronRight, History, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, CalendarDays, CalendarPlus, CalendarRange, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, History, ShieldCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -35,8 +35,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
 }) {
   const periodHeadingId = useId()
   const annualMain = type === 'annual_main'
-  const [annualScenario, setAnnualScenario] = useState<AnnualLeaveScenario | null>(() => annualMain && attentionTarget
-    ? attentionTarget.reviewReason === 'initial_balance' ? 'initial' : 'new' : null)
+  const [annualScenario, setAnnualScenario] = useState<AnnualLeaveScenario | null>(null)
   const [annualFocusPeriodStart, setAnnualFocusPeriodStart] = useState<string | undefined>(() => annualMain ? attentionTarget?.periodStart ?? undefined : undefined)
   const returnScenarioFocus = useRef<AnnualLeaveScenario | null>(null)
   const [editingPeriods, setEditingPeriods] = useState(() => !!attentionTarget && attentionTarget.reviewReason !== 'initial_balance')
@@ -67,6 +66,11 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     })
     return () => cancelAnimationFrame(frame)
   }, [annualMain, annualScenario])
+
+  useEffect(() => {
+    if (!annualMain || !attentionTarget || annualScenario) return
+    setAnnualScenario(attentionTarget.reviewReason === 'initial_balance' ? 'initial' : 'new')
+  }, [annualMain, annualScenario, attentionTarget])
 
   const periodic = isPeriodLeave(type)
   const annualLimit = specialLeaveLimit(type)
@@ -125,23 +129,20 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     const remainingKnown = metrics?.remaining.kind === 'value'
     const annualPeriods = [...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
 
-    if (annualScenario) return <BalanceEditor employeeId={employeeId} periods={annualPeriods} type="annual_main"
-      typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard} onClose={() => returnAnnualHub()}
-      onSaved={() => { onChanged(); notifySystemToast('success', 'Облікові дані збережено', 'Поточний стан оновлюється.'); returnAnnualHub() }}
-      annualMode={annualScenario} initialReviewConfirmed={!!hasInitialReview} onConfirmInitialBalance={confirmAnnualInitialBalance}
-      focusPeriodStart={annualFocusPeriodStart} onAnnualModeChange={openAnnualScenario}/>
-
-    return <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
+    return <>
+    <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
       size="wide" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
       busy={reviewBusy || rightBusy} onClose={() => navigationGuard.current(onClose)}
       footer={<div className="leave-manager-actions"><button type="button" className="secondary-button"
         disabled={reviewBusy || rightBusy} onClick={() => navigationGuard.current(onClose)}>Закрити</button></div>}>
       {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div className="leave-annual-hub-content">
-        <InfoSection className="leave-annual-hub-section" title="Право на відпустку" icon={<ShieldCheck size={17} aria-hidden="true"/>}>
-          <div className="leave-annual-right-status"><strong>Право гарантовано</strong>
-            {storedAnnualStatus === 'no_right' && <Alert variant="warning">Збережене рішення «Права немає». Воно відображається без змін.</Alert>}
-            {storedAnnualStatus === 'unknown' && <small>Окреме кадрове підтвердження для базового права не потрібне.</small>}
-          </div>
+        <InfoSection className="leave-annual-hub-section" title="Право на відпустку" icon={<ShieldCheck size={17} aria-hidden="true"/>}
+          action={<div className="leave-annual-right-statuses">
+            <span className="leave-right-status is-has_right"><CheckCircle2 size={14} aria-hidden="true"/>Право гарантовано</span>
+            {storedAnnualStatus === 'no_right' && <span className="leave-right-status is-no_right"><CircleAlert size={14} aria-hidden="true"/>Збережене рішення: права немає</span>}
+            {storedAnnualStatus === 'unknown' && <span className="leave-right-status"><CircleAlert size={14} aria-hidden="true"/>Статус не перевірено</span>}
+          </div>}>
+          {null}
         </InfoSection>
 
         <InfoSection className="leave-annual-hub-section" title="Облік днів · календарні дні" icon={<CalendarDays size={17} aria-hidden="true"/>}>
@@ -151,8 +152,14 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
             <div><dt>Доступний залишок</dt><dd>{remainingKnown ? metrics!.remaining.value : 'Облік неповний'}</dd></div>
           </dl>
           {metrics?.remaining.detail?.length ? <small className="leave-annual-hub-note">{metrics.remaining.detail.join(' · ')}</small> : null}
-          <div className="leave-annual-hub-review"><span>Початковий облік · {formatDate(cutoff)}</span>
-            <strong>{hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}</strong></div>
+          <div className="leave-annual-hub-review">
+            <span className="leave-annual-review-icon"><ClipboardCheck size={17} aria-hidden="true"/></span>
+            <span className="leave-annual-review-copy"><strong>Початковий облік</strong><small>Станом на {formatDate(cutoff)}</small></span>
+            <span className={`leave-annual-review-status${hasInitialReview ? ' is-complete' : ' is-pending'}`}>
+              {hasInitialReview ? <BadgeCheck size={15} aria-hidden="true"/> : <CircleAlert size={15} aria-hidden="true"/>}
+              {hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}
+            </span>
+          </div>
         </InfoSection>
 
         <InfoSection className="leave-annual-hub-section" title="Керування" icon={<CalendarRange size={17} aria-hidden="true"/>}>
@@ -179,6 +186,12 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
         </InfoSection>
       </div>}
     </Modal>
+    {annualScenario && <BalanceEditor employeeId={employeeId} periods={annualPeriods} type="annual_main"
+      typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard} onClose={() => returnAnnualHub()}
+      onSaved={() => { onChanged(); notifySystemToast('success', 'Облікові дані збережено', 'Поточний стан оновлюється.'); returnAnnualHub() }}
+      annualMode={annualScenario} initialReviewConfirmed={!!hasInitialReview} onConfirmInitialBalance={confirmAnnualInitialBalance}
+      focusPeriodStart={annualFocusPeriodStart} onAnnualModeChange={openAnnualScenario}/>}
+    </>
   }
 
   function showOverview() {
