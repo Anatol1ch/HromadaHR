@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
+import { annualPeriodDrafts, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
 
 test('manual service dates suggest a clamped anniversary and preserve an edited end', () => {
   const row = { id: 1, start: '29.02.2024', startIso: '', end: '', endIso: '', days: '' }
@@ -31,6 +31,18 @@ test('annual draft displays a suggestion while preserving confirmed values on re
   const reopened=initialBalanceDrafts([saved],'annual_main')
   assert.equal(reopened[0].days,'23');assert.equal(reopened[0].suggestedAnnual,false)
   assert.deepEqual(buildChanges(reopened),[])
+})
+
+test('annual workspace leaves proposals unconfirmed until one selected period is explicitly saved', () => {
+  const first = { leaveType:'annual_main',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',status:'proposed',suggestedDays:30 }
+  const second = { ...first, periodStart:'2028-01-01',periodEnd:'2028-12-31' }
+  const saved = { ...first, periodStart:'2026-01-01',periodEnd:'2026-12-31',accountingBasis:'initial_balance',status:'confirmed',confirmedDays:6,referenceEntitlementDays:null,id:'saved',employeeId:'worker' }
+  const rows = annualPeriodDrafts([first, second, saved])
+  assert.deepEqual(rows.map(row => row.days), ['', '', '6'])
+  assert.deepEqual(buildChanges(rows), [])
+  const changed = rows.map((row, index) => index === 0 ? { ...row, days:'30' } : row)
+  assert.deepEqual(buildChanges(changed), [{ leaveType:'annual_main',periodStart:first.periodStart,periodEnd:first.periodEnd,
+    accountingBasis:'confirmed_entitlement',confirmedDays:30,referenceEntitlementDays:null }])
 })
 
 const proposal = { status: 'proposed', leaveType: 'annual_main', accountingBasis: 'initial_balance',

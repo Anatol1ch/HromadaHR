@@ -34,7 +34,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   onOpenHistory: (context: LeaveJournalContext) => void; onClose: () => void
 }) {
   const periodHeadingId = useId()
-  const [editingPeriods, setEditingPeriods] = useState(() => !!attentionTarget && attentionTarget.reviewReason !== 'initial_balance')
+  const annualMain = type === 'annual_main'
+  const [editingPeriods, setEditingPeriods] = useState(() => annualMain || (!!attentionTarget && attentionTarget.reviewReason !== 'initial_balance'))
   const [editOmsRight, setEditOmsRight] = useState(false)
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -45,6 +46,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   const partialPeriodSave = useRef(false)
   const overview = useRef<HTMLDivElement>(null)
   const editTrigger = useRef<HTMLButtonElement>(null)
+  const initialReviewTrigger = useRef<HTMLButtonElement>(null)
   const periodHeading = useRef<HTMLHeadingElement>(null)
   useUnsavedChanges(false, reviewPending, navigationGuard, overview)
 
@@ -95,7 +97,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
       setReviewOpen(false)
       notifySystemToast('success', 'Повноту початкового обліку підтверджено', 'Історичні залишки враховано.')
       onChanged()
-      requestAnimationFrame(() => editTrigger.current?.focus())
+      requestAnimationFrame(() => (annualMain ? periodHeading.current : editTrigger.current)?.focus())
     } catch { setReviewError('Не вдалося підтвердити повноту початкових даних.') }
     finally { reviewPending.current = false; setReviewBusy(false) }
   }
@@ -126,8 +128,31 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           </button>)}
     </div>}>
     {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <>
-      <div ref={overview} className="leave-manager-summary" hidden={editingPeriods}>
-        {type === 'annual_main' && <div className="leave-guaranteed-right"><ShieldCheck size={17} aria-hidden="true"/><strong>Право гарантовано</strong></div>}
+      <div ref={overview} className="leave-manager-summary" hidden={!annualMain && editingPeriods}>
+        {annualMain && <div className="leave-annual-summary">
+          <div className="leave-guaranteed-right"><ShieldCheck size={17} aria-hidden="true"/><strong>Право гарантовано</strong></div>
+          {metrics && <dl className="leave-annual-metrics">
+            <div><dt>Підтверджено</dt><dd>{metrics.confirmed.value}</dd></div>
+            <div><dt>Використано</dt><dd>{metrics.used.value}</dd></div>
+            <div><dt>Залишок</dt><dd>{metrics.remaining.value}</dd></div>
+          </dl>}
+          <div className="leave-annual-initial-review">
+            <span><strong>Початковий облік · {formatDate(cutoff)}</strong>
+              <small>{hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}</small></span>
+            {!hasInitialReview && !reviewOpen && <button ref={initialReviewTrigger} type="button" className="secondary-button" disabled={reviewBusy}
+              onClick={() => setReviewOpen(true)}>Підтвердити повноту</button>}
+            {reviewOpen && <div className="leave-annual-review-confirm">
+              <p>Підтверджується повнота внесених історичних залишків. Порожні періоди залишаться без записів.</p>
+              <div><button type="button" className="secondary-button" disabled={reviewBusy} onClick={() => {
+                setReviewOpen(false)
+                requestAnimationFrame(() => initialReviewTrigger.current?.focus())
+              }}>Скасувати</button>
+                <button type="button" className="primary-button" disabled={reviewBusy} onClick={() => void confirmInitialBalanceReview()}>
+                  {reviewBusy ? 'Збереження…' : 'Підтвердити повноту'}</button></div>
+            </div>}
+            {reviewError && <Alert variant="error">{reviewError}</Alert>}
+          </div>
+        </div>}
         {decision && <section className="leave-manager-right-status" aria-label="Право за стаж ОМС">
           {decision.reason ? <Alert variant="warning"><strong>{omsStatus}</strong><br/>{reviewReasons[decision.reason]}</Alert>
             : <div><strong>{omsStatus}</strong>{decision.source === 'manual' && <small>Кадрове рішення</small>}</div>}
@@ -141,7 +166,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
         {type !== 'annual_main' && (type !== 'oms_service_additional' || showOmsEditor) &&
           <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard}
             actions={editingPeriods || reviewOpen ? null : actions} onSaved={onChanged} onBusyChange={setRightBusy}/>}
-        {metrics && <InfoSection className="leave-manager-accounting" title={periodic ? 'Поточний стан · к. дн.' : 'Облік за ' + year + ' рік'}
+        {metrics && !annualMain && <InfoSection className="leave-manager-accounting" title={periodic ? 'Поточний стан · к. дн.' : 'Облік за ' + year + ' рік'}
           icon={<CalendarDays size={17} aria-hidden="true"/>}>
           <dl className={'info-grid leave-manager-metrics' + (type === 'study_leave' ? ' leave-manager-metrics-two' : '')}>
             {type !== 'study_leave' && <InfoItem label={periodic ? 'Підтверджено' : 'Норматив · к. дн.'}
@@ -154,10 +179,10 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
             <p className="leave-manager-note">{metrics.note}</p>}
           {type === 'chernobyl_special_leave' && <p className="leave-manager-note">Рік обліку визначає дата початку відпустки.</p>}
         </InfoSection>}
-        {periodic && <section className="leave-initial-review" aria-label="Початковий облік">
+        {periodic && !annualMain && <section className="leave-initial-review" aria-label="Початковий облік">
           <div><ShieldCheck size={17} aria-hidden="true"/><span><strong>Початковий облік · {formatDate(cutoff)}</strong>
             <small>{hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}</small></span></div>
-          {!hasInitialReview && !reviewOpen && <button type="button" className="secondary-button"
+          {!hasInitialReview && !reviewOpen && <button ref={initialReviewTrigger} type="button" className="secondary-button"
             disabled={rightBusy} data-review-open data-modal-autofocus={attentionTarget?.reviewReason === 'initial_balance' || undefined}
             onClick={() => {
               setReviewOpen(true)
@@ -167,15 +192,15 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           {reviewError && <Alert variant="error">{reviewError}</Alert>}
         </section>}
       </div>
-      {editingPeriods && isPeriodLeave(type) && <section className="leave-manager-period-editor" aria-labelledby={periodHeadingId}>
+      {(editingPeriods || annualMain) && isPeriodLeave(type) && <section className="leave-manager-period-editor" aria-labelledby={periodHeadingId}>
         <h3 id={periodHeadingId} tabIndex={-1} ref={periodHeading}>Облікові періоди</h3>
         {decision && <p className="leave-manager-note">{omsStatus}{recommended != null && ' · Рекомендовано ' + recommended + ' к. дн.'}{decision.reason && ' · ' + reviewReasons[decision.reason]}</p>}
-        <BalanceEditor inline actions={actions} employeeId={employeeId} periods={[...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))}
+        <BalanceEditor inline annualCompact={annualMain} actions={actions} employeeId={employeeId} periods={[...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))}
           type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} historicalOnly={historicalOnly}
           closeLabel="Назад до огляду" serviceStart={projection?.acquiredOn} focusPeriodStart={attentionTarget?.periodStart ?? undefined}
           onPartialSave={() => { partialPeriodSave.current = true }} childrenRightStatus={savedStatus === 'unknown' ? undefined : savedStatus}
-          onClose={dateWritten => { showOverview(); if (dateWritten) onChanged() }}
-          onSaved={() => { showOverview(); onChanged(); notifySystemToast('success', 'Облікові дані збережено', 'Поточний стан оновлюється.') }}/>
+          onClose={dateWritten => { if (!annualMain) showOverview(); if (dateWritten) onChanged() }}
+          onSaved={() => { if (!annualMain) showOverview(); onChanged(); notifySystemToast('success', 'Облікові дані збережено', 'Поточний стан оновлюється.') }}/>
       </section>}
     </>}
   </Modal>

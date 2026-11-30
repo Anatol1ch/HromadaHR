@@ -154,6 +154,18 @@
 .leave-management-dialog { width:min(48rem,100%); min-width:0; }
 .leave-management-dialog .app-modal-content { container:leave-manager / inline-size; min-width:0; overflow:auto; }
 .leave-manager-summary:not([hidden]), .leave-manager-period-editor { display:grid; gap:var(--space-3); min-width:0; }
+.leave-annual-summary { display:grid; gap:var(--space-2); min-width:0; }
+.leave-annual-summary .leave-guaranteed-right { min-height:var(--control-height-compact); }
+.leave-annual-metrics { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-5); margin:0; padding-block:var(--space-2); border-block:1px solid var(--border-surface); }
+.leave-annual-metrics > div { display:flex; align-items:baseline; gap:var(--space-2); min-width:0; }
+.leave-annual-metrics dt { color:var(--color-text-secondary); font-size:.8125rem; }
+.leave-annual-metrics dd { margin:0; color:var(--color-text); font-size:.9375rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.leave-annual-initial-review { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--space-2); min-width:0; }
+.leave-annual-initial-review > span { display:grid; gap:2px; min-width:0; }
+.leave-annual-initial-review small,.leave-annual-review-confirm p { color:var(--color-text-secondary); font-size:.8125rem; }
+.leave-annual-review-confirm { display:grid; grid-column:1/-1; gap:var(--space-2); padding:var(--space-2) var(--space-3); background:var(--surface-panel); border-radius:var(--radius-control); }
+.leave-annual-review-confirm p { margin:0; }
+.leave-annual-review-confirm > div { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); }
 .leave-manager-accounting { min-width:0; }
 .leave-manager-note { margin:var(--space-2) 0 0; color:var(--color-text-secondary); font-size:.8125rem; line-height:1.45; }
 .leave-manager-actions, .leave-manager-form-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-2); }
@@ -185,6 +197,19 @@
 .leave-editor-inline .leave-year-picker { max-width:20rem; }
 .leave-editor-help { display:flex; align-items:center; gap:var(--space-1); margin:0; color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-editor-rows { list-style:none; margin:0; padding:0; }
+.leave-editor-rows.leave-annual-periods { border-top:1px solid var(--border-surface); }
+.leave-editor-rows.leave-annual-periods > li { grid-template-columns:minmax(0,1fr) minmax(7rem,9rem) minmax(7.5rem,auto); gap:var(--space-3); padding:var(--space-2) var(--space-1); }
+.leave-annual-period-context,.leave-annual-period-days { display:grid; gap:2px; min-width:0; }
+.leave-annual-period-context .leave-period { font-size:.875rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.leave-annual-period-context .leave-period-note,.leave-annual-period-days > small { margin:0; font-size:.75rem; }
+.leave-annual-proposal { color:var(--accent-hover); font-size:.75rem; }
+.leave-annual-period-days { justify-items:center; text-align:center; }
+.leave-annual-period-days .leave-days-field { width:100%; }
+.leave-annual-period-days .leave-days-field > label { display:block; margin-bottom:var(--space-1); color:var(--color-text-secondary); font-size:.75rem; text-align:left; }
+.leave-annual-day-value { font-variant-numeric:tabular-nums; font-weight:600; }
+.leave-annual-period-action { display:flex; justify-content:flex-end; }
+.leave-annual-period-action .secondary-button { min-width:7.5rem; justify-content:center; }
+.leave-annual-period-row.is-editing { background:var(--surface-panel); }
 .leave-editor-rows > li { display:grid; grid-template-columns:minmax(0,1fr) minmax(7rem,10rem); align-items:center; gap:var(--space-2); padding-block:var(--space-2); border-bottom:1px solid var(--border-surface); }
 .leave-editor-rows > li.leave-manual-period { grid-template-columns:minmax(0,1fr) minmax(6rem,8rem) auto; }
 .leave-editor-rows > li > div { min-width:0; }
@@ -232,12 +257,19 @@
  .leave-attention-action { width:100%; }
 }
 @container leave-manager (max-width:32rem) {
+ .leave-annual-periods > li { grid-template-columns:minmax(0,1fr) minmax(5.5rem,7rem) auto; gap:var(--space-2); }
+ .leave-annual-period-action .secondary-button { min-width:0; }
  .leave-editor-rows .leave-dates { grid-template-columns:minmax(0,1fr); }
  .leave-editor-rows > li.leave-manual-period { grid-template-columns:minmax(0,1fr) auto; }
  .leave-editor-rows > li.leave-manual-period > div:first-child { grid-column:1/-1; }
  .leave-initial-review { grid-template-columns:minmax(0,1fr); justify-items:start; }
 }
 @container leave-manager (max-width:23rem) {
+ .leave-annual-periods > li { grid-template-columns:minmax(0,1fr) minmax(4rem,6rem); }
+ .leave-annual-period-days { grid-column:2; grid-row:1; }
+ .leave-annual-period-action { grid-column:1/-1; justify-content:flex-start; }
+ .leave-annual-period-action .secondary-button { width:100%; }
+ .leave-annual-initial-review { grid-template-columns:minmax(0,1fr); justify-items:start; }
  .leave-manager-metrics.info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .leave-editor-rows > li:not(.leave-manual-period) { grid-template-columns:minmax(0,1fr); }
  .leave-manager-right-form .leave-right-switch { grid-template-columns:minmax(0,1fr); }

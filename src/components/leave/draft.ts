@@ -24,6 +24,12 @@ export function initialBalanceDrafts(periods: Period[], type: PeriodLeaveType): 
   }))
 }
 
+/** Annual workspace keeps server suggestions display-only until a period is explicitly opened. */
+export function annualPeriodDrafts(periods: Period[]): Draft[] {
+  return initialBalanceDrafts(periods, 'annual_main').map(row => 'period' in row && row.period.status === 'proposed'
+    ? { ...row, days: '' } : row)
+}
+
 export function serviceDraftRows(rows: Draft[], start: string | null, throughDate: string, manual: ProposedLeavePeriod[], historicalOnly: boolean) {
   const confirmed = rows.flatMap(row => 'period' in row && row.period.status === 'confirmed' ? [row.period] : [])
   const proposals = new Map(serviceLeaveProposals(start, throughDate, confirmed).map(period => [period.periodStart, period]))
