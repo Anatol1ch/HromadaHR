@@ -386,9 +386,9 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
         </section>}
         {rows.length ? <DictionaryTable label={annualMode === 'history' ? 'Історичні періоди щорічної відпустки' : 'Облікові періоди щорічної відпустки'}
           className="leave-table leave-annual-scenario-table" columns={[
-            { label:'Період' }, { label:'Підтверджено / пропозиція', width:'9.5rem', className:'leave-annual-number' },
-            { label:'Використано', width:'7rem', className:'leave-annual-number' },
-            { label:'Залишок', width:'6.5rem', className:'leave-annual-number' }, { label:'Дії', width:'10rem', className:'leave-annual-action-column' },
+            { label:'Період', width:'13rem' }, { label:'Днів / пропозиція', width:'8.5rem', className:'leave-annual-number' },
+            { label:'Використано', width:'6.5rem', className:'leave-annual-number' },
+            { label:'Залишок', width:'6.5rem', className:'leave-annual-number' }, { label:'Дія', width:'9.5rem', className:'leave-annual-action-column' },
           ]}>{rows.map((row, index) => renderRow({ row, index }))}</DictionaryTable> : <DataState kind="empty" compact icon={<CalendarDays size={16} aria-hidden="true"/>}
           message={annualMode === 'initial' ? 'Періодів початкового обліку немає' : annualMode === 'new' ? 'Нових робочих періодів немає' : 'Збережених періодів немає'}/>}
       </>}

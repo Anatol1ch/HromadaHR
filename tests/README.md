@@ -30,7 +30,7 @@ Manifest у run-tests.mjs має містити кожний наявний *.te
 | leaves | 12 | leave/ipc/rights/registration/corrections/special: періоди/нуль/право, тривалість, explicit FIFO/manual allocation, overspend/overlap, транзакції, idempotency, edit/cancel/revision; service-leave: strict thresholds/readonly; draft/confirmation/presentation/usage: partial-write retry, stale allocation, employee isolation, фактичні річні суми |
 | documents | 5 | documents-core: idempotency/references/revisions/rollback; numbering: annual claims, 2 worker connections, rollback/delete no reuse/backup restore; leave-links: same worker/requisites, immutable identity/FK, cancel/unlink/revision; documents-ui/links-ui: transport uncertainty, pending gate, immutable payload, legacy links без truncation, read verification |
 | control | 2 | personnel-control/calculations: projected allowance and rank review/deduplication, read-only, fingerprint/due phase, snooze/review/persistence/restore, stale responses й duplicate mutation gate |
-| ui | 2 | ui-foundation/contracts: валідна дата до IPC, leap/range/stale ISO, узгодження client/Main validation; shared layered close guards, cancellation/owner/busy/unload, одна pending confirmation |
+| ui | 5 | ui-foundation/contracts: валідна дата до IPC, leap/range/stale ISO, узгодження client/Main validation; shared layered close guards, cancellation/owner/busy/unload; employee forms, sidebar preference; annual scenario table cells retain native table display |
 
 Кожний модуль фізично залишає предметні fixtures поруч із поточними тестами. Зберігаємо окремі SQLite/міграційні файли, бо вони перевіряють різні опубліковані checksum та ризики. Не зливаємо їх у непрозорий мегатест заради цифри.
 

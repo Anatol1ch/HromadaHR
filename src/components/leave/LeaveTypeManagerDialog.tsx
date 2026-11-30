@@ -131,7 +131,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
       annualMode={annualScenario} initialReviewConfirmed={!!hasInitialReview} onConfirmInitialBalance={confirmAnnualInitialBalance}
       focusPeriodStart={annualFocusPeriodStart} onAnnualModeChange={openAnnualScenario}/>
 
-    return <Modal title="Щорічна основна" description="Керування відпусткою" headerIcon={<LeaveTypeIcon type="annual_main"/>}
+    return <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
       size="wide" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
       busy={reviewBusy || rightBusy} onClose={() => navigationGuard.current(onClose)}
       footer={<div className="leave-manager-actions"><button type="button" className="secondary-button"
