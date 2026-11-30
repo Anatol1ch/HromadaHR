@@ -131,6 +131,12 @@ export async function saveAnnualDraftAndReview(api: Pick<LeaveApi, 'savePeriods'
   }
 }
 
+/** An explicit save in the initial-balance editor completes review when no period was changed,
+ * or when the saved batch includes an initial-balance entry. Current entitlements alone do not. */
+export function shouldCompleteAnnualInitialReview(changes: LeavePeriodInput[]) {
+  return changes.length === 0 || changes.some(change => change.accountingBasis === 'initial_balance')
+}
+
 export function suggestedPeriodEnd(start: string) {
   return start && start.slice(0, 4) !== '9999' ? shiftDays(shiftMonths(start, 12), -1) : ''
 }

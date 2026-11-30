@@ -361,6 +361,22 @@ test('period attention includes only current actionable entitlements and distinc
   assert.equal(conflict.length,1);assert.equal(conflict[0].reviewReason,'right_conflict')
 })
 
+test('annual period attention starts on the hire anniversary, excludes advance proposals, and clears after confirmation',()=>{
+  const initial={employeeId:'employee',leaveType:'annual_main',periodStart:'2026-06-15',periodEnd:'2027-06-14',
+    accountingBasis:'initial_balance',confirmedDays:6,referenceEntitlementDays:null,status:'confirmed'}
+  const current={employeeId:'employee',leaveType:'annual_main',periodStart:'2027-06-15',periodEnd:'2028-06-14',
+    accountingBasis:'confirmed_entitlement',confirmedDays:30,referenceEntitlementDays:30,status:'confirmed'}
+  const facts={employeeId:'employee',hireDate:'2020-06-15',employeeType:'staff',serviceLeaveStart:null,rights:[],periods:[initial],serviceProjection:null}
+  assert.deepEqual(leavePeriodAttentionForEmployee(facts,'2027-06-14'),[])
+  const due=leavePeriodAttentionForEmployee(facts,'2027-06-15')
+  assert.equal(due.length,1);assert.deepEqual([due[0].periodStart,due[0].periodEnd,due[0].kind,due[0].suggestedDays],
+    ['2027-06-15','2028-06-14','needs_confirmation',30])
+  assert.deepEqual(leavePeriodAttentionForEmployee(facts,'2027-06-16').map(item=>item.periodStart),['2027-06-15'])
+  assert.deepEqual(leavePeriodAttentionForEmployee({...facts,periods:[initial,current]},'2027-06-15'),[])
+  const nextYear=leavePeriodAttentionForEmployee({...facts,periods:[initial,current]},'2028-06-15')
+  assert.equal(nextYear.length,1);assert.equal(nextYear[0].periodStart,'2028-06-15')
+})
+
 test('children attention is current-year-only and never chooses the 10 or 17 day duration',()=>{
   const facts={employeeId:'employee',hireDate:'2020-06-01',employeeType:'staff',serviceLeaveStart:null,
     rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'oms_service_additional',status:'no_right'},

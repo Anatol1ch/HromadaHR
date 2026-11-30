@@ -6,7 +6,7 @@ import HelpTip from './HelpTip'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import DataState from '../DataState'
-import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, ClipboardCheck, Pencil, Plus, Wallet, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, Pencil, Plus, Wallet, X } from 'lucide-react'
 import type { LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
 import { formatDate, formatDateInput, parseDateInput } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
@@ -18,7 +18,7 @@ import Modal from '../Modal'
 import ValidatedInput from '../ValidatedInput'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import ServiceLeaveDate from './ServiceLeaveDate'
-import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioPeriods, BalanceDraftError, buildChanges, cutoff, hasNewEntitlement, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart, suggestedPeriodEnd, type AnnualLeaveScenario, type Draft, type Period } from './draft'
+import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioPeriods, BalanceDraftError, buildChanges, cutoff, hasNewEntitlement, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart, shouldCompleteAnnualInitialReview, suggestedPeriodEnd, type AnnualLeaveScenario, type Draft, type Period } from './draft'
 
 export const periodLabel = (period: Period) => formatDate(period.periodStart) + '–' + formatDate(period.periodEnd)
 
@@ -54,7 +54,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     return proposals.some(period => period.periodStart === focusPeriodStart) ? focusPeriodStart! : proposals[0]?.periodStart ?? ''
   })
   const [newPeriodInputTouched, setNewPeriodInputTouched] = useState(false)
-  const [confirmInitialOnSave, setConfirmInitialOnSave] = useState(false)
   const previousAnnualMode = useRef(annualMode)
   const annualPeriodsKey = annualPeriodsSnapshot(periods)
   const previousAnnualPeriodsKey = useRef(annualPeriodsKey)
@@ -106,7 +105,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     setNewPeriodStart(annualScenarioPeriods(periods, 'new').some(period => period.periodStart === focusPeriodStart)
       ? focusPeriodStart! : annualScenarioPeriods(periods, 'new')[0]?.periodStart ?? '')
     setNewPeriodInputTouched(false)
-    setConfirmInitialOnSave(false)
     setError('')
     setRowError(undefined)
     requestAnimationFrame(() => {
@@ -143,8 +141,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     })
   }, [service, historicalOnly, rightsReady, dateDirty, projection.value, dateValue, throughDate, manualProposals, today])
   const enteredRows = rows.filter(row => !row.suggestedFromProjection && (!service || !('period' in row) || row.period.status === 'confirmed' || row.days.trim()))
-  const confirmInitialDirty = annualMode === 'initial' && confirmInitialOnSave && initialReviewRequired && !initialReviewConfirmed
-  const close = useUnsavedChanges(dateDirty || JSON.stringify(enteredRows) !== JSON.stringify(initial.current) || confirmInitialDirty, pending, navigationGuard, form)
+  const close = useUnsavedChanges(dateDirty || JSON.stringify(enteredRows) !== JSON.stringify(initial.current), pending, navigationGuard, form)
   const returnToParent = () => onClose(dateWritten)
   const eligible = (row: Draft) => {
     if (row.days.trim() || preview?.detached.has(row)) return false
@@ -195,11 +192,11 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       setError('Укажіть кількість календарних днів для підтвердження періоду.')
       return
     }
-    const shouldConfirmInitial = annualMode === 'initial' && inline && confirmInitialOnSave &&
-      initialReviewRequired && !initialReviewConfirmed
+    const shouldConfirmInitial = annualMode === 'initial' && inline && annualEditingAll &&
+      initialReviewRequired && !initialReviewConfirmed && shouldCompleteAnnualInitialReview(changes)
     if (!changes.length && date === undefined) {
       if (shouldConfirmInitial) {
-        await save(undefined, changes)
+        await save(undefined, changes, true)
         return
       }
       if (annualMode === 'initial' && annualEditingAll) {
@@ -220,15 +217,15 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       setError('Для нового періоду спочатку перевірте право в огляді відпустки.')
       return
     }
-    await save(date, changes)
+    await save(date, changes, shouldConfirmInitial)
   }
 
-  async function save(date: string | null | undefined, changes: LeavePeriodInput[]) {
+  async function save(date: string | null | undefined, changes: LeavePeriodInput[], completeInitialReview = false) {
     if (pending.current) return
     pending.current = true
     setBusy(true)
     try {
-      if (annualMode === 'initial' && inline && confirmInitialOnSave && initialReviewRequired && !initialReviewConfirmed) {
+      if (completeInitialReview && annualMode === 'initial' && inline && initialReviewRequired && !initialReviewConfirmed) {
         const completion = await saveAnnualDraftAndReview(window.hromadaHR.leave, employeeId, changes,
           onConfirmInitialBalance ?? (async () => 'Не вдалося підтвердити повноту початкових даних.'))
         if (!alive.current) return
@@ -243,7 +240,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           if (completion.periodsSaved) onPartialSave?.()
           return
         }
-        setConfirmInitialOnSave(false)
         setAnnualEditingAll(false)
         onSaved(completion.periodsSaved, true)
         return
@@ -330,24 +326,20 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     <button type="button" className="secondary-button" disabled={busy} onClick={() => {
       setRows(initial.current)
       setAnnualEditingAll(false)
-      setConfirmInitialOnSave(false)
       setError('')
       setRowError(undefined)
     }}>Скасувати</button>
     <button type="submit" form={formId} className="primary-button" disabled={busy}>
       <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}
     </button>
-  </> : <button type="button" className="secondary-button" disabled={busy} onClick={() => close(returnToParent)}>Закрити</button> : <>
+  </> : <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(returnToParent)}>Закрити</button> : <>
     {annualMode === 'initial' && annualEditingAll && <button type="button" className="secondary-button" disabled={busy} onClick={() => {
       setRows(initial.current)
       setAnnualEditingAll(false)
       setError('')
       setRowError(undefined)
     }}>Скасувати редагування</button>}
-    {!(annualMode === 'initial' && annualEditingAll) && <button type="button" className="secondary-button" disabled={busy} onClick={() => close(returnToParent)}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>}
-    {annualMode === 'initial' && !annualEditingAll && initialReviewRequired && !initialReviewConfirmed && <button type="button" className="primary-button" disabled={busy} onClick={() => setAnnualEditingAll(true)}>
-      <ClipboardCheck size={16} aria-hidden="true"/>Перевірити повноту
-    </button>}
+    {!(annualMode === 'initial' && annualEditingAll) && <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(returnToParent)}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>}
     {annualMode === 'initial' && annualEditingAll && <button type="submit" form={formId} className="primary-button" disabled={busy}>
       <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти періоди'}
     </button>}
@@ -403,8 +395,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
               aria-invalid={rowError?.row === index || undefined} aria-describedby={rowError?.row === index ? formId + '-row-error' : undefined}
               onChange={event => update(index, current => ({ ...current, days: event.target.value, suggestedAnnual: false }))}/>
             {rowError?.row === index && <small id={formId + '-row-error'} className="recipient-field-error" role="alert">{rowError.message}</small>}
-          </div> : <><span className="leave-annual-day-value">{proposed ? '—' : period.confirmedDays}</span>
-            {proposed && <small>Дані не внесено</small>}</>}</div>
+          </div> : <span className="leave-annual-day-value" aria-label={proposed ? 'Дані не внесено' : undefined}>{proposed ? '—' : period.confirmedDays}</span>}</div>
         </Cell>
         {annualMode !== 'new' && <Cell className="leave-annual-period-days"><div className="leave-annual-period-value">{usage == null ? '—' : <span className="leave-annual-day-value">{usage}</span>}</div></Cell>}
         {annualMode !== 'new' && <Cell className="leave-annual-period-days"><div className="leave-annual-period-value">
@@ -495,10 +486,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
         <div className="leave-annual-incomplete-copy"><strong>Початковий облік потребує перевірки</strong>
           <span>Перевірте залишки станом на {formatDate(cutoff)}</span></div>
       </Alert>}
-        {annualMode === 'initial' && inline && annualEditingAll && initialReviewRequired && !initialReviewConfirmed && <label className="leave-annual-review-confirm-toggle">
-          <input type="checkbox" checked={confirmInitialOnSave} disabled={busy} onChange={event => setConfirmInitialOnSave(event.target.checked)}/>
-          <span><strong>Підтвердити повноту початкового обліку</strong><small>Підтверджується, що всі наявні залишки станом на {formatDate(cutoff)} внесено. Порожні періоди не створюють нульових записів.</small></span>
-        </label>}
         {annualMode === 'new' && newPeriodOptions.length > 0 && newPeriod && selectedNewPeriod && <section className="leave-annual-new-period" aria-label="Підтвердження нового робочого періоду">
           {newPeriodOptions.length > 1 && <div className="recipient-field leave-annual-period-select">
             <Select label="Робочий період" value={newPeriodStart} disabled={busy}
@@ -510,7 +497,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
               : selectedNewPeriod.periodEnd >= today ? 'Поточний робочий період' : 'Минулий непідтверджений період'}</span>
           </div>
           <div className="leave-annual-duration-row">
-            <span className="leave-annual-duration-copy"><span className="leave-annual-duration-heading"><strong>Тривалість відпустки</strong>
+            <span className="leave-annual-duration-copy"><span className="leave-annual-duration-heading"><strong>Тривалість відпустки, к. дн.</strong>
               <HelpTip label="Довідка про тривалість відпустки"
                 text="Стандартна пропозиція для повного робочого року – 30 календарних днів. За потреби значення можна скоригувати."/></span></span>
             <div className="recipient-field leave-annual-new-days">
@@ -520,7 +507,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
                 aria-invalid={rowError?.row === rows.indexOf(newPeriod) || undefined}
                 aria-describedby={rowError?.row === rows.indexOf(newPeriod) ? formId + '-row-error' : undefined}
                 onChange={event => { setNewPeriodInputTouched(true); update(rows.indexOf(newPeriod), row => ({ ...row, days: event.target.value }))}}/>
-              <small>к. дн.</small>
               {rowError?.row === rows.indexOf(newPeriod) && <small id={formId + '-row-error'} className="recipient-field-error" role="alert">{rowError.message}</small>}
             </div>
           </div>
@@ -532,11 +518,11 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           </Alert>
           : <DataState kind="planned" compact icon={<CalendarPlus size={16} aria-hidden="true"/>}
             message="Наразі немає доступних періодів для підтвердження"/>)}
-        {annualMode === 'initial' && annualEditingAll && <p className="leave-annual-edit-note">Внесіть фактичні дні. Порожні періоди залишаться без записів.</p>}
         {annualMode !== 'new' && rows.length ? <DictionaryTable label="Облікові періоди щорічної відпустки"
           className="leave-table leave-annual-scenario-table is-accounting" columns={[
-            { label:'Період', width:'15rem' }, { label:'Внесено', width:'10rem', className:'leave-annual-number' },
-            { label:'Використано', width:'8rem', className:'leave-annual-number' }, { label:'Залишок', width:'8rem', className:'leave-annual-number' },
+            { label:'Період', width:'53%' }, { label:annualEditingAll ? <span className="leave-annual-column-label">Внесено <HelpTip label="Як заповнювати внесені дні"
+              text="Порожнє поле означає, що обліковий запис за період не створюється. Значення 0 означає явно внесений нульовий залишок. Для вже збереженого періоду порожнє поле не видаляє запис. Перед збереженням початкового обліку переконайтеся, що внесені всі наявні невикористані дні."/></span> : 'Внесено', width:'15.66%', className:'leave-annual-number' },
+            { label:'Використано', width:'15.67%', className:'leave-annual-number' }, { label:'Залишок', width:'15.67%', className:'leave-annual-number' },
           ]}>{rows.map((row, index) => renderRow({ row, index }))}</DictionaryTable> : annualMode !== 'new' && !rows.length
             ? <DataState kind="empty" compact icon={<CalendarDays size={16} aria-hidden="true"/>}
               message="Облікових періодів немає"/> : null}

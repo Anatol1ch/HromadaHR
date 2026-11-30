@@ -124,7 +124,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
 
     return <>
     <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
-      size="wide" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
+      size="large" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
       busy={reviewBusy || rightBusy} onClose={() => navigationGuard.current(onClose)}
       footer={<div className="leave-manager-actions leave-annual-main-actions" ref={setActions}/> }>
       {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div className="leave-annual-hub-content">

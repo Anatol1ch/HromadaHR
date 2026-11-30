@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart } from '../src/components/leave/draft.ts'
+import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart, shouldCompleteAnnualInitialReview } from '../src/components/leave/draft.ts'
 
 test('manual service dates suggest a clamped anniversary and preserve an edited end', () => {
   const row = { id: 1, start: '29.02.2024', startIso: '', end: '', endIso: '', days: '' }
@@ -42,6 +42,15 @@ test('annual initial review does not run when saving periods fails', async () =>
   const result=await saveAnnualDraftAndReview(api,'employee',changes,async()=>{calls.push('review');return null})
   assert.deepEqual(calls,['periods'])
   assert.deepEqual(result,{kind:'period-error',periodsSaved:false,code:'STORAGE_UNAVAILABLE'})
+})
+
+test('explicit initial-balance save completes review without requiring changed rows, but current entitlement alone does not', () => {
+  assert.equal(shouldCompleteAnnualInitialReview([]), true)
+  assert.equal(shouldCompleteAnnualInitialReview([{ accountingBasis:'initial_balance' }]), true)
+  assert.equal(shouldCompleteAnnualInitialReview([{ accountingBasis:'confirmed_entitlement' }]), false)
+  assert.equal(shouldCompleteAnnualInitialReview([
+    { accountingBasis:'confirmed_entitlement' }, { accountingBasis:'initial_balance' },
+  ]), true)
 })
 
 test('annual draft displays a suggestion while preserving confirmed values on reopen', () => {
