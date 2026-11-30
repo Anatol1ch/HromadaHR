@@ -1,4 +1,4 @@
-import type { ConfirmedLeavePeriod, LeaveApi, LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
+import type { ConfirmedLeavePeriod, LeaveApi, LeavePeriodAttentionItem, LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
 import { formatDateInput, parseDateInput } from '../../lib/dates.ts'
 import { shiftDays, shiftMonths } from '../../lib/calendar.ts'
 import { serviceLeaveProposals } from '../../../shared/leave-periods.ts'
@@ -34,7 +34,13 @@ export function annualPeriodDrafts(periods: Period[]): Draft[] {
 export function annualScenarioPeriods(periods: Period[], scenario: AnnualLeaveScenario): Period[] {
   if (scenario === 'initial') return periods.filter(period => period.accountingBasis === 'initial_balance')
   if (scenario === 'new') return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'proposed')
-  return periods.filter(period => period.status === 'confirmed')
+  return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed')
+}
+
+export function annualScenarioForTarget(period: Period | undefined, reviewReason?: LeavePeriodAttentionItem['reviewReason']): AnnualLeaveScenario {
+  if (period?.accountingBasis === 'initial_balance' || (!period && reviewReason === 'initial_balance')) return 'initial'
+  if (period?.accountingBasis === 'confirmed_entitlement' && period.status === 'confirmed') return 'history'
+  return 'new'
 }
 
 export function serviceDraftRows(rows: Draft[], start: string | null, throughDate: string, manual: ProposedLeavePeriod[], historicalOnly: boolean) {

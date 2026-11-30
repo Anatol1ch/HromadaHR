@@ -217,7 +217,12 @@
 .leave-annual-scenario-modal .leave-editor-actions .leave-save-actions { width:100%; margin-inline-start:0; justify-content:space-between; }
 .leave-annual-scenario-modal .leave-editor-actions .leave-save-actions > :last-child { margin-inline-start:auto; }
 .leave-annual-incomplete-alert { margin:0; }
-.leave-annual-incomplete-alert .ui-alert-content strong { display:block; margin-bottom:2px; }
+.leave-annual-incomplete-copy { display:grid; gap:2px; min-width:0; }
+.leave-annual-incomplete-copy > strong { font-weight:600; }
+.leave-annual-incomplete-copy > span { color:var(--feedback-warning-text); font-size:.8125rem; line-height:1.4; }
+.leave-annual-tabs { margin-block-end:var(--space-3); }
+.leave-annual-periods-panel { display:grid; gap:var(--space-3); min-width:0; }
+.leave-annual-edit-all { width:100%; min-height:var(--control-height); justify-content:center; }
 .leave-annual-new-modal { width:min(38rem,calc(100vw - 2rem)); }
 .leave-annual-new-period { display:grid; gap:var(--space-3); min-width:0; }
 .leave-annual-period-select { max-width:100%; }
@@ -225,9 +230,9 @@
 .leave-annual-new-period-heading > strong { font-size:1rem; font-variant-numeric:tabular-nums; }
 .leave-annual-period-kind { width:fit-content; max-width:100%; padding:3px var(--space-2); border-radius:var(--radius-control); background:var(--accent-soft); color:var(--accent-hover); font-size:.75rem; }
 .leave-annual-duration-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem,13rem); align-items:center; gap:var(--space-3); }
-.leave-annual-duration-copy { display:grid; gap:var(--space-1); min-width:0; }
-.leave-annual-duration-copy > strong { font-size:.875rem; font-weight:600; }
-.leave-annual-duration-copy > small { color:var(--color-text-secondary); font-size:.8125rem; }
+.leave-annual-duration-copy { display:block; min-width:0; }
+.leave-annual-duration-heading { display:inline-flex; align-items:center; gap:var(--space-1); min-width:0; }
+.leave-annual-duration-heading > strong { font-size:.875rem; font-weight:600; }
 .leave-annual-new-days { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--space-1); width:100%; }
 .leave-annual-new-days input { min-width:0; text-align:right; font-variant-numeric:tabular-nums; }
 .leave-annual-new-days > small:not(.recipient-field-error) { color:var(--color-text-secondary); font-size:.75rem; white-space:nowrap; }
