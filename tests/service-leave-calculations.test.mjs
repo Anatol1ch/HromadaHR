@@ -62,6 +62,29 @@ test('right status is evidence, historical remaining days are not normative dura
  assert.equal(project(baseline,baseline.asOfDate,'official',{...facts,periods:[{...period,confirmedDays:9}]}).currentPeriods[0].comparison,'matches')
  assert.deepEqual(project(baseline,baseline.asOfDate,'official',{...facts,periods:[{...period,periodStart:'2029-01-01',periodEnd:'2029-12-31'}]}).currentPeriods,[])
 })
+test('effective OMS right uses only confirmed pre-2027 calculations and exposes manual conflicts and rule transitions',()=>{
+ const on='2026-11-30',confirmed={...baseline,asOfDate:on,years:10,months:0,days:1}
+ const calculated=project(confirmed,on,'official',{...facts,rightStatus:'unknown'})
+ assert.deepEqual(calculated.rightDecision,{status:'has_right',source:'calculated',reason:null})
+ assert.equal(calculated.recommendedDays,5)
+ assert.deepEqual(project({...confirmed,days:0},on,'official',{...facts,rightStatus:'unknown'}).rightDecision,
+  {status:'no_right',source:'calculated',reason:null})
+ assert.deepEqual(project(confirmed,on,'official',{...facts,rightStatus:'no_right'}).rightDecision,
+  {status:'requires_review',source:'requires_review',reason:'manual_conflict'})
+ assert.deepEqual(project({...confirmed,years:10,days:0},on,'official',{...facts,rightStatus:'has_right'}).rightDecision,
+  {status:'requires_review',source:'requires_review',reason:'manual_conflict'})
+ const estimated=project({...confirmed,mode:'continuous',startDate:'2016-11-29'},on,'official',{...facts,rightStatus:'has_right'})
+ assert.deepEqual(estimated.rightDecision,{status:'has_right',source:'manual',reason:null})
+ assert.deepEqual(project({...confirmed,mode:'continuous',startDate:'2016-11-29'},on,'official',{...facts,rightStatus:'unknown'}).rightDecision,
+  {status:'requires_review',source:'requires_review',reason:'estimate'})
+ const nextCalendarYear=project({...confirmed,asOfDate:'2027-01-01'},'2027-01-01','official',{...facts,rightStatus:'unknown'})
+ assert.deepEqual(nextCalendarYear.rightDecision,{status:'has_right',source:'calculated',reason:null})
+ assert.equal(nextCalendarYear.recommendedDays,5)
+ assert.deepEqual(project({...confirmed,asOfDate:'2027-01-01'},'2027-01-01','official',{...facts,rightStatus:'has_right'}).rightDecision,
+  {status:'has_right',source:'calculated',reason:null})
+ assert.deepEqual(project(confirmed,on,'staff',{...facts,rightStatus:'unknown'}).rightDecision,
+  {status:'not_applicable',source:'not_applicable',reason:null})
+})
 test('explicit suggestion changes one eligible blank draft and preserves IPC conversion and all other rows',()=>{
  const proposed={...period,status:'proposed'},row={period:proposed,days:''},other={period:{...proposed,periodStart:'2029-01-01',periodEnd:'2029-12-31'},days:'8'},rows=[row,other]
  const p=project(),copy=structuredClone(rows)

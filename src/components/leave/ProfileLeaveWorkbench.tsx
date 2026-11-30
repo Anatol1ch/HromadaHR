@@ -57,8 +57,9 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
     async function load() {
       try {
         const api = window.hromadaHR.leave
-        const [balances, records, rights, attention, initialReviews, ...proposals] = await Promise.all([
+        const [balances, records, rights, attention, initialReviews, omsServiceProjection, ...proposals] = await Promise.all([
           api.getBalances(employeeId), api.listRecords(employeeId), api.listRights(employeeId), api.getPeriodAttention(today),api.listInitialBalanceReviews(employeeId),
+          api.getOmsServiceLeaveProjection(employeeId),
           ...(['annual_main', 'oms_service_additional', 'children_social_additional'] as const)
             .map(type => api.proposePeriods(employeeId, throughDate, type)),
         ] as const)
@@ -67,10 +68,12 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         if (!records.ok) { setLoaded({ key: readKey, error: personnelMessage(records.error.code) }); return }
         if (!rights.ok) { setLoaded({ key: readKey, error: personnelMessage(rights.error.code) }); return }
         if (!initialReviews.ok) { setLoaded({ key: readKey, error: personnelMessage(initialReviews.error.code) }); return }
+        if (!omsServiceProjection.ok) { setLoaded({ key: readKey, error: personnelMessage(omsServiceProjection.error.code) }); return }
         const failedProposal = proposals.find(result => !result.ok)
         if (failedProposal && !failedProposal.ok) { setLoaded({ key: readKey, error: personnelMessage(failedProposal.error.code) }); return }
         setLoaded({ key: readKey, data: {
           employeeId, balances: balances.data, rights: rights.data, initialBalanceReviews:initialReviews.data,
+          omsServiceProjection:omsServiceProjection.data,
           records: records.data.filter(record => leaveRecordBelongsToEmployee(record, employeeId)),
           proposals: proposals.flatMap(result => result.ok ? result.data : []),
         }, attention: attention.ok ? attention.data : undefined,

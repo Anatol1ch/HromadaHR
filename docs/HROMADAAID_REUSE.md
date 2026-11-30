@@ -322,3 +322,7 @@ Read-only цільово перевірено `Anatol1ch/HromadaAID` за SHA `3
 ### Етап 9.12.15.2 – Повторне використання UI
 
 HromadaAID read-only повторно звірено за remote HEAD `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; перевірені приклади `src/RecipientRegistry.tsx` і `src/AidRegistry.tsx` не містять потрібного кадрового attention-grid або snapshot стажу. Новий інтерфейс зібрано з уже наявних HR патернів `LeaveTypeIcon`, `leave-balance-detail-button`, `DateField` і copy-date дії continuous-режиму. Код, залежності та предметну логіку AID не переносили.
+
+### Етап 9.12.16.1 – Автоматизоване право за стажем ОМС
+
+Цільово перевірене read-only дерево `Anatol1ch/HromadaAID` за раніше зафіксованим SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; попередній цільовий пошук кадрових відпусток/leave rights аналога не виявив. У AID немає відповідної кадрової моделі чи юридичного калькулятора, тому її код не переносився. Реалізація використовує HromadaHR `calculateService`, `projectOmsServiceLeave`, Main read-only projection, існуючі права/періоди та Alert. Перевірені компоненти є лише референсом; runtime-залежностей немає.

@@ -33,6 +33,12 @@ export function leaveAttentionPresentation(item: LeavePeriodAttentionItem) {
   if (item.reviewReason === 'right') return {
     task: 'Перевірка права', detail: 'Підтвердьте наявність або відсутність права', action: 'Перевірити право',
   }
+  if (item.reviewReason === 'right_conflict') return {
+    task: 'Суперечність у праві', detail: 'Розрахунок стажу не збігається зі збереженим кадровим рішенням', action: 'Перевірити право',
+  }
+  if (item.reviewReason === 'rules_change') return {
+    task: 'Перевірка права', detail: 'Правила надання змінилися; перевірте право за чинними умовами', action: 'Перевірити право',
+  }
   if (item.leaveType === 'children_social_additional') return {
     task: 'Вибір тривалості', detail: `Оберіть 10 або 17 днів за ${item.periodStart?.slice(0, 4) ?? 'поточний'} рік`, action: 'Обрати тривалість',
   }

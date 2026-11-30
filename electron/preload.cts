@@ -55,7 +55,7 @@ const api: HromadaHRApi = {
     reorderDictionary: (kind, ids, revision) => call(ipcChannels.personnelReorderDictionary, kind, ids, revision),
   },
   leave: {
-    getOmsServiceLeaveProjection: id => call(ipcChannels.leaveOmsServiceProjection, id),
+    getOmsServiceLeaveProjection: (id,onDate) => call(ipcChannels.leaveOmsServiceProjection, id,onDate),
     getPeriodAttention: date => call(ipcChannels.leavePeriodAttention, date),
     listInitialBalanceReviews: id => call(ipcChannels.leaveListInitialBalanceReviews,id),
     confirmInitialBalanceComplete: (id,type) => call(ipcChannels.leaveConfirmInitialBalanceComplete,id,type),

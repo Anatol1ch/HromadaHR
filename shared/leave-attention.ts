@@ -36,17 +36,14 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
   }
 
   const childrenStatus = rightStatus(facts, 'children_social_additional')
-  if (childrenStatus !== 'no_right') {
+  if (childrenStatus === 'has_right') {
     const currentYear = today.slice(0, 4)
     const current = proposedPeriods('children_social_additional', facts.hireDate, today)
       .find(period => period.periodStart === `${currentYear}-01-01`)
     const saved = current && facts.periods.some(period => period.leaveType === 'children_social_additional' &&
       period.periodStart === current.periodStart && period.periodEnd === current.periodEnd)
     if (current && !saved) {
-      if (childrenStatus === 'unknown') {
-        items.push({ employeeId: facts.employeeId, leaveType: 'children_social_additional', periodStart: current.periodStart,
-          periodEnd: current.periodEnd, kind: 'review_data', reviewReason: 'right', suggestedDays: null })
-      } else if (current.accountingBasis === 'initial_balance') {
+      if (current.accountingBasis === 'initial_balance') {
         items.push({ employeeId: facts.employeeId, leaveType: 'children_social_additional', periodStart: current.periodStart,
           periodEnd: current.periodEnd, kind: 'review_data', reviewReason: 'initial_balance', suggestedDays: null })
       } else {
@@ -56,21 +53,27 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
     }
   }
 
-  if (facts.employeeType !== 'official' || rightStatus(facts, 'oms_service_additional') === 'no_right') return items
+  if (facts.employeeType !== 'official') return items
   const servicePeriods = facts.periods.filter(period => period.leaveType === 'oms_service_additional')
   const proposed = facts.serviceLeaveStart
     ? serviceLeaveProposals(facts.serviceLeaveStart, today, servicePeriods)
       .find(period => period.periodStart <= today && period.periodEnd >= today)
     : undefined
-  const status = rightStatus(facts, 'oms_service_additional')
   const projection = facts.serviceProjection
-
-  if (status === 'unknown') {
-    if (proposed) items.push({ employeeId: facts.employeeId, leaveType: 'oms_service_additional',
-      periodStart: proposed.periodStart, periodEnd: proposed.periodEnd, kind: 'review_data', reviewReason: 'right', suggestedDays: null })
+  const decision=projection?.rightDecision
+  const status=decision?.status ?? rightStatus(facts,'oms_service_additional')
+  if(status==='not_applicable'||status==='no_right')return items
+  if(status==='requires_review') {
+    const reviewReason=decision?.reason==='manual_conflict'?'right_conflict':decision?.reason==='law_change'?'rules_change':'service_data'
+    items.push({employeeId:facts.employeeId,leaveType:'oms_service_additional',periodStart:null,periodEnd:null,
+      kind:'review_data',reviewReason,suggestedDays:null})
     return items
   }
-  if (status !== 'has_right') return items
+  if (status === 'unknown') {
+    items.push({employeeId:facts.employeeId,leaveType:'oms_service_additional',periodStart:null,periodEnd:null,
+      kind:'review_data',reviewReason:'service_data',suggestedDays:null})
+    return items
+  }
   if (!facts.serviceLeaveStart) {
     items.push({ employeeId: facts.employeeId, leaveType: 'oms_service_additional', periodStart: null, periodEnd: null,
       kind: 'review_data', reviewReason: 'service_data', suggestedDays: null })

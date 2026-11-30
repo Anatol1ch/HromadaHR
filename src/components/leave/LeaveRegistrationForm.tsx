@@ -6,6 +6,7 @@ import InfoItem from '../InfoItem'
 import { CalendarDays, FileText, List, Wallet } from 'lucide-react'
 import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import type { LeaveRecord, LeaveUpdate } from '../../../shared/leave'
+import type { OmsServiceLeaveRightDecision } from '../../../shared/service-leave-calculations'
 import { matchesUpdate } from './corrections'
 import { useEffect, useId, useRef, useState, type RefObject, type ReactNode, type FormEvent } from 'react'
 import type { AllocationProposal, ConfirmedLeavePeriod, InitialBalanceReview, LeaveRegistration, LeaveType, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
@@ -69,6 +70,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const [balancesUpdated, setBalancesUpdated] = useState(false)
   const [resumedType, setResumedType] = useState<PeriodLeaveType | null>(null)
   const [specialRight, setSpecialRight] = useState<{ key: string; status: 'loading' | 'error' | 'unknown' | 'has_right' | 'no_right' }>()
+  const [omsRight,setOmsRight]=useState<{key:string;status:'loading'|'error';decision?:OmsServiceLeaveRightDecision}>()
   const opener = useRef(returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const owner = useRef<HTMLFormElement>(null)
   const pending = useRef(false)
@@ -80,6 +82,8 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const eventYear = !periodic && employeeId && start ? start.slice(0, 4) : null
   const eventUsage = eventYear && !history.error && !history.loading ? annualUsage(history.records, employeeId, type, eventYear) : null
   const specialRightKey = employeeId && limit !== null ? `${employeeId}:${type}` : ''
+  const omsRightKey=employeeId&&type==='oms_service_additional'?`${employeeId}:oms`:''
+  const currentOmsRight=omsRight?.key===omsRightKey?omsRight:undefined
   const selectedSpecialRight = specialRight?.key === specialRightKey ? specialRight.status : limit !== null ? 'loading' : 'unknown'
   const specialYearState = limit !== null && eventYear && !history.loading && !history.error
     ? specialLeaveAnnualAvailability(type as 'veteran_special_leave' | 'chernobyl_special_leave',
@@ -98,6 +102,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     (sameSavedSpecialYear
       ? specialYearState.kind !== 'used' && specialYearState.kind !== 'review'
       : eventYear >= today.slice(0,4) && selectedSpecialRight === 'has_right' && specialYearState.kind === 'available'))
+  const omsRegistrationAllowed=type!=='oms_service_additional'||record?.leaveType===type||currentOmsRight?.decision?.status==='has_right'
   const needsExplanation = limit === null && days !== length
   const key = JSON.stringify([type, days, start, end, retry])
   const current = proposal?.key === key ? proposal : undefined
@@ -167,6 +172,17 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     return () => { active = false }
   }, [employeeId, type, specialRightKey, retry])
 
+  useEffect(()=>{
+    if(!omsRightKey){setOmsRight(undefined);return}
+    let active=true
+    setOmsRight({key:omsRightKey,status:'loading'})
+    void window.hromadaHR.leave.getOmsServiceLeaveProjection(employeeId).then(result=>{
+      if(!active)return
+      setOmsRight(result.ok?{key:omsRightKey,status:'loading',decision:result.data.rightDecision}:{key:omsRightKey,status:'error'})
+    }).catch(()=>{if(active)setOmsRight({key:omsRightKey,status:'error'})})
+    return()=>{active=false}
+  },[employeeId,omsRightKey,retry])
+
   const available = allocatablePeriods(current?.value?.balances ?? [], start)
   const allocation = allocationDraft(available, allocations, days, resumedType === type)
   const allocationShortfall = current?.value ? Math.max(allocation.shortfall, current.value.shortfall) : allocation.shortfall
@@ -227,7 +243,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const canSave = !!employeeId && !!start && start >= '2027-01-01' && start >= hireDate && !!end && length > 0 && days > 0 && days <= length &&
     (limit === null || (days === limit && length === limit) || unchangedLegacySpecial) && specialRegistrationAllowed &&
     (!needsExplanation || !!explanation.trim()) && (limit === null || days <= limit) &&
-    (periodic ? !!current?.value && allocation.complete : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
+    omsRegistrationAllowed && (periodic ? !!current?.value && allocation.complete : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
 
   const blockedReason = !employeeId ? 'Оберіть працівника.' : !start || !end ? 'Вкажіть коректні дати початку й завершення.' :
     start < '2027-01-01' ? 'Початок має бути від 01.01.2027.' : start < hireDate ? 'Початок раніше дати прийняття.' : end < start ? 'Завершення не може передувати початку.' :
@@ -238,6 +254,11 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     limit !== null && !specialYearState && (history.loading || history.error) ? 'Дочекайтеся перевірки відпусток за цей рік.' :
     limit !== null && specialYearState?.kind === 'used' ? 'Спеціальну відпустку за цей рік уже використано.' :
     limit !== null && specialYearState?.kind === 'review' ? 'Активний запис за цей рік потребує перевірки.' :
+    type==='oms_service_additional'&&!record&&currentOmsRight?.status==='loading'?'Дочекайтеся перевірки права за стажем ОМС.':
+    type==='oms_service_additional'&&!record&&currentOmsRight?.status==='error'?'Не вдалося перевірити право за стажем ОМС. Повторіть спробу.':
+    type==='oms_service_additional'&&!record&&currentOmsRight?.decision?.status==='requires_review'?(currentOmsRight.decision.reason==='law_change'?'Перевірте право за чинними правилами.':'Для реєстрації потрібна перевірка права та відомостей стажу.'):
+    type==='oms_service_additional'&&!record&&currentOmsRight?.decision?.status==='not_applicable'?'Правило додаткової відпустки за стаж ОМС не застосовується до цього працівника.':
+    type==='oms_service_additional'&&!record&&currentOmsRight?.decision?.status==='no_right'?'Розрахунок не підтверджує право на додаткову відпустку за стаж ОМС.':
     limit !== null && !unchangedLegacySpecial && length !== limit ? `Оберіть суцільний період тривалістю ${limit} календарних днів.` :
     limit !== null && !unchangedLegacySpecial && days !== limit ? `Для цього виду потрібно зареєструвати рівно ${limit} календарних днів.` :
     days < 1 || days > length ? 'Перевірте кількість календарних днів.' : limit !== null && days > limit ? 'Перевищено тривалість обраного виду.' :
@@ -378,6 +399,18 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         {specialYearState?.kind === 'review' && <Alert variant="warning">Активний запис за цей рік не відповідає повній тривалості. Потрібна кадрова перевірка.</Alert>}
         {unchangedLegacySpecial && <Alert variant="warning">Збережено стару нестандартну тривалість. Її можна переглянути та зберегти без зміни; нові часткові реєстрації недоступні.</Alert>}
         {!unchangedLegacySpecial && length > 0 && length !== limit && <Alert variant="warning">Спеціальна відпустка реєструється одним суцільним періодом на {limit} календарних днів.</Alert>}
+      </>}
+      {type==='oms_service_additional'&&!record&&<>
+        {currentOmsRight?.status==='loading'&&<DataState kind="loading" compact message="Перевірка права за стажем ОМС…"/>}
+        {currentOmsRight?.status==='error'&&<Alert variant="error" action={<button type="button" onClick={()=>setRetry(value=>value+1)}>Повторити</button>}>Не вдалося перевірити право за стажем ОМС.</Alert>}
+        {currentOmsRight?.decision?.status==='requires_review'&&<Alert variant="warning" action={onManageType&&<button type="button" className="secondary-button" disabled={busy||!!uncertain} onClick={event=>onManageType(type,event.currentTarget)}>Керувати правом</button>}>
+          {currentOmsRight.decision.reason==='law_change'?'Застосовуються нові правила. Перевірте право за чинними умовами.':
+            currentOmsRight.decision.reason==='manual_conflict'?'Розрахунок стажу суперечить збереженому рішенню. Перевірте кадрові дані.':
+            currentOmsRight.decision.reason==='estimate'?'Розрахунок стажу оцінний і не дає автоматично визначити право.':
+            'Для автоматичного визначення права потрібні достовірні підтверджені дані стажу.'}
+        </Alert>}
+        {currentOmsRight?.decision?.status==='no_right'&&<Alert variant="info">Розрахунок не підтверджує право на додаткову відпустку за стаж ОМС.</Alert>}
+        {currentOmsRight?.decision?.status==='not_applicable'&&<Alert variant="info">Правило додаткової відпустки за стаж ОМС не застосовується до цього працівника.</Alert>}
       </>}
       {length > 0 && (days < 1 || days > length) && <Alert variant="warning">Введіть додатну цілу тривалість у межах календарного інтервалу.</Alert>}
       {days > 0 && needsExplanation && <label className="recipient-field">Пояснення уточненої тривалості<ValidatedTextarea required maxLength={1000} disabled={busy || !!uncertain}

@@ -113,7 +113,7 @@ export interface IpcOperations {
   [ipcChannels.senioritySaveRank]: { args: [string, RankInput]; result: CurrentRank }
   [ipcChannels.seniorityClearRank]: { args: [string]; result: null }
 
-  [ipcChannels.leaveOmsServiceProjection]: { args:[string]; result:import('./service-leave-calculations.js').OmsServiceLeaveProjection }
+  [ipcChannels.leaveOmsServiceProjection]: { args:[string, string?]; result:import('./service-leave-calculations.js').OmsServiceLeaveProjection }
   [ipcChannels.leavePeriodAttention]: { args:[string]; result:LeavePeriodAttentionSummary }
   [ipcChannels.leaveListInitialBalanceReviews]: { args:[string]; result:InitialBalanceReview[] }
   [ipcChannels.leaveConfirmInitialBalanceComplete]: { args:[string, import('./leave.js').PeriodLeaveType]; result:InitialBalanceReview }

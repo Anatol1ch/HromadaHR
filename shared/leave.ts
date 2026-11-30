@@ -46,7 +46,7 @@ export interface LeavePeriodAttentionItem {
   periodStart: string | null
   periodEnd: string | null
   kind: 'needs_confirmation' | 'review_data'
-  reviewReason?: 'right' | 'service_data' | 'initial_balance'
+  reviewReason?: 'right' | 'service_data' | 'initial_balance' | 'right_conflict' | 'rules_change'
   suggestedDays: number | null
 }
 export interface LeavePeriodAttentionSummary {
@@ -65,7 +65,7 @@ export interface LeaveApi {
   getPeriodAttention: (throughDate: string) => Promise<IpcResult<LeavePeriodAttentionSummary>>
   listInitialBalanceReviews: (employeeId: string) => Promise<IpcResult<InitialBalanceReview[]>>
   confirmInitialBalanceComplete: (employeeId: string, leaveType: PeriodLeaveType) => Promise<IpcResult<InitialBalanceReview>>
-  getOmsServiceLeaveProjection: (employeeId: string) => Promise<IpcResult<import('./service-leave-calculations.js').OmsServiceLeaveProjection>>
+  getOmsServiceLeaveProjection: (employeeId: string, onDate?: string) => Promise<IpcResult<import('./service-leave-calculations.js').OmsServiceLeaveProjection>>
   getServiceLeaveStart: (employeeId: string) => Promise<IpcResult<string | null>>
   saveServiceLeaveStart: (employeeId: string, date: string | null) => Promise<IpcResult<string | null>>
   listRights: (employeeId: string) => Promise<IpcResult<EmployeeLeaveRight[]>>

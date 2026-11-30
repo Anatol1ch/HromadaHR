@@ -83,7 +83,9 @@ test('typed leave IPC validates sender and payloads and completes service roundt
   const fullyReviewedAttention = await api.leave.getPeriodAttention('2028-01-01')
   assert.equal(clearedAttention.data.periodsNeedingConfirmation,0)
   assert.equal(fullyReviewedAttention.data.periodsNeedingConfirmation,0)
-  assert.equal(fullyReviewedAttention.data.employeesNeedingAttention,0)
+  assert.equal(fullyReviewedAttention.data.employeesNeedingAttention,1)
+  assert.equal(fullyReviewedAttention.data.items.filter(item=>item.employeeId===employee.id&&item.leaveType==='oms_service_additional').length,1)
+  assert.equal(fullyReviewedAttention.data.items.find(item=>item.employeeId===employee.id&&item.leaveType==='oms_service_additional').reviewReason,'service_data')
   assert.equal((await api.leave.deletePeriod((await api.leave.listPeriods(employee.id)).data[0].id)).ok,true)
 
   const save = handlers.get(ipcChannels.leaveSavePeriods)

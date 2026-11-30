@@ -70,6 +70,28 @@ test('rights, zero, missing baseline, opt-out and staff remain explicit; control
  assert.throws(()=>new LeaveService({getDatabase(){throw Error('private path')}},()=>false).getOmsServiceLeaveProjection(e.id),code('STORAGE_UNAVAILABLE'))
  integrity(f.db)
 })
+test('effective OMS decision gates new entitlement confirmation and registration without persisting calculated rights',async t=>{
+ const f=await fixture(t),{s,e,leave}=f
+ const snapshot={mode:'snapshot',years:10,months:0,days:1,asOfDate:todayIsoDate()}
+ s.saveServiceAccounting(e.id,snapshot)
+ const before=f.db.prepare("SELECT * FROM employee_leave_rights WHERE employee_id=? AND leave_type='oms_service_additional'").all(e.id)
+ assert.deepEqual(before,[])
+ assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.status,'has_right')
+ const period={leaveType:'oms_service_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',confirmedDays:5,referenceEntitlementDays:null}
+ leave.savePeriods(e.id,[period])
+ assert.deepEqual(f.db.prepare("SELECT * FROM employee_leave_rights WHERE employee_id=? AND leave_type='oms_service_additional'").all(e.id),[])
+ const allocation=leave.proposeAllocation(e.id,'oms_service_additional',1,'2027-01-03','2027-01-03')
+ const input={requestId:randomUUID(),employeeId:e.id,leaveType:'oms_service_additional',startDate:'2027-01-03',endDate:'2027-01-03',usedDays:1,orderNumber:null,orderDate:null,durationExplanation:null,allocations:allocation.allocations}
+ leave.registerLeave(input)
+ assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.source,'calculated')
+
+ leave.saveRights(e.id,[{leaveType:'oms_service_additional',status:'no_right'}])
+ assert.equal(leave.getOmsServiceLeaveProjection(e.id).rightDecision.status,'requires_review')
+ assert.equal(leave.savePeriods(e.id,[{...period,confirmedDays:4}])[0].confirmedDays,4)
+ assert.throws(()=>leave.savePeriods(e.id,[{...period,periodStart:'2028-01-01',periodEnd:'2028-12-31'}]),code('SPECIAL_RIGHT_REQUIRED'))
+ assert.throws(()=>leave.registerLeave({...input,requestId:randomUUID(),startDate:'2027-02-03',endDate:'2027-02-03',allocations:[]}),code('SPECIAL_RIGHT_REQUIRED'))
+ assert.deepEqual(leave.listRecords(e.id).map(record=>record.status),['active'])
+})
 test('new read-only typed IPC validates arguments, output and sender/frame/URL without leaking internals',async t=>{
  const f=await fixture(t),handlers=new Map(),url='file:///hr/index.html',contents={isDestroyed:()=>false,mainFrame:{url}},event={sender:contents,senderFrame:null};event.senderFrame=contents.mainFrame
  registerIpcHandlers({handle:(c,h)=>handlers.set(c,h)},()=>({isDestroyed:()=>false,webContents:contents}),url,()=>({}),()=>({}),{},()=>{},f.p,f.leave,undefined,undefined,undefined,f.s)

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleHelp, CircleMinus, Settings2, ShieldCheck, Wallet } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleHelp, CircleMinus, Settings2, ShieldCheck, Wallet, CircleX } from 'lucide-react'
 import type { EmployeeLeaveRight, LeavePeriodAttentionItem, LeaveType } from '../../../shared/leave'
 import { leaveTypes } from '../../../shared/leave'
 import DictionaryTable from '../DictionaryTable'
@@ -21,10 +21,11 @@ const columns = [
   { label: 'Дії', width: '12%' },
 ]
 
-function RightStatus({ status, guaranteed = false }: { status: EmployeeLeaveRight['status'] | 'unknown'; guaranteed?: boolean }) {
+function RightStatus({ status, guaranteed = false, label }: { status: EmployeeLeaveRight['status'] | 'unknown' | 'review' | 'not-applicable'; guaranteed?: boolean; label?:string }) {
   if (guaranteed) return <span className="leave-right-status is-has_right"><ShieldCheck size={14} aria-hidden="true"/>Право гарантовано</span>
-  const Icon = rightIcons[status]
-  return <span className={`leave-right-status is-${status}`}><Icon size={14} aria-hidden="true"/>{rightLabels[status]}</span>
+  const Icon = status==='review'?CircleAlert:status==='not-applicable'?CircleX:rightIcons[status]
+  const text=label??(status==='review'?'Потрібна перевірка':status==='not-applicable'?'Не застосовується':rightLabels[status])
+  return <span className={`leave-right-status is-${status}`}><Icon size={14} aria-hidden="true"/>{text}</span>
 }
 
 function Metric({ value, kind, emphasis = false, detail }: LeaveOverviewMetric) {
@@ -45,17 +46,23 @@ export default function LeaveAccountingTable({ data, throughDate, today, attenti
       {leaveTypes.map(type => {
         // Annual main leave is the baseline for an employee; this display does not
         // confirm or create any balance days.
-        const status = effectiveLeaveRightStatus(type, data.rights.find(right => right.leaveType === type)?.status ?? 'unknown')
-        const proposals = leaveOverviewProposals(type, status, data.proposals, throughDate, today)
+        const savedStatus=effectiveLeaveRightStatus(type, data.rights.find(right => right.leaveType === type)?.status ?? 'unknown')
+        const decision=type==='oms_service_additional'?data.omsServiceProjection.rightDecision:undefined
+        const status=decision?.status==='has_right'||decision?.status==='no_right'?decision.status:savedStatus
+        const metricStatus=decision?.status==='requires_review'||decision?.status==='not_applicable'?'unknown':status
+        const statusLabel=decision?.status==='requires_review'?'Потрібна перевірка':
+          decision?.status==='not_applicable'?'Не застосовується':
+          decision?.source==='calculated'&&decision.status==='has_right'?'Право визначено автоматично':undefined
+        const proposals = leaveOverviewProposals(type, metricStatus, data.proposals, throughDate, today)
         const attention = attentionItems.find(item => item.leaveType === type)
-        const metrics = leaveBalanceOverviewMetrics(type, status, data.balances, proposals, data.records,
+        const metrics = leaveBalanceOverviewMetrics(type, metricStatus, data.balances, proposals, data.records,
           data.employeeId, today.slice(0, 4), today, attention)
         return <tr key={type}>
           <th scope="row"><span className="leave-summary-type"><LeaveTypeIcon type={type}/><span>{leaveWorkspaceLabels[type]}
             {metrics.note && <small className={`leave-balance-row-note${/Внесіть|Потрібне підтвердження|Оберіть|Перевірте/.test(metrics.note) ? ' is-actionable' : ''}`}>
               {/Внесіть|Потрібне підтвердження|Оберіть|Перевірте/.test(metrics.note) && <CircleAlert size={13} aria-hidden="true"/>}{metrics.note}
             </small>}</span></span></th>
-          <td><RightStatus status={status} guaranteed={type === 'annual_main'}/></td>
+          <td><RightStatus status={decision?.status==='requires_review'?'review':decision?.status==='not_applicable'?'not-applicable':status} label={statusLabel} guaranteed={type === 'annual_main'}/></td>
           <td><Metric {...metrics.confirmed}/></td>
           <td><Metric {...metrics.used}/></td>
           <td><Metric {...metrics.remaining}/></td>

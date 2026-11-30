@@ -6,8 +6,8 @@ export type LeaveAttentionTarget = { type: PeriodLeaveType; periodStart: string 
 export function leavePeriodAttentionTarget(item: LeavePeriodAttentionItem): LeaveAttentionTarget {
   return {
     type: item.leaveType,
-    periodStart: item.reviewReason === 'right' ? null : item.periodStart,
-    reviewRight: item.kind === 'review_data' && item.reviewReason === 'right',
+    periodStart: ['right','right_conflict','rules_change'].includes(item.reviewReason ?? '') ? null : item.periodStart,
+    reviewRight: item.kind === 'review_data' && ['right','right_conflict','rules_change'].includes(item.reviewReason ?? ''),
     reviewReason: item.reviewReason,
   }
 }

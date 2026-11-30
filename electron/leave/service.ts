@@ -119,22 +119,37 @@ export class LeaveService {
       .get(employeeId)?.acquired_on ?? null
   }
 
+  /** Main-only effective OMS right; the projection and rule date are recomputed from this DB snapshot. */
+  private omsProjection(db:Database.Database,employeeId:string,on:string) {
+    const employee=db.prepare<[string],{employeeType:'official'|'staff'}>(
+      'SELECT employee_type AS employeeType FROM employees WHERE id=?').get(employeeId)
+    if(!employee)throw new LeaveError('NOT_FOUND')
+    const periods=db.prepare<[string],LeaveRow>(`SELECT id,employee_id AS employeeId,leave_type AS leaveType,
+      period_start AS periodStart,period_end AS periodEnd,accounting_basis AS accountingBasis,
+      confirmed_days AS confirmedDays,reference_entitlement_days AS referenceEntitlementDays
+      FROM leave_period_balances WHERE employee_id=? AND leave_type='oms_service_additional' ORDER BY period_start,id`).all(employeeId).map(toPeriod)
+    return projectOmsServiceLeave(readServiceAccounting(db,employeeId),on,employee.employeeType,{
+      acquiredOn:this.serviceLeaveStart(db,employeeId),
+      rightStatus:this.rights(db,employeeId).find(right=>right.leaveType==='oms_service_additional')?.status??'unknown',periods,
+    })
+  }
+
+  private omsRightStatus(db:Database.Database,employeeId:string,on:string) {
+    return this.omsProjection(db,employeeId,on).rightDecision.status
+  }
+
   getServiceLeaveStart = (employeeId: string) => {
     this.parse(schemas.id, employeeId)
     return this.run(db => { this.employee(db, employeeId); return this.serviceLeaveStart(db, employeeId) })
   }
 
-  getOmsServiceLeaveProjection = (employeeId:string) => {
+  getOmsServiceLeaveProjection = (employeeId:string,onDate?:string) => {
     this.parse(schemas.id,employeeId)
+    const date=onDate===undefined?this.getToday():this.parse(schemas.calendarDate,onDate)
     // A deferred read transaction gives all SELECTs one snapshot, without a write lock or any DML.
     return this.run(db=>db.transaction(()=>{
       this.employee(db,employeeId)
-      const type=db.prepare<[string],{employeeType:'official'|'staff'}>('SELECT employee_type AS employeeType FROM employees WHERE id=?').get(employeeId)!.employeeType
-      const accounting=readServiceAccounting(db,employeeId)
-      const periods=db.prepare<[string],LeaveRow>(`SELECT id,employee_id AS employeeId,leave_type AS leaveType,period_start AS periodStart,period_end AS periodEnd,accounting_basis AS accountingBasis,confirmed_days AS confirmedDays,reference_entitlement_days AS referenceEntitlementDays FROM leave_period_balances WHERE employee_id=? AND leave_type='oms_service_additional' ORDER BY period_start,id`).all(employeeId).map(toPeriod)
-      return projectOmsServiceLeave(accounting,todayIsoDate(),type,{
-        acquiredOn:this.serviceLeaveStart(db,employeeId),rightStatus:this.rights(db,employeeId).find(r=>r.leaveType==='oms_service_additional')?.status??'unknown',periods,
-      })
+      return this.omsProjection(db,employeeId,date)
     }).deferred())
   }
 
@@ -159,12 +174,11 @@ export class LeaveService {
         const employeePeriods = periods.filter(period => period.employeeId === employee.id)
         const employeeRights = rights.filter(right => right.employeeId === employee.id)
         const serviceLeaveStart = starts.get(employee.id) ?? null
-        const serviceProjection = employee.employeeType === 'official'
-          ? projectOmsServiceLeave(readServiceAccounting(db,employee.id),date,employee.employeeType,{
-            acquiredOn:serviceLeaveStart,
-            rightStatus:employeeRights.find(right => right.leaveType === 'oms_service_additional')?.status ?? 'unknown',
-            periods:employeePeriods.filter(period => period.leaveType === 'oms_service_additional'),
-          }) : null
+        const serviceProjection = projectOmsServiceLeave(readServiceAccounting(db,employee.id),date,employee.employeeType,{
+          acquiredOn:serviceLeaveStart,
+          rightStatus:employeeRights.find(right => right.leaveType === 'oms_service_additional')?.status ?? 'unknown',
+          periods:employeePeriods.filter(period => period.leaveType === 'oms_service_additional'),
+        })
         const employeeItems = leavePeriodAttentionForEmployee({ employeeId:employee.id, hireDate:employee.hireDate, employeeType:employee.employeeType, serviceLeaveStart, rights:employeeRights,
           periods:employeePeriods, serviceProjection },date).filter(item =>
           !(item.reviewReason==='initial_balance' && reviewed.has(`${employee.id}/${item.leaveType}`)))
@@ -248,6 +262,8 @@ export class LeaveService {
           if (right?.status !== 'has_right') throw new LeaveError('CHILD_LEAVE_RIGHT_REQUIRED')
           if (period.confirmedDays !== 10 && period.confirmedDays !== 17) throw new LeaveError('CHILD_LEAVE_DURATION_INVALID')
         }
+        if(period.leaveType==='oms_service_additional'&&!current&&period.accountingBasis==='confirmed_entitlement'&&
+          this.omsRightStatus(db,employeeId,this.getToday())!=='has_right') throw new LeaveError('SPECIAL_RIGHT_REQUIRED')
         if (current && db.prepare('SELECT 1 FROM leave_allocations WHERE period_id=? LIMIT 1').get(current.id)) {
           const used = this.balances(db, employeeId).find(row => row.id === current.id)!.usedDays
           if (period.confirmedDays < used || period.periodEnd !== current.periodEnd || period.accountingBasis !== current.accountingBasis) {
@@ -416,6 +432,9 @@ export class LeaveService {
           .get(value.employeeId, value.leaveType, value.startDate.slice(0,4), excludeId, excludeId)) throw new LeaveError('SPECIAL_YEAR_CONFLICT')
       }
       return
+    }
+    if(value.leaveType==='oms_service_additional'&&!excludeId&&this.omsRightStatus(db,value.employeeId,this.getToday())!=='has_right') {
+      throw new LeaveError('SPECIAL_RIGHT_REQUIRED')
     }
     const balances = new Map(this.balances(db, value.employeeId, excludeId).map(period => [period.id, period]))
     const allocated = new Set<string>()

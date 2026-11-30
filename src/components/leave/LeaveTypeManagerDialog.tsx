@@ -33,9 +33,12 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   const [serviceStartError, setServiceStartError] = useState('')
   const [reviewBusy, setReviewBusy] = useState(false)
   const [reviewError, setReviewError] = useState('')
-  const status = effectiveLeaveRightStatus(type, data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown')
-  const proposals = data ? leaveOverviewProposals(type, status, data.proposals, throughDate, today) : []
-  const metrics = data ? leaveBalanceOverviewMetrics(type, status, data.balances, proposals, data.records,
+  const savedStatus = effectiveLeaveRightStatus(type, data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown')
+  const omsDecision=type==='oms_service_additional'?data?.omsServiceProjection.rightDecision:undefined
+  const status=omsDecision?.status==='has_right'||omsDecision?.status==='no_right'?omsDecision.status:'unknown'
+  const effectiveStatus=type==='oms_service_additional'?status:savedStatus
+  const proposals = data ? leaveOverviewProposals(type, effectiveStatus, data.proposals, throughDate, today) : []
+  const metrics = data ? leaveBalanceOverviewMetrics(type, effectiveStatus, data.balances, proposals, data.records,
     data.employeeId, today.slice(0, 4), today, attentionItems.find(item => item.leaveType === type)) : undefined
   const isPeriodic = periodTypes.includes(type as PeriodLeaveType)
   const periods = useMemo<Period[]>(() => {
@@ -46,7 +49,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     return [...entries.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
   }, [data, isPeriodic, type])
   const hasInitialReview = data?.initialBalanceReviews.some(review => review.leaveType === type && review.asOfDate === '2027-01-01') ?? false
-  const historicalOnly = status === 'no_right'
+  const historicalOnly = effectiveStatus === 'no_right'
 
   useEffect(() => {
     if (type !== 'oms_service_additional') { setServiceStart(null); return }
@@ -85,6 +88,19 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
         {type === 'annual_main'
           ? <div className="leave-guaranteed-right" role="status"><ShieldCheck size={17} aria-hidden="true"/><span><strong>Право гарантовано</strong><small>Право на щорічну основну відпустку не потребує окремого підтвердження.</small></span></div>
           : <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard} onSaved={onChanged}/>}
+        {type==='oms_service_additional'&&data&&<Alert variant={omsDecision?.status==='requires_review'?'warning':'info'}>
+          <strong>{omsDecision?.status==='has_right'&&omsDecision.source==='calculated'?'Право визначено автоматично':
+            omsDecision?.status==='no_right'&&omsDecision.source==='calculated'?'Розрахунок не підтверджує право':
+            omsDecision?.status==='requires_review'?'Потрібна перевірка':
+            omsDecision?.status==='not_applicable'?'Автоматичне право не застосовується':'Право за збереженим кадровим рішенням'}</strong>{' '}
+          {omsDecision?.reason==='manual_conflict'?'Розрахунок стажу суперечить збереженому рішенню. Перевірте стаж і кадрові відомості.':
+            omsDecision?.reason==='law_change'?'Застосовуються нові правила; наявних даних недостатньо для автоматичного висновку.':
+            omsDecision?.reason==='estimate'?'Розрахунок має оцінний характер і не може автоматично визначити право.':
+            omsDecision?.reason==='service_data'?'Потрібні достовірні відомості стажу для визначення права.':
+            omsDecision?.source==='calculated'&&omsDecision.status==='has_right'?`Стаж перевищує поріг. Рекомендована тривалість — ${data.omsServiceProjection.recommendedDays} к. дн. Це не підтверджує дні конкретного періоду.`:
+            omsDecision?.source==='calculated'?'Стаж не перевищив поріг; дні періоду не створюються автоматично.':
+            'Розрахунок не змінює й не підміняє кадрові дані.'}
+        </Alert>}
         <InfoSection className="leave-manager-accounting" title="Поточний стан" icon={<CalendarDays size={17} aria-hidden="true"/>}>
           {!metrics ? <p className="leave-muted">Завантаження показників…</p> : <>
             <dl className="info-grid info-grid-three">
@@ -120,7 +136,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
         <BalanceEditor inline employeeId={employeeId} employeeName={employeeName} periods={periods} type={type as PeriodLeaveType} typeLabel={leaveWorkspaceLabels[type]}
           navigationGuard={navigationGuard} rightsReady={!!data.rights} historicalOnly={historicalOnly} closeLabel="До керування видом"
           serviceStart={serviceStart} focusPeriodStart={attentionTarget?.periodStart ?? undefined}
-          childrenRightStatus={status === 'has_right' || status === 'no_right' ? status : undefined}
+          childrenRightStatus={effectiveStatus === 'has_right' || effectiveStatus === 'no_right' ? effectiveStatus : undefined}
           onClose={dateWritten => { setPane('summary'); if (dateWritten) onChanged(); onAttentionTargetHandled() }}
           onSaved={() => { setPane('summary'); onAttentionTargetHandled(); onChanged(); notifySystemToast('success','Облікові періоди збережено','Показники перечитуються з основного обліку.') }}/>
       </section>}

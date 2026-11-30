@@ -23,7 +23,7 @@ export const proposedPeriod = z.strictObject({ leaveType: periodLeaveType, perio
   suggestedDays: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional() })
 export const periodAttentionItem = z.strictObject({ employeeId:id,
   leaveType:periodLeaveType,periodStart:calendarDate.nullable(),periodEnd:calendarDate.nullable(),
-  kind:z.enum(['needs_confirmation','review_data']),reviewReason:z.enum(['right','service_data','initial_balance']).optional(),
+  kind:z.enum(['needs_confirmation','review_data']),reviewReason:z.enum(['right','service_data','initial_balance','right_conflict','rules_change']).optional(),
   suggestedDays:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable() })
 export const periodAttentionSummary = z.strictObject({ items:z.array(periodAttentionItem),
   employeesNeedingAttention:z.number().int().nonnegative(),periodsNeedingConfirmation:z.number().int().nonnegative(),dataReviews:z.number().int().nonnegative() })
@@ -64,5 +64,6 @@ export const omsServiceProjection=z.strictObject({
  calculation:serviceProjection.shape.calculation,
  recommendedDays:z.number().int().min(0).max(15).nullable(),nextThreshold:z.strictObject({years:z.number().int().min(10).max(15),days:z.number().int().min(5).max(15)}).nullable(),
  reviewOn:calendarDate.nullable(),reviewAccuracy:z.literal('estimate').nullable(),acquiredOn:calendarDate.nullable(),rightStatus:z.enum(['unknown','has_right','no_right']),
+ rightDecision:z.strictObject({status:z.enum(['has_right','no_right','requires_review','not_applicable']),source:z.enum(['calculated','manual','requires_review','not_applicable']),reason:z.enum(['service_data','estimate','law_change','manual_conflict']).nullable()}),
  currentPeriods:z.array(confirmedPeriod.extend({comparison:z.enum(['matches','different','not_comparable'])})),historicalBalancePresent:z.boolean(),
 })

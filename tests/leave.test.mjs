@@ -89,7 +89,7 @@ test('child leave without current right does not generate an initial-balance rev
   assert.deepEqual(items,[])
   leave.saveRights(person.id,[{leaveType:'children_social_additional',status:null}])
   const unknown=leave.getPeriodAttention('2026-06-01').items.filter(item=>item.employeeId===person.id&&item.leaveType==='children_social_additional')
-  assert.equal(unknown.length,1);assert.equal(unknown[0].reviewReason,'right')
+  assert.deepEqual(unknown,[])
   leave.saveRights(person.id,[{leaveType:'children_social_additional',status:'has_right'}])
   const right=leave.getPeriodAttention('2026-06-01').items.filter(item=>item.employeeId===person.id&&item.leaveType==='children_social_additional')
   assert.equal(right.length,1);assert.equal(right[0].reviewReason,'initial_balance')
@@ -345,15 +345,20 @@ test('period attention includes only current actionable entitlements and distinc
 
   const oms={...annualFacts,hireDate:'2017-02-01',employeeType:'official',serviceLeaveStart:'2017-02-01',
     rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'oms_service_additional',status:'has_right'},
-      {leaveType:'children_social_additional',status:'no_right'}],serviceProjection:{status:'calculated',calculation:{status:'calculated'},recommendedDays:9}}
+      {leaveType:'children_social_additional',status:'no_right'}],serviceProjection:{status:'calculated',calculation:{status:'calculated'},recommendedDays:9,
+        rightDecision:{status:'has_right',source:'manual',reason:null}}}
   const serviceTask=leavePeriodAttentionForEmployee(oms,'2027-02-01')
   assert.equal(serviceTask.length,1);assert.equal(serviceTask[0].leaveType,'oms_service_additional');assert.equal(serviceTask[0].suggestedDays,9)
-  const unknown=leavePeriodAttentionForEmployee({...oms,rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'children_social_additional',status:'no_right'}]},'2027-02-01')
-  assert.equal(unknown[0].kind,'review_data');assert.equal(unknown[0].reviewReason,'right');assert.equal(unknown[0].suggestedDays,null)
-  const insufficient=leavePeriodAttentionForEmployee({...oms,serviceProjection:{status:'missing_service_data',calculation:{status:'missing_service_data'},recommendedDays:null}},'2027-02-01')
+  const unknown=leavePeriodAttentionForEmployee({...oms,rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'children_social_additional',status:'no_right'}],
+    serviceProjection:{...oms.serviceProjection,rightDecision:{status:'requires_review',source:'requires_review',reason:'service_data'}}},'2027-02-01')
+  assert.equal(unknown[0].kind,'review_data');assert.equal(unknown[0].reviewReason,'service_data');assert.equal(unknown[0].suggestedDays,null)
+  const insufficient=leavePeriodAttentionForEmployee({...oms,serviceProjection:{status:'missing_service_data',calculation:{status:'missing_service_data'},recommendedDays:null,
+    rightDecision:{status:'requires_review',source:'requires_review',reason:'service_data'}}},'2027-02-01')
   assert.equal(insufficient[0].kind,'review_data');assert.equal(insufficient[0].reviewReason,'service_data');assert.equal(insufficient[0].suggestedDays,null)
-  assert.deepEqual(leavePeriodAttentionForEmployee({...oms,rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'oms_service_additional',status:'no_right'},
-    {leaveType:'children_social_additional',status:'no_right'}]},'2027-02-01'),[])
+  const conflict=leavePeriodAttentionForEmployee({...oms,rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'oms_service_additional',status:'no_right'},
+    {leaveType:'children_social_additional',status:'no_right'}],serviceProjection:{...oms.serviceProjection,
+      rightDecision:{status:'requires_review',source:'requires_review',reason:'manual_conflict'}}},'2027-02-01')
+  assert.equal(conflict.length,1);assert.equal(conflict[0].reviewReason,'right_conflict')
 })
 
 test('children attention is current-year-only and never chooses the 10 or 17 day duration',()=>{
@@ -365,7 +370,7 @@ test('children attention is current-year-only and never chooses the 10 or 17 day
     [['children_social_additional','2027-01-01','2027-12-31','needs_confirmation',null]])
   assert.deepEqual(leavePeriodAttentionForEmployee({...facts,rights:facts.rights.map(right=>right.leaveType==='children_social_additional'?{...right,status:'no_right'}:right)},'2027-06-01'),[])
   const unknown=leavePeriodAttentionForEmployee({...facts,rights:facts.rights.filter(right=>right.leaveType!=='children_social_additional')},'2027-06-01')
-  assert.equal(unknown.length,1);assert.equal(unknown[0].kind,'review_data');assert.equal(unknown[0].reviewReason,'right')
+  assert.deepEqual(unknown,[])
   const saved={employeeId:'employee',leaveType:'children_social_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',confirmedDays:17,referenceEntitlementDays:null,status:'confirmed'}
   assert.deepEqual(leavePeriodAttentionForEmployee({...facts,periods:[saved]},'2027-06-01'),[])
   const initial=leavePeriodAttentionForEmployee({...facts,hireDate:'2020-01-01'},'2026-06-01')
