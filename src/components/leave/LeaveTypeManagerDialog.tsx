@@ -1,4 +1,4 @@
-import { CalendarDays, History, ShieldCheck } from 'lucide-react'
+import { CalendarDays, CalendarPlus, CalendarRange, ChevronRight, History, ShieldCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -16,7 +16,7 @@ import type { LeaveJournalContext } from './registry'
 import type { LeaveWorkspaceData } from './workspace-data'
 import { personnelMessage } from '../../employees/model'
 import { notifySystemToast } from '../SystemToastHost'
-import { cutoff, type Period } from './draft'
+import { cutoff, type AnnualLeaveScenario, type Period } from './draft'
 import { effectiveLeaveRightStatus } from './rights-draft'
 import { formatDate } from '../../lib/dates'
 
@@ -35,7 +35,11 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
 }) {
   const periodHeadingId = useId()
   const annualMain = type === 'annual_main'
-  const [editingPeriods, setEditingPeriods] = useState(() => annualMain || (!!attentionTarget && attentionTarget.reviewReason !== 'initial_balance'))
+  const [annualScenario, setAnnualScenario] = useState<AnnualLeaveScenario | null>(() => annualMain && attentionTarget
+    ? attentionTarget.reviewReason === 'initial_balance' ? 'initial' : 'new' : null)
+  const [annualFocusPeriodStart, setAnnualFocusPeriodStart] = useState<string | undefined>(() => annualMain ? attentionTarget?.periodStart ?? undefined : undefined)
+  const returnScenarioFocus = useRef<AnnualLeaveScenario | null>(null)
+  const [editingPeriods, setEditingPeriods] = useState(() => !!attentionTarget && attentionTarget.reviewReason !== 'initial_balance')
   const [editOmsRight, setEditOmsRight] = useState(false)
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -48,11 +52,21 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
   const editTrigger = useRef<HTMLButtonElement>(null)
   const initialReviewTrigger = useRef<HTMLButtonElement>(null)
   const periodHeading = useRef<HTMLHeadingElement>(null)
+  const annualActionRefs = useRef<Partial<Record<AnnualLeaveScenario, HTMLButtonElement | null>>>({})
   useUnsavedChanges(false, reviewPending, navigationGuard, overview)
 
   useEffect(() => {
     if (editingPeriods && !attentionTarget?.periodStart) periodHeading.current?.focus()
   }, [editingPeriods, attentionTarget?.periodStart, !!data])
+
+  useEffect(() => {
+    if (!annualMain || annualScenario || !returnScenarioFocus.current) return
+    const frame = requestAnimationFrame(() => {
+      annualActionRefs.current[returnScenarioFocus.current!]?.focus()
+      returnScenarioFocus.current = null
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [annualMain, annualScenario])
 
   const periodic = isPeriodLeave(type)
   const annualLimit = specialLeaveLimit(type)
@@ -79,6 +93,94 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     : rightLabels[effectiveStatus]
   const recommended = decision?.source === 'calculated' && decision.status === 'has_right' ? projection?.recommendedDays : null
 
+  function openAnnualScenario(mode: AnnualLeaveScenario, periodStart?: string) {
+    setAnnualFocusPeriodStart(periodStart)
+    returnScenarioFocus.current = mode
+    setAnnualScenario(mode)
+  }
+
+  function returnAnnualHub() {
+    returnScenarioFocus.current = annualScenario
+    setAnnualScenario(null)
+    onAttentionTargetHandled()
+  }
+
+  async function confirmAnnualInitialBalance(): Promise<string | null> {
+    if (reviewPending.current) return 'Підтвердження вже виконується.'
+    reviewPending.current = true
+    try {
+      const result = await window.hromadaHR.leave.confirmInitialBalanceComplete(employeeId, 'annual_main')
+      if (!result.ok) return personnelMessage(result.error.code)
+      notifySystemToast('success', 'Повноту початкового обліку підтверджено', 'Історичні залишки враховано.')
+      onChanged()
+      return null
+    } catch { return 'Не вдалося підтвердити повноту початкових даних.' }
+    finally { reviewPending.current = false }
+  }
+
+  if (annualMain) {
+    const storedAnnualStatus = data?.rights.find(right => right.leaveType === 'annual_main')?.status ?? 'unknown'
+    const confirmedValue = metrics?.confirmed.kind === 'value' ? metrics.confirmed.value : '—'
+    const usedValue = metrics?.used.kind === 'value' ? metrics.used.value : '—'
+    const remainingKnown = metrics?.remaining.kind === 'value'
+    const annualPeriods = [...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
+
+    if (annualScenario) return <BalanceEditor employeeId={employeeId} periods={annualPeriods} type="annual_main"
+      typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard} onClose={() => returnAnnualHub()}
+      onSaved={() => { onChanged(); notifySystemToast('success', 'Облікові дані збережено', 'Поточний стан оновлюється.'); returnAnnualHub() }}
+      annualMode={annualScenario} initialReviewConfirmed={!!hasInitialReview} onConfirmInitialBalance={confirmAnnualInitialBalance}
+      focusPeriodStart={annualFocusPeriodStart} onAnnualModeChange={openAnnualScenario}/>
+
+    return <Modal title="Щорічна основна" description="Керування відпусткою" headerIcon={<LeaveTypeIcon type="annual_main"/>}
+      size="wide" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
+      busy={reviewBusy || rightBusy} onClose={() => navigationGuard.current(onClose)}
+      footer={<div className="leave-manager-actions"><button type="button" className="secondary-button"
+        disabled={reviewBusy || rightBusy} onClick={() => navigationGuard.current(onClose)}>Закрити</button></div>}>
+      {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div className="leave-annual-hub-content">
+        <InfoSection className="leave-annual-hub-section" title="Право на відпустку" icon={<ShieldCheck size={17} aria-hidden="true"/>}>
+          <div className="leave-annual-right-status"><strong>Право гарантовано</strong>
+            {storedAnnualStatus === 'no_right' && <Alert variant="warning">Збережене рішення «Права немає». Воно відображається без змін.</Alert>}
+            {storedAnnualStatus === 'unknown' && <small>Окреме кадрове підтвердження для базового права не потрібне.</small>}
+          </div>
+        </InfoSection>
+
+        <InfoSection className="leave-annual-hub-section" title="Облік днів · календарні дні" icon={<CalendarDays size={17} aria-hidden="true"/>}>
+          <dl className="leave-annual-hub-metrics">
+            <div><dt>Підтверджено</dt><dd>{confirmedValue}</dd></div>
+            <div><dt>Використано</dt><dd>{usedValue}</dd></div>
+            <div><dt>Доступний залишок</dt><dd>{remainingKnown ? metrics!.remaining.value : 'Облік неповний'}</dd></div>
+          </dl>
+          {metrics?.remaining.detail?.length ? <small className="leave-annual-hub-note">{metrics.remaining.detail.join(' · ')}</small> : null}
+          <div className="leave-annual-hub-review"><span>Початковий облік · {formatDate(cutoff)}</span>
+            <strong>{hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}</strong></div>
+        </InfoSection>
+
+        <InfoSection className="leave-annual-hub-section" title="Керування" icon={<CalendarRange size={17} aria-hidden="true"/>}>
+          <div className="leave-annual-hub-actions">
+            <button ref={node => { annualActionRefs.current.initial = node }} type="button" className="leave-annual-hub-action"
+              onClick={() => openAnnualScenario('initial')}>
+              <span className="leave-annual-hub-action-icon"><CalendarDays size={18} aria-hidden="true"/></span>
+              <span className="leave-annual-hub-action-copy"><strong>Початкові залишки</strong><small>Внесення та коригування станом на 01.01.2027</small></span>
+              <ChevronRight size={17} aria-hidden="true"/>
+            </button>
+            <button ref={node => { annualActionRefs.current.new = node }} type="button" className="leave-annual-hub-action"
+              onClick={() => openAnnualScenario('new')}>
+              <span className="leave-annual-hub-action-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
+              <span className="leave-annual-hub-action-copy"><strong>Нові робочі періоди</strong><small>Підтвердження нових періодів і стандартних 30 днів</small></span>
+              <ChevronRight size={17} aria-hidden="true"/>
+            </button>
+            <button ref={node => { annualActionRefs.current.history = node }} type="button" className="leave-annual-hub-action"
+              onClick={() => openAnnualScenario('history')}>
+              <span className="leave-annual-hub-action-icon"><History size={18} aria-hidden="true"/></span>
+              <span className="leave-annual-hub-action-copy"><strong>Історія та коригування</strong><small>Перегляд і виправлення раніше внесених періодів</small></span>
+              <ChevronRight size={17} aria-hidden="true"/>
+            </button>
+          </div>
+        </InfoSection>
+      </div>}
+    </Modal>
+  }
+
   function showOverview() {
     partialPeriodSave.current = false
     setEditingPeriods(false)
@@ -97,7 +199,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
       setReviewOpen(false)
       notifySystemToast('success', 'Повноту початкового обліку підтверджено', 'Історичні залишки враховано.')
       onChanged()
-      requestAnimationFrame(() => (annualMain ? periodHeading.current : editTrigger.current)?.focus())
+      requestAnimationFrame(() => editTrigger.current?.focus())
     } catch { setReviewError('Не вдалося підтвердити повноту початкових даних.') }
     finally { reviewPending.current = false; setReviewBusy(false) }
   }
@@ -163,7 +265,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
               requestAnimationFrame(() => overview.current?.querySelector<HTMLElement>('.leave-manager-right-form')?.focus())
             }}>Кадровий статус</button>}
         </section>}
-        {type !== 'annual_main' && (type !== 'oms_service_additional' || showOmsEditor) &&
+        {(type !== 'oms_service_additional' || showOmsEditor) &&
           <LeaveRights employeeId={employeeId} leaveType={type} navigationGuard={navigationGuard}
             actions={editingPeriods || reviewOpen ? null : actions} onSaved={onChanged} onBusyChange={setRightBusy}/>}
         {metrics && !annualMain && <InfoSection className="leave-manager-accounting" title={periodic ? 'Поточний стан · к. дн.' : 'Облік за ' + year + ' рік'}
@@ -192,10 +294,10 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           {reviewError && <Alert variant="error">{reviewError}</Alert>}
         </section>}
       </div>
-      {(editingPeriods || annualMain) && isPeriodLeave(type) && <section className="leave-manager-period-editor" aria-labelledby={periodHeadingId}>
+      {editingPeriods && isPeriodLeave(type) && <section className="leave-manager-period-editor" aria-labelledby={periodHeadingId}>
         <h3 id={periodHeadingId} tabIndex={-1} ref={periodHeading}>Облікові періоди</h3>
         {decision && <p className="leave-manager-note">{omsStatus}{recommended != null && ' · Рекомендовано ' + recommended + ' к. дн.'}{decision.reason && ' · ' + reviewReasons[decision.reason]}</p>}
-        <BalanceEditor inline annualCompact={annualMain} actions={actions} employeeId={employeeId} periods={[...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))}
+        <BalanceEditor inline actions={actions} employeeId={employeeId} periods={[...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))}
           type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} historicalOnly={historicalOnly}
           closeLabel="Назад до огляду" serviceStart={projection?.acquiredOn} focusPeriodStart={attentionTarget?.periodStart ?? undefined}
           onPartialSave={() => { partialPeriodSave.current = true }} childrenRightStatus={savedStatus === 'unknown' ? undefined : savedStatus}

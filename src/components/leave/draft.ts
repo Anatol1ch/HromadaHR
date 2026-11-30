@@ -11,6 +11,7 @@ export type Draft = ({ period: Period; days: string } | ManualDraft) & {
   suggestedAnnual?: boolean
   suggestionDismissed?: boolean
 }
+export type AnnualLeaveScenario = 'initial' | 'new' | 'history'
 
 const periodKey = (period: Period) => period.periodStart + '/' + period.periodEnd
 
@@ -28,6 +29,12 @@ export function initialBalanceDrafts(periods: Period[], type: PeriodLeaveType): 
 export function annualPeriodDrafts(periods: Period[]): Draft[] {
   return initialBalanceDrafts(periods, 'annual_main').map(row => 'period' in row && row.period.status === 'proposed'
     ? { ...row, days: '' } : row)
+}
+
+export function annualScenarioPeriods(periods: Period[], scenario: AnnualLeaveScenario): Period[] {
+  if (scenario === 'initial') return periods.filter(period => period.accountingBasis === 'initial_balance')
+  if (scenario === 'new') return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'proposed')
+  return periods.filter(period => period.status === 'confirmed')
 }
 
 export function serviceDraftRows(rows: Draft[], start: string | null, throughDate: string, manual: ProposedLeavePeriod[], historicalOnly: boolean) {
