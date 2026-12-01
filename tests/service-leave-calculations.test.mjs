@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { omsServiceAcquiredOn,omsServiceDaysAt,projectOmsServiceLeave,serviceLeaveDays,nextServiceLeaveThreshold,serviceLeaveThresholds } from '../dist-electron/shared/service-leave-calculations.js'
+import { omsServiceAcquiredOn,omsServiceAccountingStart,omsServiceDaysAt,projectOmsServiceLeave,serviceLeaveDays,nextServiceLeaveThreshold,serviceLeaveThresholds } from '../dist-electron/shared/service-leave-calculations.js'
 import { calculateService } from '../dist-electron/shared/service-calculations.js'
 import { serviceLeaveSuggestion,applyServiceLeaveSuggestion,applyAvailableServiceLeaveSuggestions,serviceDraftIdentity } from '../src/components/leave/service-leave-draft.ts'
 import { buildChanges } from '../src/components/leave/draft.ts'
@@ -127,6 +127,14 @@ test('acquisition date and per-period days use dated credited service and do not
  assert.equal(omsServiceDaysAt(snapshot,'2026-09-30'),null)
  assert.equal(omsServiceDaysAt(snapshot,'2026-10-01'),15)
  assert.equal(omsServiceDaysAt(snapshot,'2026-10-31'),15)
+})
+
+test('OMS accounting anchor uses verified acquisition when known and current-employer hire date for confirmed snapshots',()=>{
+ assert.equal(omsServiceAccountingStart('2020-01-01','2010-01-02','has_right'),'2020-01-01')
+ assert.equal(omsServiceAccountingStart('2020-01-01','2022-03-04','has_right'),'2022-03-04')
+ assert.equal(omsServiceAccountingStart('2020-01-01',null,'has_right'),'2020-01-01')
+ assert.equal(omsServiceAccountingStart('2020-01-01',null,'requires_review'),null)
+ assert.equal(omsServiceAccountingStart('2020-01-01','invalid','has_right'),null)
 })
 test('explicit suggestion changes one eligible blank draft and preserves IPC conversion and all other rows',()=>{
  const proposed={...period,status:'proposed'},row={period:proposed,days:''},other={period:{...proposed,periodStart:'2029-01-01',periodEnd:'2029-12-31'},days:'8'},rows=[row,other]

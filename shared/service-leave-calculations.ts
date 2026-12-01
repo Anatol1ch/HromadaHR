@@ -51,6 +51,13 @@ export function omsServiceAcquiredOn(baseline:ServiceAccountingInput|null,on:str
  }
  return fromSerial(low)
 }
+/** Starts periods no earlier than service in the current municipality. For an authoritative snapshot
+ * without dated threshold history, hireDate is a safe accounting anchor, not a fabricated acquisition date. */
+export function omsServiceAccountingStart(hireDate:string,acquiredOn:string|null,rightStatus:'has_right'|'no_right'|'requires_review'|'not_applicable'|'unknown'):string|null {
+ if(!isIsoCalendarDate(hireDate)||rightStatus!=='has_right')return null
+ if(acquiredOn!==null&&!isIsoCalendarDate(acquiredOn))return null
+ return acquiredOn&&acquiredOn>hireDate?acquiredOn:hireDate
+}
 /** Normative days for an OMS period, calculated at its first day rather than copied from today's rate. */
 export function omsServiceDaysAt(baseline:ServiceAccountingInput|null,on:string):number|null {
  if(!baseline||!isIsoCalendarDate(on))return null

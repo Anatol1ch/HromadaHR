@@ -12,7 +12,7 @@ export function filterZeroBalanceRows<T>(rows: T[], hidden: boolean, isZero: (ro
 
 export function useZeroBalanceVisibility<T>(rows: T[], keyOf: (row: T) => string, isZero: (row: T) => boolean, suspended = false) {
   const [hidden, setHidden] = useState(true)
-  const [phase, setPhase] = useState<'idle' | 'hiding' | 'showing'>('idle')
+  const [phase, setPhase] = useState<'idle' | 'hiding' | 'preparing-show' | 'showing'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const frame = useRef<number | null>(null)
   const hiddenRef = useRef(true)
@@ -38,13 +38,13 @@ export function useZeroBalanceVisibility<T>(rows: T[], keyOf: (row: T) => string
     }
     if (!nextHidden) {
       setHidden(false)
-      setPhase('showing')
+      // Insert rows in a collapsed state for a paint before starting their expansion.
+      setPhase('preparing-show')
       frame.current = requestAnimationFrame(() => {
-        frame.current = requestAnimationFrame(() => {
-          frame.current = null
-          setPhase('idle')
-        })
+        frame.current = null
+        setPhase('showing')
       })
+      timer.current = setTimeout(() => { timer.current = null; setPhase('idle') }, 240)
       return
     }
     setPhase('hiding')
@@ -57,7 +57,7 @@ export function useZeroBalanceVisibility<T>(rows: T[], keyOf: (row: T) => string
 
   const visibleRows = filterZeroBalanceRows(rows, hidden && !suspended, isZero)
   const rowClass = (key: string) => phase !== 'idle' && zeroKeys.has(key)
-    ? phase === 'hiding' ? 'leave-zero-row is-hiding' : 'leave-zero-row is-showing'
+    ? phase === 'hiding' ? 'leave-zero-row is-hiding' : phase === 'preparing-show' ? 'leave-zero-row is-preparing-show' : 'leave-zero-row is-showing'
     : undefined
 
   return { hidden: hidden && !suspended, targetHidden: hiddenRef.current && !suspended,

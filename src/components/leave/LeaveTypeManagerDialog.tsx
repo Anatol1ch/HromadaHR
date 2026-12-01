@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, History, Pencil, ShieldCheck } from 'lucide-react'
+import { CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, History, Pencil, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType, type PeriodLeaveType, type PeriodBalance } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -123,6 +123,10 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
     ? projection.recommendedDays : null
   const omsAccountingPeriods = type === 'oms_service_additional' && data
     ? annualAccountingPeriods([...data.balances, ...data.proposals].filter(period => period.leaveType === type)) : []
+  const omsNextProposal = type === 'oms_service_additional' && effectiveStatus === 'has_right'
+    ? data?.proposals.find(period => period.leaveType === type && period.status === 'proposed' &&
+      period.accountingBasis === 'confirmed_entitlement' && !omsAccountingPeriods.some(saved =>
+        saved.periodStart <= period.periodEnd && saved.periodEnd >= period.periodStart)) : undefined
   const omsZeroBalanceVisibility = useZeroBalanceVisibility(omsAccountingPeriods, period => period.periodStart,
     hasConfirmedZeroBalance)
   const omsHasStoredHistory = type === 'oms_service_additional' && !!data && (data.balances.some(period => period.leaveType === type) ||
@@ -183,7 +187,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
       <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
       size="large" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
       busy={reviewBusy} onClose={() => navigationGuard.current(onClose)}
-      footer={<div className="leave-manager-actions leave-annual-main-actions"><div className="leave-manager-form-actions" ref={setActions}/><button type="button" className="secondary-button" onClick={() => navigationGuard.current(onClose)}>Закрити</button></div>}>
+      footer={<div className="leave-manager-actions leave-annual-main-actions"><div className="leave-manager-form-actions" ref={setActions}/><button type="button" className="secondary-button" onClick={() => navigationGuard.current(onClose)}><X size={16} aria-hidden="true"/>Закрити</button></div>}>
       {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div className="leave-annual-hub-content">
         <InfoSection className="leave-annual-hub-section" title="Право на відпустку" icon={<ShieldCheck size={17} aria-hidden="true"/>}
           action={<div className="leave-annual-right-statuses">
@@ -205,8 +209,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           </dl>
         </InfoSection>
 
-        <InfoSection className={'leave-annual-hub-section leave-annual-periods-section' + (annualPeriodsEditing ? ' is-editing' : '')} title="Облікові періоди" icon={<CalendarRange size={17} aria-hidden="true"/>} action={<span ref={setPeriodHeadingActions}/> }>
-          <div className="leave-annual-periods-content">
+        <InfoSection className="leave-annual-hub-section leave-annual-periods-section" title="Облікові періоди" icon={<CalendarRange size={17} aria-hidden="true"/>} action={<span ref={setPeriodHeadingActions}/> }>
+          <div className={'leave-annual-periods-content' + (annualPeriodsEditing ? ' is-editing' : '')}>
             <BalanceEditor inline actions={actions} employeeId={employeeId} periods={annualPeriods} type="annual_main"
               typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard}
               onClose={() => onClose()} onSaved={(daysWritten, reviewCompleted) => {
@@ -224,7 +228,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
               annualProposals={(data?.proposals ?? []).filter(period => period.leaveType === 'annual_main')}
               annualThroughDate={throughDate} onConfirmInitialBalance={confirmAnnualInitialBalance} periodHeadingActions={periodHeadingActions}
               focusPeriodStart={annualScenario === 'new' ? undefined : annualFocusPeriodStart}/>
-            {nextAnnualProposal && <div className="leave-annual-next-period">
+            </div>
+            {nextAnnualProposal && !annualPeriodsEditing && <div className="leave-annual-next-period">
               <span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
               <div className="leave-annual-next-period-copy">
                 <strong>{annualProposals.length > 1 ? `Періоди до підтвердження · ${annualProposals.length}` : nextAnnualProposal.periodEnd < today ? 'Непідтверджений робочий період' : 'Наступний робочий період'}</strong>
@@ -234,7 +239,6 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
                 Підтвердити
               </button>
             </div>}
-          </div>
         </InfoSection>
       </div>}
     </Modal>
@@ -300,7 +304,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
       </>}
       {!reviewOpen && data && (periodic
         ? type === 'oms_service_additional'
-          ? <button type="button" className="secondary-button" disabled={reviewBusy || omsAcquiredDateBusy} onClick={() => navigationGuard.current(onClose)}>Закрити</button>
+          ? <button type="button" className="secondary-button" disabled={reviewBusy || omsAcquiredDateBusy} onClick={() => navigationGuard.current(onClose)}>
+            {type === 'oms_service_additional' && <X size={16} aria-hidden="true"/>}Закрити</button>
           : <button ref={editTrigger} type="button" className="secondary-button" disabled={reviewBusy}
             onClick={() => setEditingPeriods(true)}><CalendarDays size={16} aria-hidden="true"/>Облікові періоди</button>
         : <button type="button" className="secondary-button" onClick={() => navigationGuard.current(() => onOpenHistory({ employeeId, type, year }))}>
@@ -379,11 +384,12 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
           {reviewError && <Alert variant="error">{reviewError}</Alert>}
         </section>}
       </div>
-      {type === 'oms_service_additional' && <InfoSection className={'leave-oms-periods-section' + (editingPeriods ? ' is-editing' : '')} title="Облікові періоди" icon={<CalendarRange size={17} aria-hidden="true"/>}
+      {type === 'oms_service_additional' && <InfoSection className="leave-oms-periods-section" title="Облікові періоди" icon={<CalendarRange size={17} aria-hidden="true"/>}
         action={!omsNoRightWithoutHistory && !omsNeedsReviewWithoutHistory && omsAccountingPeriods.length > 0
           ? <span ref={setPeriodHeadingActions}>{editingPeriods
             ? <span className="leave-period-editing-badge">Редагування</span>
             : <ZeroBalanceToggle hidden={omsZeroBalanceVisibility.targetHidden} disabled={omsZeroBalanceVisibility.disabled} onClick={omsZeroBalanceVisibility.toggle}/>}</span> : undefined}>
+        <div className={'leave-oms-periods-content' + (editingPeriods ? ' is-editing' : '')}>
         {omsNeedsInitialReview && !hasInitialReview && <Alert variant="warning" className="leave-annual-incomplete-alert"><div className="leave-annual-incomplete-copy"><strong>Початковий облік не завершено</strong><span>Перевірте повноту внесених залишків станом на {formatDate(cutoff)}.</span></div></Alert>}
         {editingPeriods ? <BalanceEditor inline actions={actions} employeeId={employeeId} periods={[...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))}
           type="oms_service_additional" typeLabel={leaveWorkspaceLabels.oms_service_additional} navigationGuard={navigationGuard}
@@ -399,29 +405,12 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
             onChanged()
             notifySystemToast('success', 'Залишки збережено', 'Облік відпустки успішно оновлено')
           }}/>
-          : omsNoRightWithoutHistory ? <DataState kind="empty" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Облікові періоди відсутні" description="Періоди формуватимуться після набуття права."/> : omsNeedsReviewWithoutHistory ? <DataState kind="planned" compact className="leave-oms-empty-state" message="Потрібна перевірка стажу" description="Періоди можна сформувати після уточнення датованих даних стажу."/> : omsNeedsAcquisitionDate ? omsAcquiredDateEditing ? <div className="leave-oms-acquisition-date-editor">
-            <label className="recipient-field">Дата набуття права на відпустку
-              <DateField value={omsAcquiredDateValue} initialDraft={omsAcquiredDateDraft} disabled={omsAcquiredDateBusy}
-                error={omsAcquiredDateError} onChange={date => { setOmsAcquiredDateValue(date); setOmsAcquiredDateDraft(formatDateInput(date)); setOmsAcquiredDateError('') }}
-                onDraftChange={draft => { setOmsAcquiredDateDraft(draft); setOmsAcquiredDateError('') }}/>
-            </label>
-            {omsAcquiredDateError && <Alert variant="error">{omsAcquiredDateError}</Alert>}
-            <div className="leave-inline-edit-actions"><button type="button" className="secondary-button" disabled={omsAcquiredDateBusy} onClick={() => {
-              setOmsAcquiredDateEditing(false); setOmsAcquiredDateError('')
-            }}>Скасувати</button><button type="button" className="primary-button" disabled={omsAcquiredDateBusy} onClick={() => void saveOmsAcquisitionDate()}>
-              <Check size={16} aria-hidden="true"/>{omsAcquiredDateBusy ? 'Збереження…' : 'Зберегти дату'}
-            </button></div>
-          </div> : <div className="leave-oms-acquisition-date-state">
-            <DataState kind="planned" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>}
-              message="Не визначено початок облікових періодів" description="Уточніть початкові дані для автоматичного формування періодів"/>
-            <button type="button" className="secondary-button" onClick={() => {
-              setOmsAcquiredDateValue(''); setOmsAcquiredDateDraft(''); setOmsAcquiredDateEditing(true); setOmsAcquiredDateError('')
-            }}>Уточнити облікові дані</button>
-          </div> : omsAccountingPeriods.length > 0 && omsZeroBalanceVisibility.emptyByFilter ? <DataState kind="empty" compact className="leave-oms-empty-state" message="Усі внесені періоди мають нульовий залишок"/> : omsAccountingPeriods.length > 0 ? <DictionaryTable label="Облікових періодів додаткової відпустки за стаж ОМС" className="leave-table leave-annual-scenario-table is-accounting" columns={[
+          : omsNoRightWithoutHistory ? <DataState kind="empty" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Облікові періоди відсутні" description="Періоди формуватимуться після набуття права."/> : omsNeedsReviewWithoutHistory ? <DataState kind="planned" compact className="leave-oms-empty-state" message="Потрібна перевірка стажу" description="Періоди можна сформувати після уточнення датованих даних стажу."/> : omsNeedsAcquisitionDate ? <DataState kind="planned" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Не визначено початок облікових періодів" description={<>Уточніть підтверджену дату набуття права для формування періодів.<button type="button" className="primary-button leave-oms-refine-date-button" onClick={() => { setOmsAcquiredDateValue(''); setOmsAcquiredDateDraft(''); setOmsAcquiredDateEditing(true); setOmsAcquiredDateError('') }}><CalendarRange size={16} aria-hidden="true"/>Уточнити облікові дані</button></>}/> : omsAccountingPeriods.length > 0 && omsZeroBalanceVisibility.emptyByFilter ? <DataState kind="empty" compact className="leave-oms-empty-state" message="Усі внесені періоди мають нульовий залишок"/> : omsAccountingPeriods.length > 0 ? <DictionaryTable label="Облікових періодів додаткової відпустки за стаж ОМС" className="leave-table leave-annual-scenario-table is-accounting" columns={[
           {label:'Період',width:'53%'},{label:'Внесено',width:'15.66%',className:'leave-annual-number'},{label:'Використано',width:'15.67%',className:'leave-annual-number'},{label:'Залишок',width:'15.67%',className:'leave-annual-number'}
         ]}>{omsZeroBalanceVisibility.visibleRows.map(period => { const saved = period.status === 'confirmed' ? period as PeriodBalance : undefined; return <tr key={period.periodStart} className={omsZeroBalanceVisibility.rowClass(period.periodStart)} aria-hidden={omsZeroBalanceVisibility.rowClass(period.periodStart)?.includes('is-hiding') || undefined}><td className="leave-annual-period-context"><div className="leave-annual-period-copy"><strong className="leave-period">{formatDate(period.periodStart)}–{formatDate(period.periodEnd)}</strong><small className="leave-period-note">{period.accountingBasis === 'initial_balance' ? 'Початковий залишок' : 'Право за періодом'}</small></div></td><td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{saved?.confirmedDays ?? '—'}</span></div></td><td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{saved?.usedDays ?? '—'}</span></div></td><td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{saved?.availableDays ?? '—'}</span></div></td></tr>})}</DictionaryTable> : effectiveStatus === 'has_right' ? <DataState kind="empty" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Облікових періодів ще не внесено" description="Право визначено, але збережених облікових записів поки немає."/> : null}
         {!editingPeriods && (omsAccountingPeriods.length > 0 || omsHasStoredHistory || omsNeedsInitialReview) && <button type="button" className="primary-button leave-annual-edit-all" onClick={() => setEditingPeriods(true)}><Pencil size={16} aria-hidden="true"/>Редагувати залишки</button>}
-        {effectiveStatus !== 'no_right' && (data?.proposals ?? []).some(period => period.leaveType === type && period.status === 'proposed') && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span><div className="leave-annual-next-period-copy"><strong>Наступний період додаткової відпустки</strong><span>{formatDate(data!.proposals.find(period => period.leaveType === type && period.status === 'proposed')!.periodStart)}–{formatDate(data!.proposals.find(period => period.leaveType === type && period.status === 'proposed')!.periodEnd)}</span></div><button type="button" className="secondary-button" disabled={effectiveStatus !== 'has_right'} onClick={() => setAnnualScenario('new')}>Підтвердити</button></div>}
+        </div>
+        {omsNextProposal && !editingPeriods && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span><div className="leave-annual-next-period-copy"><strong>Наступний період додаткової відпустки</strong><span>{formatDate(omsNextProposal.periodStart)}–{formatDate(omsNextProposal.periodEnd)}</span></div><button type="button" className="secondary-button" onClick={() => setAnnualScenario('new')}>Підтвердити</button></div>}
       </InfoSection>}
       {editingPeriods && isPeriodLeave(type) && type !== 'oms_service_additional' && <section className="leave-manager-period-editor" aria-labelledby={periodHeadingId}>
         <h3 id={periodHeadingId} tabIndex={-1} ref={periodHeading}>Облікові періоди</h3>
@@ -435,6 +424,23 @@ export default function LeaveTypeManagerDialog({ type, employeeId, data, employe
       </section>}
     </>}
   </Modal>
-  {type === 'oms_service_additional' && annualScenario === 'new' && data && <BalanceEditor employeeId={employeeId} periods={[...data.proposals, ...data.balances].filter(period => period.leaveType === type)} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={() => setAnnualScenario(null)} onSaved={() => { setAnnualScenario(null); onChanged(); notifySystemToast('success','Період підтверджено','Облік відпустки успішно оновлено') }} annualMode="new" automaticOmsPeriods annualProposals={data.proposals.filter(period => period.leaveType === type)} annualThroughDate={throughDate} focusPeriodStart={omsAttentionPeriodStart ?? attentionTarget?.periodStart ?? undefined}/>}
+  {type === 'oms_service_additional' && omsAcquiredDateEditing && <Modal title="Уточнення облікових даних" headerIcon={<CalendarRange size={18} aria-hidden="true"/>}
+    size="compact" busy={omsAcquiredDateBusy} dirty={omsAcquiredDateDraft !== formatDateInput(projection?.acquiredOn ?? '')}
+    onClose={() => { setOmsAcquiredDateEditing(false); setOmsAcquiredDateError('') }}
+    footer={<div className="leave-manager-actions"><button type="button" className="secondary-button" disabled={omsAcquiredDateBusy} onClick={() => {
+      setOmsAcquiredDateEditing(false); setOmsAcquiredDateError('')
+    }}><Undo2 size={16} aria-hidden="true"/>Скасувати</button><button type="button" className="primary-button" disabled={omsAcquiredDateBusy} onClick={() => void saveOmsAcquisitionDate()}>
+      <Check size={16} aria-hidden="true"/>{omsAcquiredDateBusy ? 'Збереження…' : 'Зберегти дату'}
+    </button></div>}>
+    <div className="leave-oms-acquisition-date-editor">
+      <p>Укажіть підтверджену дату набуття права на додаткову відпустку за стаж ОМС. Вона визначає початок періодних пропозицій і не змінює вже внесені залишки.</p>
+      <label className="recipient-field">Дата набуття права
+        <DateField value={omsAcquiredDateValue} initialDraft={omsAcquiredDateDraft} disabled={omsAcquiredDateBusy}
+          error={omsAcquiredDateError} onChange={date => { setOmsAcquiredDateValue(date); setOmsAcquiredDateDraft(formatDateInput(date)); setOmsAcquiredDateError('') }}
+          onDraftChange={draft => { setOmsAcquiredDateDraft(draft); setOmsAcquiredDateError('') }}/>
+      </label>
+      {omsAcquiredDateError && <Alert variant="error">{omsAcquiredDateError}</Alert>}
+    </div>
+  </Modal>}  {type === 'oms_service_additional' && annualScenario === 'new' && data && <BalanceEditor employeeId={employeeId} periods={[...data.proposals, ...data.balances].filter(period => period.leaveType === type)} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={() => setAnnualScenario(null)} onSaved={() => { setAnnualScenario(null); onChanged(); notifySystemToast('success','Період підтверджено','Облік відпустки успішно оновлено') }} annualMode="new" automaticOmsPeriods annualProposals={data.proposals.filter(period => period.leaveType === type)} annualThroughDate={throughDate} focusPeriodStart={omsAttentionPeriodStart ?? attentionTarget?.periodStart ?? undefined}/>}
   </>
 }

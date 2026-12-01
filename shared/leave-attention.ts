@@ -1,5 +1,5 @@
 import type { ConfirmedLeavePeriod, EmployeeLeaveRight, LeavePeriodAttentionItem, PeriodLeaveType } from './leave.js'
-import type { OmsServiceLeaveProjection } from './service-leave-calculations.js'
+import { omsServiceAccountingStart, type OmsServiceLeaveProjection } from './service-leave-calculations.js'
 import { proposedPeriods, serviceLeaveProposals } from './leave-periods.js'
 
 export interface LeavePeriodAttentionFacts {
@@ -56,14 +56,16 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
 
   if (facts.employeeType !== 'official') return items
   const servicePeriods = facts.periods.filter(period => period.leaveType === 'oms_service_additional')
-  const serviceStart=facts.serviceProjection?.acquiredOn??facts.serviceLeaveStart
+  const projection = facts.serviceProjection
+  const decision=projection?.rightDecision
+  const status=decision?.status ?? rightStatus(facts,'oms_service_additional')
+  const serviceStart=projection
+    ? omsServiceAccountingStart(facts.hireDate,projection.acquiredOn??facts.serviceLeaveStart,status)
+    : facts.serviceLeaveStart ? omsServiceAccountingStart(facts.hireDate,facts.serviceLeaveStart,status) : null
   const proposed = serviceStart
     ? serviceLeaveProposals(serviceStart, today, servicePeriods, facts.servicePeriodDaysAt)
       .find(period => period.periodStart <= today && period.periodEnd >= today)
     : undefined
-  const projection = facts.serviceProjection
-  const decision=projection?.rightDecision
-  const status=decision?.status ?? rightStatus(facts,'oms_service_additional')
   if(status==='not_applicable'||status==='no_right')return items
   if(status==='requires_review') {
     const reviewReason=decision?.reason==='manual_conflict'?'right_conflict':decision?.reason==='law_change'?'rules_change':'service_data'

@@ -85,6 +85,15 @@ test('annual draft displays a suggestion while preserving confirmed values on re
   assert.deepEqual(buildChanges(reopened),[])
 })
 
+test('OMS initial-balance proposals are editable as blank rows without inventing balances',()=>{
+  const proposed={leaveType:'oms_service_additional',periodStart:'2026-01-01',periodEnd:'2026-12-31',
+    accountingBasis:'initial_balance',status:'proposed'}
+  const rows=initialBalanceDrafts([proposed],'oms_service_additional')
+  assert.deepEqual(rows.map(row=>row.days),[''])
+  assert.deepEqual(buildChanges(rows),[])
+  assert.equal(buildChanges([{...rows[0],days:'0'}])[0].accountingBasis,'initial_balance')
+})
+
 test('annual workspace leaves proposals unconfirmed until one selected period is explicitly saved', () => {
   const first = { leaveType:'annual_main',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',status:'proposed',suggestedDays:30 }
   const second = { ...first, periodStart:'2028-01-01',periodEnd:'2028-12-31' }

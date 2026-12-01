@@ -100,9 +100,11 @@ test('effective OMS decision gates new entitlement confirmation and registration
 test('dated OMS service automatically anchors proposals and evaluates duration separately at every period',async t=>{
  const f=await fixture(t),{s,e,leave}=f
  s.saveServiceAccounting(e.id,{mode:'continuous',startDate:'2000-01-01'})
- const proposals=leave.proposePeriods(e.id,'2012-01-02','oms_service_additional')
- assert.deepEqual(proposals.slice(0,4).map(period=>[period.periodStart,period.suggestedDays]),[
-  ['2010-01-02',5],['2011-01-02',7],['2012-01-02',9],['2013-01-02',11],
+ assert.deepEqual(leave.proposePeriods(e.id,'2012-01-02','oms_service_additional'),[])
+ const proposals=leave.proposePeriods(e.id,'2022-01-02','oms_service_additional')
+ assert.equal(proposals[0].periodStart,e.hireDate,'prior service establishes the right but does not create periods before current-employer hire')
+ assert.deepEqual(proposals.slice(0,3).map(period=>[period.periodStart,period.suggestedDays]),[
+  ['2020-01-01',15],['2021-01-01',15],['2022-01-01',15],
  ])
  assert.deepEqual(leave.listPeriods(e.id),[])
  assert.deepEqual(f.db.prepare("SELECT * FROM employee_leave_rights WHERE employee_id=? AND leave_type='oms_service_additional'").all(e.id),[])
@@ -117,7 +119,17 @@ test('confirmed OMS snapshot keeps established right through later estimated pro
   assert.equal(projection.recommendedDays,15)
   assert.equal(projection.acquiredOn,null)
  }
- assert.deepEqual(leave.proposePeriods(e.id,'2026-10-31','oms_service_additional'),[])
+ const snapshotPeriods=leave.proposePeriods(e.id,'2026-10-31','oms_service_additional')
+ assert.equal(snapshotPeriods[0].periodStart,e.hireDate)
+ assert.ok(snapshotPeriods.every(period=>period.periodStart>=e.hireDate))
+ assert.ok(snapshotPeriods.some(period=>period.accountingBasis==='initial_balance'))
+ assert.ok(snapshotPeriods.some(period=>period.accountingBasis==='confirmed_entitlement'))
+ assert.equal(leave.listPeriods(e.id).length,0,'automatic proposals must not create confirmed accounting records')
+ const first=snapshotPeriods[0]
+ leave.savePeriods(e.id,[{leaveType:'oms_service_additional',periodStart:first.periodStart,periodEnd:first.periodEnd,
+  accountingBasis:first.accountingBasis,confirmedDays:0,referenceEntitlementDays:null}])
+ assert.ok(!leave.proposePeriods(e.id,'2026-10-31','oms_service_additional').some(period=>
+  period.periodStart<=first.periodEnd&&period.periodEnd>=first.periodStart),'saved initial record must not be proposed twice')
  assert.equal(leave.getPeriodAttention('2026-10-31').items.some(item=>item.employeeId===e.id&&
   item.leaveType==='oms_service_additional'&&item.reviewReason==='service_data'),false)
  const max={...snapshot,years:24,months:0,days:1}
@@ -140,7 +152,7 @@ test('period attention uses the derived OMS acquisition date and period-specific
  const attention=leave.getPeriodAttention('2027-01-02').items.filter(item=>item.employeeId===e.id&&item.leaveType==='oms_service_additional')
  assert.equal(attention.length,1)
  assert.deepEqual([attention[0].periodStart,attention[0].periodEnd,attention[0].kind,attention[0].suggestedDays],
-  ['2027-01-02','2028-01-01','needs_confirmation',15])
+  ['2027-01-01','2027-12-31','needs_confirmation',15])
 })
 test('new read-only typed IPC validates arguments, output and sender/frame/URL without leaking internals',async t=>{
  const f=await fixture(t),handlers=new Map(),url='file:///hr/index.html',contents={isDestroyed:()=>false,mainFrame:{url}},event={sender:contents,senderFrame:null};event.senderFrame=contents.mainFrame

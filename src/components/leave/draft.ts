@@ -16,7 +16,8 @@ export type AnnualLeaveScenario = 'initial' | 'new'
 const periodKey = (period: Period) => period.periodStart + '/' + period.periodEnd
 
 export function initialBalanceDrafts(periods: Period[], type: PeriodLeaveType): Draft[] {
-  return periods.filter(period => type === 'annual_main' || period.status === 'confirmed').map(period => ({
+  return periods.filter(period => type === 'annual_main' || period.status === 'confirmed' ||
+    (type === 'oms_service_additional' && period.accountingBasis === 'initial_balance')).map(period => ({
     period,
     days: period.status === 'confirmed' ? String(period.confirmedDays) :
       period.status === 'proposed' && type === 'annual_main' && period.accountingBasis === 'confirmed_entitlement' && period.suggestedDays !== undefined
@@ -26,8 +27,8 @@ export function initialBalanceDrafts(periods: Period[], type: PeriodLeaveType): 
 }
 
 /** Annual workspace keeps server suggestions display-only until a period is explicitly opened. */
-export function annualPeriodDrafts(periods: Period[]): Draft[] {
-  return initialBalanceDrafts(periods, 'annual_main').map(row => 'period' in row && row.period.status === 'proposed'
+export function annualPeriodDrafts(periods: Period[], type: PeriodLeaveType = 'annual_main'): Draft[] {
+  return initialBalanceDrafts(periods, type).map(row => 'period' in row && row.period.status === 'proposed'
     ? { ...row, days: '' } : row)
 }
 

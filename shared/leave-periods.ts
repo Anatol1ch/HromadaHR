@@ -93,7 +93,7 @@ export function isCanonicalPeriod(leaveType: PeriodLeaveType, hireDate: string, 
 
 export function serviceLeaveProposals(start: string | null, throughDate: string, confirmed: { periodStart: string; periodEnd: string }[],
   daysAt?: (periodStart: string) => number | null) {
-  return start ? proposedPeriods('oms_service_additional', start, throughDate).filter(period =>
+  return start && isCalendarDate(throughDate) && throughDate >= start ? proposedPeriods('oms_service_additional', start, throughDate).filter(period =>
     !confirmed.some(row => row.periodStart <= period.periodEnd && row.periodEnd >= period.periodStart)).map(period => {
       const suggestedDays=daysAt?.(period.periodStart)
       return suggestedDays===null||suggestedDays===undefined?period:{...period,suggestedDays}

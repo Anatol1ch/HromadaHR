@@ -2,7 +2,7 @@ import { isPeriodLeave, specialLeaveLimit } from '../../shared/leave.js'
 import { calendarDays, fifoAllocation } from '../../shared/leave-calculations.js'
 import type { LeaveRecord, LeaveRegistration, LeaveUpdate, PeriodBalance, EmployeeLeaveRight, LeaveRightInput, LeavePeriodAttentionSummary, InitialBalanceReview } from '../../shared/leave.js'
 import { randomUUID } from 'node:crypto'
-import { omsServiceDaysAt, projectOmsServiceLeave } from '../../shared/service-leave-calculations.js'
+import { omsServiceAccountingStart, omsServiceDaysAt, projectOmsServiceLeave } from '../../shared/service-leave-calculations.js'
 import { leavePeriodAttentionForEmployee } from '../../shared/leave-attention.js'
 import { readServiceAccounting } from '../storage/service-accounting.js'
 import { todayIsoDate } from '../../src/lib/dates.js'
@@ -227,7 +227,7 @@ export class LeaveService {
       const employee = this.employee(db, employeeId)
       if (type === 'oms_service_additional') {
         const projection = this.omsProjection(db,employeeId,date)
-        const start = projection.acquiredOn
+        const start = omsServiceAccountingStart(employee.hireDate, projection.acquiredOn, projection.rightDecision.status)
         if (!start) return []
         const existing = db.prepare<[string], { period_start: string; period_end: string }>(
           "SELECT period_start, period_end FROM leave_period_balances WHERE employee_id=? AND leave_type='oms_service_additional'").all(employeeId)

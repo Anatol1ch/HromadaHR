@@ -8,7 +8,7 @@ import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balanc
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import DataState from '../DataState'
-import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, Pencil, Plus, Wallet, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, Pencil, Plus, Undo2, Wallet, X } from 'lucide-react'
 import type { LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
 import { formatDate, formatDateInput, parseDateInput } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
@@ -49,7 +49,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   const projection=useOmsServiceLeaveProjection(employeeId,0,service&&!historicalOnly&&rightsReady)
   const initial = useRef<Draft[]>(initialBalanceDrafts(scenarioPeriods, type))
   const [draftRows, setRows] = useState<Draft[]>(() => {
-    const base = annualMode ? annualPeriodDrafts(scenarioPeriods) : initial.current
+    const base = annualMode ? annualPeriodDrafts(scenarioPeriods, type) : initial.current
     initial.current = base
     if (type !== 'children_social_additional' || !focusPeriodStart) return base
     const target = periods.find(period => period.status === 'proposed' && period.periodStart === focusPeriodStart)
@@ -113,7 +113,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     previousAnnualPeriodsKey.current = annualPeriodsKey
     const nextPeriods = annualMode === 'initial' ? annualAccountingPeriods(periods)
       : annualScenarioPeriods(periods, annualMode).sort((a, b) => a.periodStart.localeCompare(b.periodStart))
-    const nextDrafts = annualPeriodDrafts(nextPeriods)
+    const nextDrafts = annualPeriodDrafts(nextPeriods, type)
     initial.current = nextDrafts
     setRows(nextDrafts)
     setAnnualEditingAll(annualMode === 'initial' && (!!focusPeriodStart || initiallyEditing))
@@ -170,7 +170,9 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   function update(index: number, edit: (row: Draft) => Draft) {
     setRowError(undefined)
     setRows(current => {
-      const latest = service ? serviceDraftRows(current, dateValue || null, throughDate, manualProposals, historicalOnly).rows : current
+      const latest = service && !automaticOmsPeriods
+        ? serviceDraftRows(current, dateValue || null, throughDate, manualProposals, historicalOnly).rows
+        : current
       return latest.map((row, i) => i === index ? edit(row) : row)
     })
   }
@@ -579,7 +581,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
             setError('')
             setRowError(undefined)
             onEditCancel?.()
-          }}>Скасувати</button>
+          }}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
           <button type="submit" className="primary-button" disabled={busy}>
             <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}
           </button>

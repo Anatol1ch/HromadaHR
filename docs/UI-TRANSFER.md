@@ -942,3 +942,13 @@ For both inline editors, cancel/save controls sit below the accounting table, wh
 OMS with a known effective right but no reliable acquisition-date anchor shows a single date-refinement empty state instead of opening an empty BalanceEditor. The existing `saveServiceLeaveStart` contract persists the explicitly reviewed acquisition date; Main then proposes periods, which remain unconfirmed until the existing explicit period operation. Aggregate snapshot data cannot provide factual pre-snapshot history; no date or balances are synthesized.
 
 No HromadaAID component was copied for accounting; the existing read-only reuse check remains SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. This phase reuses HR `InfoSection`, `DataState`, `DateField`, `BalanceEditor`, existing draft helpers and the current service-date contract. Playwright screenshots from synthetic Electron data are listed in `HANDOFF.md`; no narrow-viewport or 100–200% zoom pass is claimed.
+
+### 9.12.17.4 — OMS accounting anchor and editor
+
+OMS proposals use the effective calculated right and a safe current-employer accounting start. If a confirmed acquisition date is available, accounting begins at the later of that date and hire; when a confirmed snapshot has no recoverable acquisition date, hire is only the employer accounting boundary. No historical acquisition date or prior-employer liability is inferred. Saved periods are excluded from overlapping proposals, and proposals remain unconfirmed until explicit save.
+
+Fixed inline editing of generated OMS initial-balance rows: automatic OMS updates retain the current draft rows instead of re-running the legacy service-date normalizer with a missing date. Blank rows stay blank; explicit zero is still persisted as zero. `omsServiceAccountingStart` is the shared boundary helper; it does not alter the normative duration scale or FIFO/allocations.
+
+Playwright/Electron used an isolated synthetic profile. Frame samples showed height and opacity changing smoothly in both directions; the editor saved a 4-day OMS initial balance through the UI and a preload reread retained `initial_balance`. Screenshots: `C:/Users/user/AppData/Local/Temp/hromadahr-917175-ui/oms-zero-restoring.png`, `oms-zero-hiding.png`, `oms-snapshot-initial-edit.png`, `oms-snapshot-initial-saved.png`. See `HANDOFF.md` for the final check results and known limits.
+
+If no reliable period start exists, the refinement action is inside the white empty-state surface and opens a compact stacked date dialog. Its helper copy explains that the date anchors proposals and does not alter saved balances. This uses the existing `saveServiceLeaveStart` operation and Modal stack; no period-creation editor was reintroduced.

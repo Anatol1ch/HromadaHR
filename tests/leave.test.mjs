@@ -122,7 +122,7 @@ test('v10 restore preserves old periods and the v11 service date survives reopen
   assert.throws(() => leave.saveServiceLeaveStart(person.id,'2025-02-29'), code('INVALID_ARGUMENTS'))
   leave.saveServiceLeaveStart(person.id, '2025-01-03')
   assert.deepEqual(leave.listPeriods(person.id), original)
-  assert.deepEqual(leave.proposePeriods(person.id,'2027-01-01','oms_service_additional').map(p=>p.periodStart), ['2026-01-03','2027-01-03'])
+  assert.deepEqual(leave.proposePeriods(person.id,'2027-01-01','oms_service_additional'), [])
   storage.close()
   const reopened = await openStorageSafely(active)
   f.handles.push(reopened)
@@ -349,12 +349,15 @@ test('period attention includes only current actionable entitlements and distinc
         rightDecision:{status:'has_right',source:'manual',reason:null}}}
   const serviceTask=leavePeriodAttentionForEmployee(oms,'2027-02-01')
   assert.equal(serviceTask.length,1);assert.equal(serviceTask[0].leaveType,'oms_service_additional');assert.equal(serviceTask[0].suggestedDays,9)
+  assert.deepEqual(leavePeriodAttentionForEmployee({...oms,serviceLeaveStart:null,serviceProjection:null},'2027-02-01'),[],
+    'a legacy manual right without service projection or an explicit accounting start must not generate an automatic task')
   const derivedPeriod=leavePeriodAttentionForEmployee({...oms,serviceLeaveStart:null,
     serviceProjection:{...oms.serviceProjection,acquiredOn:'2017-02-01'},servicePeriodDaysAt:()=>7},'2027-02-01')
   assert.equal(derivedPeriod.length,1);assert.equal(derivedPeriod[0].suggestedDays,7)
   const snapshotRightWithoutDate=leavePeriodAttentionForEmployee({...oms,serviceLeaveStart:null,
     serviceProjection:{...oms.serviceProjection,acquiredOn:null}},'2027-02-01')
-  assert.deepEqual(snapshotRightWithoutDate,[])
+  assert.equal(snapshotRightWithoutDate.length,1)
+  assert.deepEqual([snapshotRightWithoutDate[0].periodStart,snapshotRightWithoutDate[0].kind],['2027-02-01','needs_confirmation'])
   const unknown=leavePeriodAttentionForEmployee({...oms,rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'children_social_additional',status:'no_right'}],
     serviceProjection:{...oms.serviceProjection,rightDecision:{status:'requires_review',source:'requires_review',reason:'service_data'}}},'2027-02-01')
   assert.equal(unknown[0].kind,'review_data');assert.equal(unknown[0].reviewReason,'service_data');assert.equal(unknown[0].suggestedDays,null)
