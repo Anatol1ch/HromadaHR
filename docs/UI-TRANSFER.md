@@ -952,3 +952,9 @@ Fixed inline editing of generated OMS initial-balance rows: automatic OMS update
 Playwright/Electron used an isolated synthetic profile. Frame samples showed height and opacity changing smoothly in both directions; the editor saved a 4-day OMS initial balance through the UI and a preload reread retained `initial_balance`. Screenshots: `C:/Users/user/AppData/Local/Temp/hromadahr-917175-ui/oms-zero-restoring.png`, `oms-zero-hiding.png`, `oms-snapshot-initial-edit.png`, `oms-snapshot-initial-saved.png`. See `HANDOFF.md` for the final check results and known limits.
 
 If no reliable period start exists, the refinement action is inside the white empty-state surface and opens a compact stacked date dialog. Its helper copy explains that the date anchors proposals and does not alter saved balances. This uses the existing `saveServiceLeaveStart` operation and Modal stack; no period-creation editor was reintroduced.
+
+### 9.12.17.5 — Period boundary settings and proposal consistency
+
+The `CalendarCog` entry point uses the existing HR `Modal`, `DateField`, `Tooltip`/icon-button conventions, employee editing form and `saveServiceLeaveStart` contract. For annual leave it routes date corrections through personnel employment details; Main protects hire-date changes while leave periods exist. For OMS, `automaticAcquiredOn` is presented separately from the explicitly saved acquisition-date override. Neither route relocates balances or allocations. The new-period card and confirmation editor receive the same filtered current proposal list, preventing the editor from recomputing a different/empty candidate set.
+
+Reuse check remains read-only against HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; no analogous leave-period boundary control was found for transfer. Existing HromadaHR modal, date and accounting patterns were reused without a new design primitive or runtime dependency.

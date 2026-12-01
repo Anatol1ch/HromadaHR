@@ -109,6 +109,24 @@ test('dated OMS service automatically anchors proposals and evaluates duration s
  assert.deepEqual(leave.listPeriods(e.id),[])
  assert.deepEqual(f.db.prepare("SELECT * FROM employee_leave_rights WHERE employee_id=? AND leave_type='oms_service_additional'").all(e.id),[])
 })
+test('manual OMS acquired date overrides automatic period anchor and clearing it restores calculation',async t=>{
+ const f=await fixture(t),{s,e,leave}=f
+ s.saveServiceAccounting(e.id,{mode:'continuous',startDate:'2000-01-01'})
+ const automatic=leave.getOmsServiceLeaveProjection(e.id,'2026-10-01')
+ assert.equal(automatic.automaticAcquiredOn,'2010-01-02')
+ assert.equal(automatic.acquiredOn,'2010-01-02')
+ leave.saveServiceLeaveStart(e.id,'2021-03-04')
+ const corrected=leave.getOmsServiceLeaveProjection(e.id,'2026-10-01')
+ assert.equal(corrected.automaticAcquiredOn,'2010-01-02')
+ assert.equal(corrected.acquiredOn,'2021-03-04')
+ assert.equal(corrected.rightDecision.status,'has_right','date correction does not change the effective right')
+ assert.equal(leave.proposePeriods(e.id,'2026-10-01','oms_service_additional')[0].periodStart,'2021-03-04')
+ assert.deepEqual(leave.listPeriods(e.id),[],'changing the anchor never moves or creates saved balances')
+ leave.saveServiceLeaveStart(e.id,null)
+ const reset=leave.getOmsServiceLeaveProjection(e.id,'2026-10-01')
+ assert.equal(reset.acquiredOn,reset.automaticAcquiredOn)
+ assert.equal(leave.proposePeriods(e.id,'2026-10-01','oms_service_additional')[0].periodStart,e.hireDate)
+})
 test('confirmed OMS snapshot keeps established right through later estimated projections without inventing acquisition date',async t=>{
  const f=await fixture(t),{s,e,leave}=f,snapshot={mode:'snapshot',years:22,months:6,days:20,asOfDate:'2026-10-01'}
  s.saveServiceAccounting(e.id,snapshot)

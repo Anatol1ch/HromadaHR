@@ -86,6 +86,7 @@ export interface OmsServiceLeaveProjection {
  nextThreshold:{years:number;days:number}|null
  reviewOn:string|null
  reviewAccuracy:'estimate'|null
+ automaticAcquiredOn:string|null
  acquiredOn:string|null
  rightStatus:OmsServiceLeaveFacts['rightStatus']
  rightDecision:OmsServiceLeaveRightDecision
@@ -95,8 +96,10 @@ export interface OmsServiceLeaveProjection {
 /** Recommendation only. Initial balances/available days are never compared with normative duration. */
 export function projectOmsServiceLeave(baseline:ServiceAccountingInput|null,on:string,type:'official'|'staff',facts:OmsServiceLeaveFacts):OmsServiceLeaveProjection {
  const calculation=calculateService(baseline,on)
+ const automaticAcquiredOn=omsServiceAcquiredOn(baseline,on)
  const result:OmsServiceLeaveProjection={status:type==='staff'?'not_applicable':calculation.status,calculation,
-  recommendedDays:null,nextThreshold:null,reviewOn:null,reviewAccuracy:null,acquiredOn:omsServiceAcquiredOn(baseline,on)??facts.acquiredOn,rightStatus:facts.rightStatus,
+  recommendedDays:null,nextThreshold:null,reviewOn:null,reviewAccuracy:null,automaticAcquiredOn,
+ acquiredOn:facts.acquiredOn??automaticAcquiredOn,rightStatus:facts.rightStatus,
   rightDecision:{status:type==='staff'?'not_applicable':'requires_review',source:type==='staff'?'not_applicable':'requires_review',reason:type==='staff'?null:'service_data'},
   currentPeriods:[],historicalBalancePresent:facts.periods.some(p=>p.leaveType==='oms_service_additional'&&p.accountingBasis==='initial_balance')}
  if(type==='staff')return result

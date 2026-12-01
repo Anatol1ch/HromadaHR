@@ -128,6 +128,18 @@ test('annual accounting statement combines initial and confirmed entitlement per
   assert.deepEqual(annualScenarioPeriods(periods,'new').filter(period => period.status !== 'proposed'),[])
 })
 
+test('OMS new-period editor drafts the same confirmed-entitlement proposal shown in the workspace', () => {
+  const proposal = { leaveType:'oms_service_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',status:'proposed',suggestedDays:15 }
+  const options = annualScenarioPeriods([proposal],'new')
+  const drafts = annualPeriodDrafts(options,'oms_service_additional')
+  assert.equal(drafts.length,1)
+  assert.equal(drafts[0].period.periodStart,proposal.periodStart)
+  assert.equal(drafts[0].period.accountingBasis,'confirmed_entitlement')
+  assert.equal(drafts[0].days,'','proposal remains unpersisted until explicit confirmation')
+  assert.deepEqual(buildChanges(drafts),[])
+  assert.deepEqual(buildChanges([{...drafts[0],days:'15'}]).map(row=>[row.accountingBasis,row.confirmedDays]),[['confirmed_entitlement',15]])
+})
+
 test('annual attention routes to the scenario matching the stored accounting basis', () => {
   const initial = { leaveType:'annual_main',periodStart:'2026-06-15',periodEnd:'2027-06-14',accountingBasis:'initial_balance',status:'confirmed',confirmedDays:5,referenceEntitlementDays:null }
   const proposed = { leaveType:'annual_main',periodStart:'2027-06-15',periodEnd:'2028-06-14',accountingBasis:'confirmed_entitlement',status:'proposed',suggestedDays:30 }

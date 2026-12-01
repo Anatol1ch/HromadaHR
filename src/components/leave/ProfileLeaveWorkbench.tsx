@@ -29,8 +29,8 @@ type LoadedWorkspace = {
 type AttentionTarget = { periodStart: string | null; requestId: number; reviewReason?: LeavePeriodAttentionItem['reviewReason'] } | null
 
 /** One employee work page: all leave balances followed directly by the existing journal. */
-export default function ProfileLeaveWorkbench({ employee, navigationGuard, revision }: {
-  employee: EmployeeCard; navigationGuard: RefObject<NavigationGuard>; revision: number
+export default function ProfileLeaveWorkbench({ employee, navigationGuard, revision, onEditEmployment }: {
+  employee: EmployeeCard; navigationGuard: RefObject<NavigationGuard>; revision: number; onEditEmployment: () => void
 }) {
   const employeeId = employee.id
   const [localRevision, setLocalRevision] = useState(0)
@@ -57,8 +57,9 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
     async function load() {
       try {
         const api = window.hromadaHR.leave
-        const [balances, records, rights, attention, initialReviews, omsServiceProjection, ...proposals] = await Promise.all([
+        const [balances, records, rights, attention, initialReviews, serviceLeaveStart, omsServiceProjection, ...proposals] = await Promise.all([
           api.getBalances(employeeId), api.listRecords(employeeId), api.listRights(employeeId), api.getPeriodAttention(today),api.listInitialBalanceReviews(employeeId),
+          api.getServiceLeaveStart(employeeId),
           api.getOmsServiceLeaveProjection(employeeId),
           ...(['annual_main', 'oms_service_additional', 'children_social_additional'] as const)
             .map(type => api.proposePeriods(employeeId, throughDate, type)),
@@ -68,11 +69,13 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         if (!records.ok) { setLoaded({ key: readKey, error: personnelMessage(records.error.code) }); return }
         if (!rights.ok) { setLoaded({ key: readKey, error: personnelMessage(rights.error.code) }); return }
         if (!initialReviews.ok) { setLoaded({ key: readKey, error: personnelMessage(initialReviews.error.code) }); return }
+        if (!serviceLeaveStart.ok) { setLoaded({ key: readKey, error: personnelMessage(serviceLeaveStart.error.code) }); return }
         if (!omsServiceProjection.ok) { setLoaded({ key: readKey, error: personnelMessage(omsServiceProjection.error.code) }); return }
         const failedProposal = proposals.find(result => !result.ok)
         if (failedProposal && !failedProposal.ok) { setLoaded({ key: readKey, error: personnelMessage(failedProposal.error.code) }); return }
         setLoaded({ key: readKey, data: {
           employeeId, balances: balances.data, rights: rights.data, initialBalanceReviews:initialReviews.data,
+          serviceLeaveStart: serviceLeaveStart.data,
           omsServiceProjection:omsServiceProjection.data,
           records: records.data.filter(record => leaveRecordBelongsToEmployee(record, employeeId)),
           proposals: proposals.flatMap(result => result.ok ? result.data : []),
@@ -180,11 +183,11 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         </section>
       </>}
 
-    {managerType && <LeaveTypeManagerDialog key={managerType} type={managerType} employeeId={employeeId} data={data}
+    {managerType && <LeaveTypeManagerDialog key={managerType} type={managerType} employeeId={employeeId} employeeHireDate={employee.hireDate} data={data}
       employeeName={fullName(employee)} throughDate={throughDate} today={today}
       attentionItems={attentionItems} attentionTarget={attentionTarget}
       navigationGuard={navigationGuard} returnFocus={managerOpener} onAttentionTargetHandled={() => setAttentionTarget(null)}
-      onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
+      onChanged={refresh} onOpenHistory={openJournalContext} onEditEmployment={onEditEmployment} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
 
     {creating && <LeaveRegistrationForm employeeId={employeeId} employeeName={fullName(employee)} hireDate={employee.hireDate}
       initialType={preferredType} navigationGuard={navigationGuard} history={history} returnFocus={registrationOpener.current}

@@ -229,11 +229,21 @@
 .leave-annual-incomplete-copy > strong { font-weight:600; }
 .leave-annual-incomplete-copy > span { color:var(--feedback-warning-text); font-size:.8125rem; line-height:1.4; }
 .leave-annual-periods-panel { display:grid; gap:var(--space-3); min-width:0; }
-.leave-annual-periods-content { display:grid; gap:var(--space-3); min-width:0; }
+.leave-annual-periods-content,.leave-oms-periods-content { display:grid; gap:var(--space-3); min-width:0; padding:var(--space-2); }
 .leave-annual-periods-content,.leave-oms-periods-content { border:1px solid transparent; border-radius:var(--radius-control); transition:border-color 200ms ease,background-color 200ms ease; }
 .leave-annual-periods-content.is-editing,.leave-oms-periods-content.is-editing { border-color:var(--border-accent); background:color-mix(in srgb,var(--surface-panel) 92%,var(--accent-soft)); }
+.leave-period-heading-actions { display:flex; align-items:center; gap:var(--space-2); }
+.leave-period-settings-button { display:grid; width:2rem; height:2rem; padding:0; place-items:center; border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); color:var(--accent-hover); }
+.leave-period-settings-button:hover:not(:disabled) { border-color:var(--border-accent); background:var(--surface-panel); }
+.leave-period-settings-button:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
+.leave-period-settings-button:disabled { opacity:.5; cursor:default; }
 .leave-period-editing-badge { display:inline-flex; align-items:center; min-height:1.5rem; padding-inline:var(--space-2); border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-size:.75rem; font-weight:600; white-space:nowrap; }
-.leave-inline-edit-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); }
+.leave-inline-edit-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); padding:var(--space-2); }
+.leave-period-settings-body { display:grid; gap:var(--space-3); min-width:0; }
+.leave-period-settings-body > p { margin:0; color:var(--color-text-secondary); line-height:1.5; }
+.leave-period-settings-date { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--space-2) var(--space-3); margin:0; padding:var(--space-3); border-radius:var(--radius-control); background:var(--surface-panel); }
+.leave-period-settings-date dt { color:var(--color-text-secondary); font-size:.8125rem; }
+.leave-period-settings-date dd { margin:0; color:var(--accent-hover); font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
 .leave-oms-acquisition-date-state,.leave-oms-acquisition-date-editor { display:grid; gap:var(--space-2); min-width:0; }
 .leave-oms-empty-state .leave-oms-refine-date-button { display:flex; width:max-content; max-width:100%; align-items:center; justify-content:center; gap:var(--space-2); margin:var(--space-2) auto 0; }
 .leave-oms-acquisition-date-state > .secondary-button { justify-self:center; }
@@ -274,7 +284,7 @@
 .leave-right-status-menu > button:focus-visible { outline:2px solid var(--border-focus); outline-offset:-2px; }
 .leave-right-status-menu > button > svg:first-child { color:var(--color-text-secondary); }
 .leave-right-status-menu > button[aria-checked="true"] > svg:last-child { color:var(--accent-hover); }
-.leave-oms-periods-section { margin-top:var(--space-3); }
+.leave-oms-periods-section { margin-top:0; }
 .leave-oms-periods-section .leave-annual-edit-all { margin-top:var(--space-2); }
 .leave-oms-empty-state.ui-data-state-compact { min-height:0; flex-direction:column; justify-content:center; gap:var(--space-2); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); text-align:center; }
 .leave-oms-empty-state > svg { box-sizing:content-box; width:1.0625rem; height:1.0625rem; padding:var(--space-2); border-radius:var(--radius-control); background:var(--accent-soft); color:var(--accent-hover); }

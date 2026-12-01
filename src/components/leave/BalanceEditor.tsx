@@ -70,7 +70,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   const [dateDraft, setDateDraft] = useState(formatDateInput(serviceStart ?? ''))
   const [dateError, setDateError] = useState('')
   const [dateWritten, setDateWritten] = useState(false)
-  const preview = service && !(automaticOmsPeriods && annualMode === 'initial')
+  const preview = service && !automaticOmsPeriods
     ? serviceDraftRows(draftRows, dateValue || null, throughDate, manualProposals, historicalOnly) : undefined
   const rows = preview?.rows ?? draftRows
   const zeroVisibility = useZeroBalanceVisibility(rows, row => 'period' in row ? row.period.periodStart : `manual:${row.id}`,
@@ -148,7 +148,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     row.querySelector<HTMLElement>('input:not(.app-select-validity),button')?.focus()
   }, [annualMode, annualEditingAll, focusPeriodStart, rows.length, showPrevious])
   useEffect(() => {
-    if (!service || (automaticOmsPeriods && annualMode === 'initial') || historicalOnly || !rightsReady || dateDirty || !projection.value) return
+    if (!service || automaticOmsPeriods || historicalOnly || !rightsReady || dateDirty || !projection.value) return
     setRows(current => {
       const latest = serviceDraftRows(current, dateValue || null, throughDate, manualProposals, historicalOnly).rows
       const suggested = applyAvailableServiceLeaveSuggestions(latest, projection.value, today)
@@ -203,6 +203,10 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           row?.querySelector<HTMLElement>('[role="combobox"], input:not(.app-select-validity)')?.focus()
         })
       } else setError(error instanceof Error ? error.message : 'Перевірте введені значення.')
+      return
+    }
+    if (annualMode === 'new' && !selectedNewPeriod) {
+      setError('Обліковий період більше недоступний. Поверніться до відомості та оновіть дані.')
       return
     }
     if (annualMode === 'new' && !changes.length) {
@@ -377,7 +381,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     {annualMode === 'initial' && annualEditingAll && <button type="submit" form={formId} className="primary-button" disabled={busy}>
       <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти періоди'}
     </button>}
-    {annualMode === 'new' && newPeriodStart && <button type="submit" form={formId} className="primary-button" disabled={busy}>
+    {annualMode === 'new' && newPeriodStart && <button type="submit" form={formId} className="primary-button" disabled={busy || !selectedNewPeriod}>
       <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Підтвердити період'}
     </button>}
   </>

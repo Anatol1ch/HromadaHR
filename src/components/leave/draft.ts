@@ -28,7 +28,10 @@ export function initialBalanceDrafts(periods: Period[], type: PeriodLeaveType): 
 
 /** Annual workspace keeps server suggestions display-only until a period is explicitly opened. */
 export function annualPeriodDrafts(periods: Period[], type: PeriodLeaveType = 'annual_main'): Draft[] {
-  return initialBalanceDrafts(periods, type).map(row => 'period' in row && row.period.status === 'proposed'
+  const base = type === 'oms_service_additional'
+    ? periods.map(period => ({ period, days: period.status === 'confirmed' ? String(period.confirmedDays) : '' }))
+    : initialBalanceDrafts(periods, type)
+  return base.map(row => 'period' in row && row.period.status === 'proposed'
     ? { ...row, days: '' } : row)
 }
 

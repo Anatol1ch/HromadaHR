@@ -8,5 +8,6 @@ export type LeaveWorkspaceData = {
   records: LeaveRecord[]
   rights: EmployeeLeaveRight[]
   initialBalanceReviews: InitialBalanceReview[]
+  serviceLeaveStart: string | null
   omsServiceProjection: OmsServiceLeaveProjection
 }

@@ -63,7 +63,7 @@ export const omsServiceProjection=z.strictObject({
  status:z.enum(['calculated','missing_service_data','not_applicable','requires_review']),
  calculation:serviceProjection.shape.calculation,
  recommendedDays:z.number().int().min(0).max(15).nullable(),nextThreshold:z.strictObject({years:z.number().int().min(10).max(15),days:z.number().int().min(5).max(15)}).nullable(),
- reviewOn:calendarDate.nullable(),reviewAccuracy:z.literal('estimate').nullable(),acquiredOn:calendarDate.nullable(),rightStatus:z.enum(['unknown','has_right','no_right']),
+ reviewOn:calendarDate.nullable(),reviewAccuracy:z.literal('estimate').nullable(),automaticAcquiredOn:calendarDate.nullable(),acquiredOn:calendarDate.nullable(),rightStatus:z.enum(['unknown','has_right','no_right']),
  rightDecision:z.strictObject({status:z.enum(['has_right','no_right','requires_review','not_applicable']),source:z.enum(['calculated','manual','requires_review','not_applicable']),reason:z.enum(['service_data','estimate','law_change','manual_conflict']).nullable()}),
  currentPeriods:z.array(confirmedPeriod.extend({comparison:z.enum(['matches','different','not_comparable'])})),historicalBalancePresent:z.boolean(),
 })
