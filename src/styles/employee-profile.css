@@ -230,6 +230,14 @@
 .leave-annual-incomplete-copy > span { color:var(--feedback-warning-text); font-size:.8125rem; line-height:1.4; }
 .leave-annual-periods-panel { display:grid; gap:var(--space-3); min-width:0; }
 .leave-annual-periods-content { display:grid; gap:var(--space-3); min-width:0; }
+.leave-annual-periods-section,.leave-oms-periods-section { transition:border-color 200ms ease,background-color 200ms ease; }
+.leave-annual-periods-section.is-editing,.leave-oms-periods-section.is-editing { border-color:var(--border-accent); background:color-mix(in srgb,var(--surface-panel) 92%,var(--accent-soft)); }
+.leave-period-editing-badge { display:inline-flex; align-items:center; min-height:1.5rem; padding-inline:var(--space-2); border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-size:.75rem; font-weight:600; white-space:nowrap; }
+.leave-inline-edit-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); }
+.leave-oms-acquisition-date-state,.leave-oms-acquisition-date-editor { display:grid; gap:var(--space-2); min-width:0; }
+.leave-oms-acquisition-date-state > .secondary-button { justify-self:center; }
+.leave-oms-acquisition-date-editor > .recipient-field { max-width:22rem; }
+.leave-oms-acquisition-date-editor .alert { margin:0; }
 .leave-annual-next-period { display:grid; grid-template-columns:2.25rem minmax(0,1fr) auto; align-items:center; gap:var(--space-3); padding:var(--space-3); border:1px solid var(--border-accent); border-radius:var(--radius-control); background:var(--accent-soft); }
 .leave-annual-next-period-icon { display:grid; width:2.25rem; height:2.25rem; place-items:center; border-radius:var(--radius-control); background:var(--surface-card); color:var(--accent-hover); }
 .leave-annual-next-period-copy { display:grid; gap:2px; min-width:0; }
@@ -289,7 +297,7 @@
 .leave-annual-scenario-table .leave-zero-row .leave-annual-period-copy,
 .leave-annual-scenario-table .leave-zero-row .leave-annual-period-value { max-height:20rem; transition:max-height 220ms ease,opacity 180ms ease; }
 @media (prefers-reduced-motion:reduce) {
- .leave-zero-balance-toggle,.leave-zero-eye > svg,.leave-zero-eye > svg:last-child,.leave-annual-scenario-table .leave-zero-row td,
+ .leave-zero-balance-toggle,.leave-zero-eye > svg,.leave-zero-eye > svg:last-child,.leave-annual-periods-section,.leave-oms-periods-section,.leave-annual-scenario-table .leave-zero-row td,
  .leave-annual-scenario-table .leave-zero-row .leave-annual-period-copy,.leave-annual-scenario-table .leave-zero-row .leave-annual-period-value { transition:none; }
 }
 @container leave-manager (max-width:30rem) {

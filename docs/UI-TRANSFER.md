@@ -932,3 +932,13 @@ HromadaAID лишається read-only; нового кадрового leave-�
 ### 9.12.17.2 — Snapshot OMS status presentation
 
 Renderer now presents Main's confirmed snapshot-based effective OMS right and normative duration even when the current snapshot projection is only an estimate. It retains a separate compact explanation when the exact historical acquisition date/period history cannot be reconstructed; no technical mode label or manual status selector is exposed. Existing DataState is placed on the established white inner surface, and OMS metric values follow the centered lilac annual-leave metric pattern. Electron/Playwright screenshots from the isolated synthetic profile: `C:/Users/user/AppData/Local/Temp/hromadahr-917175-ui/snapshot-oms-management.png` and `snapshot-oms-edit-empty.png`.
+
+### 9.12.17.3 — Period editor refinement
+
+`annual_main` and `oms_service_additional` now start with known, confirmed zero-balance rows hidden. `useZeroBalanceVisibility` retains the previous setting during inline editing, keeps unknown/unentered balances visible, and runs the same collapse/expand transition in both directions; reduced motion disables the transitions. The eye control follows the requested target state through rapid toggles.
+
+For both inline editors, cancel/save controls sit below the accounting table, while the parent Modal footer keeps the close action and the existing unsaved-change guard. Editing gets a soft section outline and compact badge; preview totals remain above those actions. Success copy is user-facing and does not expose internal process names.
+
+OMS with a known effective right but no reliable acquisition-date anchor shows a single date-refinement empty state instead of opening an empty BalanceEditor. The existing `saveServiceLeaveStart` contract persists the explicitly reviewed acquisition date; Main then proposes periods, which remain unconfirmed until the existing explicit period operation. Aggregate snapshot data cannot provide factual pre-snapshot history; no date or balances are synthesized.
+
+No HromadaAID component was copied for accounting; the existing read-only reuse check remains SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. This phase reuses HR `InfoSection`, `DataState`, `DateField`, `BalanceEditor`, existing draft helpers and the current service-date contract. Playwright screenshots from synthetic Electron data are listed in `HANDOFF.md`; no narrow-viewport or 100–200% zoom pass is claimed.
