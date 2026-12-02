@@ -763,3 +763,7 @@ SQLite v26 (`requiresBackup`) додає `leave_initial_balance_reviews(employee
 ### OMS service leave and snapshot evidence (9.12.17.2)
 
 `projectOmsServiceLeave` treats a confirmed `snapshot` as evidence at its own `asOfDate`, independent of the later forecast accuracy. The later calculation retains its real `estimate` accuracy. An already established threshold/right and its normative duration persist; a right reachable only by forecast remains `requires_review`. For `continuous` and `periods`, a calculated duration remains evidence of accrued historic service when the interval is closed (`accrues:false`). `accrues` is a projection/open-interval property, not a right-validity flag. Snapshot inputs do not contain threshold-crossing history before `asOfDate`, so `acquiredOn` and pre-snapshot per-period calculations remain unknown; no historical date or entitlement is synthesized. Main attention uses its derived acquisition date and period-specific proposal days when available, and suppresses a generic missing-date review task when the right is already established but history cannot be reconstructed.
+
+### Періодний UI для щорічної основної та ОМС (9.12.17.6)
+
+annual_main і oms_service_additional використовують спільний LeaveAccountingPeriodsSection та спільні стилі таблиці, інструментів, редагування і межі наступного періоду. Компоненти отримують різні періодні дані й зберігають окремі джерела та правила: спільність стосується представлення, а не формування чи розрахунків.

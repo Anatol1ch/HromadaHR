@@ -8,7 +8,7 @@ import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balanc
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import DataState from '../DataState'
-import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Check, Pencil, Plus, Undo2, Wallet, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Calculator, Check, Pencil, Plus, Undo2, Wallet, X } from 'lucide-react'
 import type { LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
 import { formatDate, formatDateInput, parseDateInput } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
@@ -155,8 +155,11 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       return suggested === latest ? current : suggested
     })
   }, [service, automaticOmsPeriods, annualMode, historicalOnly, rightsReady, dateDirty, projection.value, dateValue, throughDate, manualProposals, today])
-  const enteredRows = rows.filter(row => !row.suggestedFromProjection && (!service || !('period' in row) || row.period.status === 'confirmed' || row.days.trim()))
-  const close = useUnsavedChanges(dateDirty || JSON.stringify(enteredRows) !== JSON.stringify(initial.current), pending, navigationGuard, form)
+  const isEnteredDraft = (row: Draft) => !row.suggestedFromProjection &&
+    (!service || !('period' in row) || row.period.status === 'confirmed' || row.days.trim())
+  const enteredRows = rows.filter(isEnteredDraft)
+  const initialEnteredRows = initial.current.filter(isEnteredDraft)
+  const close = useUnsavedChanges(dateDirty || JSON.stringify(enteredRows) !== JSON.stringify(initialEnteredRows), pending, navigationGuard, form)
   const returnToParent = () => onClose(dateWritten)
   const eligible = (row: Draft) => {
     if (row.days.trim() || preview?.detached.has(row)) return false
@@ -534,9 +537,12 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           </div>}
           <div className="leave-annual-new-period-heading"><strong>{periodLabel(selectedNewPeriod)}</strong>
             <span className="leave-annual-period-kind">{service
-              ? selectedNewPeriod.periodStart > today ? 'Майбутній період додаткової відпустки' : selectedNewPeriod.periodEnd >= today ? 'Поточний період додаткової відпустки' : 'Непідтверджений період додаткової відпустки'
+              ? selectedNewPeriod.periodStart > today ? 'Майбутній період' : selectedNewPeriod.periodEnd >= today ? 'Поточний період' : 'Непідтверджений період'
               : selectedNewPeriod.periodStart > today ? 'Майбутній робочий період' : selectedNewPeriod.periodEnd >= today ? 'Поточний робочий період' : 'Минулий непідтверджений період'}</span>
           </div>
+          {service && projection.value?.status === 'calculated' && 'suggestedDays' in selectedNewPeriod && typeof selectedNewPeriod.suggestedDays === 'number' && <div className="leave-oms-period-recommendation">
+            <Calculator size={17} aria-hidden="true"/><span><strong>Тривалість визначено автоматично</strong><small>Кількість днів запропоновано відповідно до розрахованого стажу служби в ОМС на початок періоду.</small></span>
+          </div>}
           <div className="leave-annual-duration-row">
             <span className="leave-annual-duration-copy"><span className="leave-annual-duration-heading"><strong>Тривалість відпустки, к. дн.</strong>
               <HelpTip label="Довідка про тривалість відпустки"

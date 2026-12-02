@@ -29,8 +29,8 @@ type LoadedWorkspace = {
 type AttentionTarget = { periodStart: string | null; requestId: number; reviewReason?: LeavePeriodAttentionItem['reviewReason'] } | null
 
 /** One employee work page: all leave balances followed directly by the existing journal. */
-export default function ProfileLeaveWorkbench({ employee, navigationGuard, revision, onEditEmployment }: {
-  employee: EmployeeCard; navigationGuard: RefObject<NavigationGuard>; revision: number; onEditEmployment: () => void
+export default function ProfileLeaveWorkbench({ employee, navigationGuard, revision }: {
+  employee: EmployeeCard; navigationGuard: RefObject<NavigationGuard>; revision: number
 }) {
   const employeeId = employee.id
   const [localRevision, setLocalRevision] = useState(0)
@@ -187,7 +187,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
       employeeName={fullName(employee)} throughDate={throughDate} today={today}
       attentionItems={attentionItems} attentionTarget={attentionTarget}
       navigationGuard={navigationGuard} returnFocus={managerOpener} onAttentionTargetHandled={() => setAttentionTarget(null)}
-      onChanged={refresh} onOpenHistory={openJournalContext} onEditEmployment={onEditEmployment} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
+      onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
 
     {creating && <LeaveRegistrationForm employeeId={employeeId} employeeName={fullName(employee)} hireDate={employee.hireDate}
       initialType={preferredType} navigationGuard={navigationGuard} history={history} returnFocus={registrationOpener.current}
