@@ -223,6 +223,8 @@ WHEN OLD.accounting_basis='initial_balance'
 BEGIN
  DELETE FROM leave_initial_balance_reviews WHERE employee_id=OLD.employee_id AND leave_type=OLD.leave_type;
 END;
+` }, {version:27,name:'children_leave_duration',requiresBackup:true,sql:`
+ALTER TABLE employee_leave_rights ADD COLUMN duration_days INTEGER CHECK(duration_days IS NULL OR duration_days IN (10,17));
 ` }]
 
 function checksum(migration: Migration) {

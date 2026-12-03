@@ -30,7 +30,11 @@ export function initialBalanceDrafts(periods: Period[], type: PeriodLeaveType): 
 export function annualPeriodDrafts(periods: Period[], type: PeriodLeaveType = 'annual_main'): Draft[] {
   const base = type === 'oms_service_additional'
     ? periods.map(period => ({ period, days: period.status === 'confirmed' ? String(period.confirmedDays) : '' }))
-    : initialBalanceDrafts(periods, type)
+    : type === 'children_social_additional'
+      ? periods.filter(period => period.status === 'confirmed' ||
+        (period.status === 'proposed' && period.accountingBasis === 'confirmed_entitlement')).map(period => ({
+          period, days: period.status === 'confirmed' ? String(period.confirmedDays) : '' }))
+      : initialBalanceDrafts(periods, type)
   return base.map(row => 'period' in row && row.period.status === 'proposed'
     ? { ...row, days: '' } : row)
 }
@@ -38,6 +42,15 @@ export function annualPeriodDrafts(periods: Period[], type: PeriodLeaveType = 'a
 export function annualScenarioPeriods(periods: Period[], scenario: AnnualLeaveScenario): Period[] {
   if (scenario === 'initial') return periods.filter(period => period.accountingBasis === 'initial_balance')
   return periods.filter(period => period.accountingBasis === 'confirmed_entitlement' && period.status === 'proposed')
+}
+
+/** Child entitlement confirmation is actionable only in its calendar year and at the saved duration. */
+export function childrenCurrentYearProposal(periods: Period[], throughDate: string, right: boolean, durationDays: 10 | 17 | null) {
+  if (!right || !durationDays) return undefined
+  const start = `${throughDate.slice(0, 4)}-01-01`
+  return periods.find((period): period is ProposedLeavePeriod => period.status === 'proposed' &&
+    period.leaveType === 'children_social_additional' && period.accountingBasis === 'confirmed_entitlement' &&
+    period.periodStart === start && period.suggestedDays === durationDays)
 }
 
 export function annualScenarioForTarget(period: Period | undefined, reviewReason?: LeavePeriodAttentionItem['reviewReason']): AnnualLeaveScenario {

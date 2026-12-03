@@ -48,7 +48,9 @@ export function leaveBalanceOverviewMetrics(type: LeaveType, status: 'has_right'
       : undefined
     const currentSaved = currentProposal && balances.some(period => period.leaveType === type && period.periodStart === currentProposal.periodStart)
     const note = currentProposal && status === 'has_right' && !currentSaved
-      ? currentProposal.accountingBasis === 'initial_balance' ? 'Внесіть фактичний початковий залишок.' : 'Оберіть 10 або 17 днів.'
+      ? currentProposal.accountingBasis === 'initial_balance' ? 'Внесіть фактичний початковий залишок.'
+        : currentProposal.suggestedDays === 10 || currentProposal.suggestedDays === 17
+          ? `Підтвердьте період · пропозиція ${currentProposal.suggestedDays} к. дн.` : 'Оберіть тривалість відпустки.'
       : attention?.kind === 'needs_confirmation' && attention.suggestedDays !== null
         ? `Потрібне підтвердження · пропозиція ${formatLeaveDayCount(attention.suggestedDays)} к. дн.`
         : attention?.kind === 'review_data' && attention.reviewReason === 'service_data' ? 'Перевірте дані стажу.'

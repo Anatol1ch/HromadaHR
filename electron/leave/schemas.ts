@@ -55,9 +55,9 @@ export const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 export const cancelReason = z.string().trim().min(1).max(1000)
 export const leaveUpdate = registration.omit({ requestId: true, employeeId: true }).extend({ id, expectedRevision: revision })
 
-export const rightInput = z.strictObject({ leaveType, status: z.enum(['has_right','no_right']).nullable() })
+export const rightInput = z.strictObject({ leaveType, status: z.enum(['has_right','no_right']).nullable(), durationDays: z.union([z.literal(10),z.literal(17)]).nullable().optional() })
 export const rightsInput = z.array(rightInput).min(1).max(6)
-export const employeeRight = z.strictObject({ employeeId: id, leaveType, status: z.enum(['has_right','no_right']), checkedAt: z.iso.datetime() })
+export const employeeRight = z.strictObject({ employeeId: id, leaveType, status: z.enum(['has_right','no_right']), checkedAt: z.iso.datetime(), durationDays: z.union([z.literal(10),z.literal(17)]).nullable().optional() })
 
 export const omsServiceProjection=z.strictObject({
  status:z.enum(['calculated','missing_service_data','not_applicable','requires_review']),

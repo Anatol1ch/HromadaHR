@@ -24,13 +24,14 @@ import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, 
 
 export const periodLabel = (period: Period) => formatDate(period.periodStart) + '–' + formatDate(period.periodEnd)
 
-export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, annualAvailableRemaining, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange }: {
+export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, childrenYearOptions = [], inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, annualAvailableRemaining, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange }: {
   employeeId: string; employeeName?: string; periods: Period[]; type: PeriodLeaveType; typeLabel: string; navigationGuard: RefObject<NavigationGuard>
   onClose: (dateWritten: boolean) => void; onSaved: (daysWritten: boolean, reviewCompleted?: boolean) => void
   rightsReady?: boolean; historicalOnly?: boolean; closeLabel?: string
   serviceStart?: string | null; manualProposals?: ProposedLeavePeriod[]
   focusPeriodStart?: string
   childrenRightStatus?: 'has_right' | 'no_right'; inline?: boolean; annualMode?: AnnualLeaveScenario
+  childrenYearOptions?: ProposedLeavePeriod[]
   initialReviewConfirmed?: boolean; initialReviewRequired?: boolean; annualProposals?: ProposedLeavePeriod[]; annualThroughDate?: string; annualAvailableRemaining?: number | null
   onConfirmInitialBalance?: () => Promise<string | null>
   actions?: HTMLElement | null; onPartialSave?: () => void
@@ -89,7 +90,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   const previousRows = indexedRows.filter(({ row }) => isPrevious(row))
   const visibleRows = showPrevious ? indexedRows : currentRows
   const dateDirty = service && !automaticOmsPeriods && dateDraft !== formatDateInput(savedDate ?? '')
-  const childYears = type === 'children_social_additional' ? periods.filter(period =>
+  const childYears = type === 'children_social_additional' ? (childrenYearOptions.length ? childrenYearOptions : periods).filter(period =>
     period.status === 'proposed' && (period.accountingBasis === 'initial_balance' ||
       (period.accountingBasis === 'confirmed_entitlement' && childrenRightStatus === 'has_right' && period.periodStart === `${today.slice(0, 4)}-01-01`)) &&
     !rows.some(row => 'period' in row && row.period.periodStart === period.periodStart)) : []
@@ -543,13 +544,16 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           {service && projection.value?.status === 'calculated' && 'suggestedDays' in selectedNewPeriod && typeof selectedNewPeriod.suggestedDays === 'number' && <div className="leave-period-recommendation">
             <Calculator size={17} aria-hidden="true"/><span><strong>Тривалість визначено автоматично</strong><small>Кількість днів запропоновано відповідно до розрахованого стажу служби в ОМС на початок періоду.</small></span>
           </div>}
-          {!service && 'suggestedDays' in selectedNewPeriod && selectedNewPeriod.suggestedDays === 30 && <div className="leave-period-recommendation">
+          {type === 'children_social_additional' && 'suggestedDays' in selectedNewPeriod && (selectedNewPeriod.suggestedDays === 10 || selectedNewPeriod.suggestedDays === 17) && <div className="leave-period-recommendation">
+            <Calculator size={17} aria-hidden="true"/><span><strong>Тривалість визначено автоматично</strong><small>Кількість днів запропоновано відповідно до підтвердженої тривалості додаткової відпустки на дітей.</small></span>
+          </div>}
+          {!service && type === 'annual_main' && 'suggestedDays' in selectedNewPeriod && selectedNewPeriod.suggestedDays === 30 && <div className="leave-period-recommendation">
             <Calculator size={17} aria-hidden="true"/><span><strong>Запропоновано стандартну тривалість</strong><small>Для нового робочого періоду автоматично запропоновано 30 календарних днів щорічної основної відпустки</small></span>
           </div>}
           <div className="leave-annual-duration-row">
             <span className="leave-annual-duration-copy"><span className="leave-annual-duration-heading"><strong>Тривалість відпустки, к. дн.</strong>
               <HelpTip label="Довідка про тривалість відпустки"
-                text={service ? 'Рекомендована тривалість визначається за підтвердженими даними стажу ОМС. Якщо рекомендація недоступна, внесіть значення після кадрової перевірки.' : 'Стандартна пропозиція для повного робочого року – 30 календарних днів. За потреби значення можна скоригувати.'}/></span></span>
+                text={service ? 'Рекомендована тривалість визначається за підтвердженими даними стажу ОМС. Якщо рекомендація недоступна, внесіть значення після кадрової перевірки.' : type === 'children_social_additional' ? 'Запропонована тривалість відповідає збереженому рішенню щодо права на додаткову відпустку на дітей.' : 'Стандартна пропозиція для повного робочого року – 30 календарних днів. За потреби значення можна скоригувати.'}/></span></span>
             <div className="recipient-field leave-annual-new-days">
               <ValidatedInput id={formId + '-annual-new-days'} type="text" inputMode="numeric" disabled={busy}
                 value={newPeriodInputTouched ? newPeriod.days : String('suggestedDays' in selectedNewPeriod ? selectedNewPeriod.suggestedDays ?? omsRecommendedDays ?? '' : omsRecommendedDays ?? '')}

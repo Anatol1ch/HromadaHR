@@ -58,9 +58,9 @@ export interface LeavePeriodAttentionSummary {
 
 export type LeaveErrorCode = 'LEAVE_DOCUMENT_REQUISITES_LOCKED' | 'NOT_FOUND' | 'CONFLICT' | 'STORAGE_UNAVAILABLE' | 'INVALID_ARGUMENTS' | 'BUSY' | 'INSUFFICIENT_DAYS' | 'LEAVE_OVERLAP' | 'PERIOD_IN_USE' | 'TRANSITION_LEAVE' | 'STALE_REVISION' | 'LEAVE_CANCELLED' | 'INVALID_PERIOD' | 'SPECIAL_YEAR_CONFLICT' | 'SPECIAL_DURATION' | 'SPECIAL_RIGHT_REQUIRED' | 'SPECIAL_YEAR_NOT_CURRENT' | 'GRANT_BASIS_REQUIRED' | 'CHILD_LEAVE_RIGHT_REQUIRED' | 'CHILD_LEAVE_DURATION_INVALID' | 'CHILD_LEAVE_PERIOD_NOT_CURRENT'
 
-export interface EmployeeLeaveRight { employeeId: string; leaveType: LeaveType; status: 'has_right' | 'no_right'; checkedAt: string }
+export interface EmployeeLeaveRight { employeeId: string; leaveType: LeaveType; status: 'has_right' | 'no_right'; checkedAt: string; durationDays?: 10 | 17 | null }
 export interface InitialBalanceReview { employeeId: string; leaveType: PeriodLeaveType; asOfDate: '2027-01-01'; confirmedAt: string }
-export interface LeaveRightInput { leaveType: LeaveType; status: 'has_right' | 'no_right' | null }
+export interface LeaveRightInput { leaveType: LeaveType; status: 'has_right' | 'no_right' | null; durationDays?: 10 | 17 | null }
 export interface LeaveApi {
   getPeriodAttention: (throughDate: string) => Promise<IpcResult<LeavePeriodAttentionSummary>>
   listInitialBalanceReviews: (employeeId: string) => Promise<IpcResult<InitialBalanceReview[]>>

@@ -64,7 +64,7 @@ test('working-year periods use clamped calendar-year arithmetic and retain the 2
 test('initial balance completeness is explicit and invalidated transactionally by initial-balance changes', async t => {
   const f=fixture(t),storage=await f.open(),{employee:person}=await employee(storage)
   const leave=new LeaveService({getDatabase:()=>storage.database},()=>false)
-  assert.equal(storage.schemaVersion,26)
+  assert.equal(storage.schemaVersion,27)
   assert.deepEqual(leave.listInitialBalanceReviews(person.id),[])
   assert.equal(storage.database.prepare('SELECT count(*) n FROM leave_period_balances').get().n,0)
   leave.savePeriods(person.id,[annual('2024-06-15','2025-06-14',5),annual('2025-06-15','2026-06-14',10)])
@@ -103,7 +103,8 @@ test('v10 restore preserves old periods and the v11 service date survives reopen
   const manual = { ...annual('2025-04-01','2025-06-30',8), leaveType: 'oms_service_additional' }
   const child = { ...annual('2025-01-01','2025-12-31',10), leaveType: 'children_social_additional' }
   oldLeave.savePeriods(person.id, [manual, child])
-  oldLeave.saveRights(person.id, [{ leaveType:'children_social_additional',status:'no_right' }])
+  old.database.prepare("INSERT INTO employee_leave_rights(employee_id,leave_type,status,checked_at) VALUES (?,?,'no_right',?)")
+    .run(person.id,'children_social_additional',new Date().toISOString())
   const original = oldLeave.listPeriods(person.id)
   old.close()
   const oldBytes = readFileSync(f.file)
@@ -136,7 +137,7 @@ test('v10 restore preserves old periods and the v11 service date survives reopen
   f.handles.push({ close: () => { secondBackup.stop(); secondBackup.invalidateSelections(); second.close() } })
   await second.initializeSafely(() => join(f.root, 'second', 'app.db'))
   const dated = await secondBackup.chooseRestore(async () => snapshot)
-  assert.equal(dated.schemaVersion, 26)
+  assert.equal(dated.schemaVersion, 27)
   await secondBackup.confirmRestore(dated.token, async () => true)
   const restored = new LeaveService(second, () => secondBackup.isBusy())
   assert.equal(restored.getServiceLeaveStart(person.id), '2025-01-03')
@@ -151,7 +152,7 @@ test('v5 to v12 migration keeps live personnel and directories and protects the 
   old.close()
   const current = await f.open()
   const db = current.database
-  assert.equal(current.schemaVersion, 26)
+  assert.equal(current.schemaVersion, 27)
   assert.equal(db.prepare('SELECT id FROM employees').get().id, created.employee.id)
   assert.equal(db.prepare('SELECT id FROM departments').get().id, created.department.id)
   assert.equal(db.prepare('SELECT id FROM positions').get().id, created.position.id)
@@ -192,11 +193,11 @@ test('restoring a supported v5 copy migrates the active database and leaves the 
   const backups = new BackupService(storage)
   await storage.initializeSafely(() => join(f.root, 'active', 'hromadahr.db'))
   f.handles.push({ close: () => { backups.stop(); backups.invalidateSelections(); storage.close() } })
-  assert.equal(storage.getStatus().schemaVersion, 26)
+  assert.equal(storage.getStatus().schemaVersion, 27)
   const selected = await backups.chooseRestore(async () => sourceFile)
   assert.equal(selected.schemaVersion, 5)
   assert.deepEqual(await backups.confirmRestore(selected.token, async () => true), { restored: true })
-  assert.equal(storage.getStatus().schemaVersion, 26)
+  assert.equal(storage.getStatus().schemaVersion, 27)
   assert.equal(new PersonnelService(storage, () => backups.isBusy()).getEmployee(created.employee.id).id, created.employee.id)
   assert.deepEqual(readFileSync(sourceFile), sourceBytes)
 })
@@ -386,13 +387,14 @@ test('annual period attention starts on the hire anniversary, excludes advance p
   assert.equal(nextYear.length,1);assert.equal(nextYear[0].periodStart,'2028-06-15')
 })
 
-test('children attention is current-year-only and never chooses the 10 or 17 day duration',()=>{
+test('children attention is current-year-only and uses only the explicitly saved 10 or 17 day duration',()=>{
   const facts={employeeId:'employee',hireDate:'2020-06-01',employeeType:'staff',serviceLeaveStart:null,
     rights:[{leaveType:'annual_main',status:'no_right'},{leaveType:'oms_service_additional',status:'no_right'},
-      {leaveType:'children_social_additional',status:'has_right'}],periods:[],serviceProjection:null}
+      {leaveType:'children_social_additional',status:'has_right',durationDays:17}],periods:[],serviceProjection:null}
   const current=leavePeriodAttentionForEmployee(facts,'2027-06-01')
   assert.deepEqual(current.map(item=>[item.leaveType,item.periodStart,item.periodEnd,item.kind,item.suggestedDays]),
-    [['children_social_additional','2027-01-01','2027-12-31','needs_confirmation',null]])
+    [['children_social_additional','2027-01-01','2027-12-31','needs_confirmation',17]])
+  assert.deepEqual(leavePeriodAttentionForEmployee({...facts,rights:facts.rights.map(right=>right.leaveType==='children_social_additional'?{...right,durationDays:null}:right)},'2027-06-01'),[])
   assert.deepEqual(leavePeriodAttentionForEmployee({...facts,rights:facts.rights.map(right=>right.leaveType==='children_social_additional'?{...right,status:'no_right'}:right)},'2027-06-01'),[])
   const unknown=leavePeriodAttentionForEmployee({...facts,rights:facts.rights.filter(right=>right.leaveType!=='children_social_additional')},'2027-06-01')
   assert.deepEqual(unknown,[])
@@ -414,7 +416,11 @@ test('new children entitlements require current right and 10 or 17 days; existin
   assert.throws(()=>leave.savePeriods(person.id,[current]),code('CHILD_LEAVE_RIGHT_REQUIRED'))
   const initial={...current,periodStart:'2026-01-01',periodEnd:'2026-12-31',accountingBasis:'initial_balance',confirmedDays:4}
   assert.equal(leave.savePeriods(person.id,[initial])[0].confirmedDays,4)
-  leave.saveRights(person.id,[{leaveType:'children_social_additional',status:'has_right'}])
+  leave.saveRights(person.id,[{leaveType:'children_social_additional',status:'has_right',durationDays:17}])
+  assert.equal(leave.listRights(person.id).find(right=>right.leaveType==='children_social_additional').durationDays,17)
+  const proposal=leave.proposePeriods(person.id,'2027-06-01','children_social_additional').find(period=>period.periodStart==='2027-01-01')
+  assert.equal(proposal.suggestedDays,17)
+  assert.throws(()=>leave.savePeriods(person.id,[{...current,confirmedDays:10}]),code('CHILD_LEAVE_DURATION_INVALID'))
   const later=new LeaveService({getDatabase:()=>connection.database},()=>false,()=> '2028-06-01')
   later.saveRights(person.id,[{leaveType:'children_social_additional',status:'has_right'}])
   assert.throws(()=>later.savePeriods(person.id,[current]),code('CHILD_LEAVE_PERIOD_NOT_CURRENT'))

@@ -271,6 +271,11 @@
 .leave-oms-facts > div > small { color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-oms-facts > div > strong { color:var(--accent-hover); font-size:1.25rem; font-weight:650; font-variant-numeric:tabular-nums; }
 .leave-oms-facts > div > strong > small { color:var(--color-text-secondary); font-size:.7rem; font-weight:500; }
+.leave-children-right-fieldset { margin:0; padding:0; border:0; }
+.leave-children-duration { display:grid; grid-template-columns:minmax(0,1fr) minmax(13rem, 16rem); align-items:center; gap:var(--space-3); margin-top:var(--space-3); padding:var(--space-3); border-radius:var(--radius-panel); background:var(--accent-soft); }
+.leave-children-duration > div:first-child { display:flex; align-items:center; gap:var(--space-2); }
+.leave-children-duration .leave-period-settings-mode { background:var(--surface-panel); }
+@media (max-width: 38rem) { .leave-children-duration { grid-template-columns:minmax(0,1fr); } }
 .leave-oms-personnel-right { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-top:var(--space-2); padding-top:var(--space-2); border-top:1px solid var(--border-surface); }
 .leave-oms-personnel-right > span { color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-right-status-control { position:relative; }

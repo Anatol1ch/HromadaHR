@@ -38,6 +38,7 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
 
   const childrenStatus = rightStatus(facts, 'children_social_additional')
   if (childrenStatus === 'has_right') {
+    const configuredDays = facts.rights.find(right => right.leaveType === 'children_social_additional')?.durationDays
     const currentYear = today.slice(0, 4)
     const current = proposedPeriods('children_social_additional', facts.hireDate, today)
       .find(period => period.periodStart === `${currentYear}-01-01`)
@@ -48,8 +49,8 @@ export function leavePeriodAttentionForEmployee(facts: LeavePeriodAttentionFacts
         items.push({ employeeId: facts.employeeId, leaveType: 'children_social_additional', periodStart: current.periodStart,
           periodEnd: current.periodEnd, kind: 'review_data', reviewReason: 'initial_balance', suggestedDays: null })
       } else {
-        items.push({ employeeId: facts.employeeId, leaveType: 'children_social_additional', periodStart: current.periodStart,
-          periodEnd: current.periodEnd, kind: 'needs_confirmation', suggestedDays: null })
+        if (configuredDays === 10 || configuredDays === 17) items.push({ employeeId: facts.employeeId, leaveType: 'children_social_additional', periodStart: current.periodStart,
+          periodEnd: current.periodEnd, kind: 'needs_confirmation', suggestedDays: configuredDays })
       }
     }
   }

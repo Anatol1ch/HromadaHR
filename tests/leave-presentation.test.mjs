@@ -185,7 +185,9 @@ test('balance overview distinguishes no confirmed period, confirmed zero and chi
   assert.equal(child.remaining.value, '0')
   const proposal = { leaveType: 'children_social_additional', periodStart: '2027-01-01', accountingBasis: 'confirmed_entitlement' }
   const choice = leaveBalanceOverviewMetrics('children_social_additional', 'has_right', [], [proposal], [], 'employee', '2027', '2027-03-01')
-  assert.equal(choice.note, 'Оберіть 10 або 17 днів.')
+  assert.equal(choice.note, 'Оберіть тривалість відпустки.')
+  const suggested = leaveBalanceOverviewMetrics('children_social_additional', 'has_right', [], [{...proposal,suggestedDays:17}], [], 'employee', '2027', '2027-03-01')
+  assert.equal(suggested.note, 'Підтвердьте період · пропозиція 17 к. дн.')
   assert.equal(choice.confirmed.value, '—')
 })
 

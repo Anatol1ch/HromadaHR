@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart, shouldCompleteAnnualInitialReview } from '../src/components/leave/draft.ts'
+import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, annualPeriodsSnapshot, annualScenarioForTarget, annualScenarioPeriods, buildChanges, childrenCurrentYearProposal, hasNewEntitlement, historicalBalancePeriods, initialBalanceDrafts, saveAnnualDraftAndReview, saveBalanceDraft, serviceDraftRows, setManualStart, shouldCompleteAnnualInitialReview } from '../src/components/leave/draft.ts'
 import { omsPeriodRecommendation } from '../src/components/leave/service-leave-draft.ts'
 import { filterZeroBalanceRows } from '../src/components/leave/zero-balance-visibility.ts'
 
@@ -218,6 +218,29 @@ test('children annual choices remain attached to each calendar year and do not f
   assert.deepEqual(changes.map(({periodStart,confirmedDays})=>[periodStart,confirmedDays]),[['2027-01-01',17],['2028-01-01',10]])
   const existing={period:{...proposed(2027).period,status:'confirmed',confirmedDays:13,referenceEntitlementDays:null,id:'period',employeeId:'employee'},days:'13'}
   assert.deepEqual(buildChanges([existing]),[])
+})
+
+test('children period editor includes each proposed entitlement alongside saved calendar years', () => {
+  const period = (year, status, extra = {}) => ({ leaveType:'children_social_additional', periodStart:`${year}-01-01`,
+    periodEnd:`${year}-12-31`, accountingBasis:'confirmed_entitlement', status, ...extra })
+  const rows = annualPeriodDrafts([
+    period(2025, 'confirmed', { confirmedDays:10 }),
+    period(2026, 'proposed', { suggestedDays:17 }),
+    period(2027, 'proposed', { suggestedDays:10, accountingBasis:'initial_balance' }),
+  ], 'children_social_additional')
+  assert.deepEqual(rows.map(({ period: row, days }) => [row.periodStart, days]), [
+    ['2025-01-01', '10'], ['2026-01-01', ''],
+  ])
+})
+
+test('children entitlement confirmation is offered only for the current year and saved duration', () => {
+  const proposal = year => ({ leaveType:'children_social_additional', periodStart:`${year}-01-01`, periodEnd:`${year}-12-31`,
+    accountingBasis:'confirmed_entitlement', status:'proposed', suggestedDays:17 })
+  const rows = [proposal(2027)]
+  assert.equal(childrenCurrentYearProposal(rows, '2026-12-31', true, 17), undefined)
+  assert.deepEqual(childrenCurrentYearProposal(rows, '2027-01-01', true, 17), rows[0])
+  assert.equal(childrenCurrentYearProposal(rows, '2027-01-01', false, 17), undefined)
+  assert.equal(childrenCurrentYearProposal(rows, '2027-01-01', true, 10), undefined)
 })
 
 test('invalid drafts and clearing saved days fail without modifying the input', () => {

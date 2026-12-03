@@ -61,7 +61,7 @@ export class LeaveService {
   }
 
   private rights(db: Database.Database, employeeId: string): EmployeeLeaveRight[] {
-    return db.prepare<[string], EmployeeLeaveRight>('SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt FROM employee_leave_rights WHERE employee_id=? ORDER BY leave_type').all(employeeId).map(effectiveRight)
+    return db.prepare<[string], EmployeeLeaveRight>('SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt,duration_days AS durationDays FROM employee_leave_rights WHERE employee_id=? ORDER BY leave_type').all(employeeId).map(effectiveRight)
   }
   listRights = (employeeId: string) => {
     this.parse(schemas.id, employeeId)
@@ -91,13 +91,21 @@ export class LeaveService {
     const values = this.parse(schemas.rightsInput,input)
     if (new Set(values.map(value => value.leaveType)).size !== values.length) throw new LeaveError('INVALID_ARGUMENTS')
     if (values.some(value => value.leaveType === 'annual_main' && value.status === 'no_right')) throw new LeaveError('INVALID_ARGUMENTS')
+    if (values.some(value => value.leaveType !== 'children_social_additional' && value.durationDays !== undefined)) throw new LeaveError('INVALID_ARGUMENTS')
     return this.run(db => db.transaction(() => {
       this.employee(db,employeeId)
       const stamp = new Date().toISOString()
-      const save = db.prepare('INSERT INTO employee_leave_rights(employee_id,leave_type,status,checked_at) VALUES (?,?,?,?) ON CONFLICT(employee_id,leave_type) DO UPDATE SET status=excluded.status,checked_at=excluded.checked_at')
+      const save = db.prepare('INSERT INTO employee_leave_rights(employee_id,leave_type,status,checked_at,duration_days) VALUES (?,?,?,?,?) ON CONFLICT(employee_id,leave_type) DO UPDATE SET status=excluded.status,checked_at=excluded.checked_at,duration_days=excluded.duration_days')
       for (const value of values) {
         if (value.status === null) db.prepare('DELETE FROM employee_leave_rights WHERE employee_id=? AND leave_type=?').run(employeeId,value.leaveType)
-        else save.run(employeeId,value.leaveType,value.status,stamp)
+        else {
+          const existing = value.leaveType === 'children_social_additional' && value.durationDays === undefined
+            ? db.prepare<[string, string], {durationDays: 10 | 17 | null}>('SELECT duration_days AS durationDays FROM employee_leave_rights WHERE employee_id=? AND leave_type=?').get(employeeId,value.leaveType)?.durationDays ?? null
+            : null
+          const durationDays = value.leaveType !== 'children_social_additional' || value.status !== 'has_right' ? null
+            : value.durationDays === undefined ? existing : value.durationDays
+          save.run(employeeId,value.leaveType,value.status,stamp,durationDays)
+        }
       }
       return this.rights(db,employeeId)
     }).immediate())
@@ -163,7 +171,7 @@ export class LeaveService {
         confirmed_days AS confirmedDays,reference_entitlement_days AS referenceEntitlementDays
         FROM leave_period_balances ORDER BY employee_id,period_start,id`).all().map(toPeriod)
       const rights = db.prepare<[], EmployeeLeaveRight>(
-        'SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt FROM employee_leave_rights').all().map(effectiveRight)
+        'SELECT employee_id AS employeeId,leave_type AS leaveType,status,checked_at AS checkedAt,duration_days AS durationDays FROM employee_leave_rights').all().map(effectiveRight)
       const starts = new Map(db.prepare<[], {employeeId:string;acquiredOn:string}>(
         'SELECT employee_id AS employeeId,acquired_on AS acquiredOn FROM employee_service_leave_start').all()
         .map(row => [row.employeeId,row.acquiredOn]))
@@ -236,7 +244,12 @@ export class LeaveService {
           periodStart=>omsServiceDaysAt(accounting,periodStart))
       }
       if (Number(date.slice(0, 4)) - Number(employee.hireDate.slice(0, 4)) > 199) throw new LeaveError('INVALID_ARGUMENTS')
-      return proposedPeriods(type, employee.hireDate, date)
+      const proposed = proposedPeriods(type, employee.hireDate, date)
+      if (type !== 'children_social_additional') return proposed
+      const right = this.rights(db, employeeId).find(item => item.leaveType === type)
+      return proposed.map(period => period.accountingBasis === 'confirmed_entitlement' && period.periodStart === `${date.slice(0,4)}-01-01` &&
+        right?.status === 'has_right' && (right.durationDays === 10 || right.durationDays === 17)
+        ? { ...period, suggestedDays: right.durationDays } : period)
     })
   }
 
@@ -265,6 +278,8 @@ export class LeaveService {
             "SELECT status FROM employee_leave_rights WHERE employee_id=? AND leave_type='children_social_additional'").get(employeeId)
           if (right?.status !== 'has_right') throw new LeaveError('CHILD_LEAVE_RIGHT_REQUIRED')
           if (period.confirmedDays !== 10 && period.confirmedDays !== 17) throw new LeaveError('CHILD_LEAVE_DURATION_INVALID')
+          const configured = db.prepare<[string], {durationDays: number | null}>("SELECT duration_days AS durationDays FROM employee_leave_rights WHERE employee_id=? AND leave_type='children_social_additional'").get(employeeId)?.durationDays
+          if (configured !== period.confirmedDays) throw new LeaveError('CHILD_LEAVE_DURATION_INVALID')
         }
         if(period.leaveType==='oms_service_additional'&&!current&&period.accountingBasis==='confirmed_entitlement'&&
           this.omsRightStatus(db,employeeId,this.getToday())!=='has_right') throw new LeaveError('SPECIAL_RIGHT_REQUIRED')
