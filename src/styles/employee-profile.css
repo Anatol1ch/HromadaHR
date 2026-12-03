@@ -288,15 +288,26 @@
 .leave-accounting-periods-section { min-width:0; }
 .leave-accounting-periods-section > .info-section-heading { align-items:center; }
 .leave-accounting-periods-section > .info-section-heading .info-section-action { margin-inline-start:auto; }
-.leave-period-tools { display:flex; align-items:center; gap:var(--space-1); min-width:0; margin-inline-end:var(--space-2); padding:3px; border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); }
-.leave-period-tools > .leave-period-settings-button { flex:none; }
-.leave-period-tools-divider { width:1px; height:1.25rem; flex:none; background:var(--border-surface); }
-.leave-period-tools-status { display:flex; align-items:center; min-width:2rem; min-height:2rem; }
+.leave-accounting-periods-section > .info-section-heading > .info-section-action:has(.leave-period-tools:not(.has-settings) > .leave-period-tools-status:empty) { display:none; }
+.leave-period-tools { display:flex; align-items:center; gap:4px; min-width:0; margin-inline-end:var(--space-2); padding:4px; border:1px solid var(--border-surface); border-radius:9px; background:var(--surface-card); }
+.leave-period-tools > .leave-period-settings-button,
+.leave-period-tools .leave-zero-balance-toggle { box-sizing:border-box; display:grid; width:32px; height:32px; flex:none; padding:0; place-items:center; border:0; border-radius:6px; background:transparent; color:var(--accent-hover); box-shadow:none; }
+.leave-period-tools > .leave-period-settings-button > svg { width:20px; height:20px; stroke-width:1.75; }
+.leave-period-tools > .leave-period-settings-button:hover:not(:disabled),
+.leave-period-tools .leave-zero-balance-toggle:hover:not(:disabled) { border:0; background:var(--surface-panel); }
+.leave-period-tools-divider { width:1px; height:20px; flex:none; background:var(--border-surface); }
+.leave-period-tools-status { display:flex; align-items:center; min-width:32px; min-height:32px; }
 .leave-period-tools-status:empty { display:none; }
 .leave-period-tools-status .leave-zero-balance-toggle { flex:none; }
 .leave-period-tools .leave-period-settings-button,
-.leave-period-tools-status .leave-zero-balance-toggle { transition:background var(--motion-duration-fast) ease,border-color var(--motion-duration-fast) ease,color var(--motion-duration-fast) ease; }
+.leave-period-tools-status .leave-zero-balance-toggle { transition:background var(--motion-duration-fast) ease,color var(--motion-duration-fast) ease; }
 .leave-period-tools-status .leave-zero-balance-toggle.is-active { background:var(--accent-soft); }
+.leave-period-tools .leave-zero-balance-toggle.is-active { border:0; background:var(--accent-soft); box-shadow:none; }
+.leave-period-tools .leave-zero-balance-toggle:focus-visible,
+.leave-period-tools .leave-period-settings-button:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
+.leave-period-tools .leave-zero-eye { width:20px; height:20px; }
+.leave-period-tools .leave-zero-eye > svg { width:20px; height:20px; stroke-width:1.75; }
+.leave-period-tools .leave-zero-eye > svg:last-child { stroke-width:1.75; }
 .leave-accounting-periods-content { display:grid; gap:var(--space-3); min-width:0; padding:var(--space-2); border:1px solid transparent; border-radius:var(--radius-control); transition:border-color 200ms ease,background-color 200ms ease; }
 .leave-accounting-periods-content.is-editing { border:1px solid var(--border-accent); border-radius:var(--radius-control); background:color-mix(in srgb,var(--surface-panel) 92%,var(--accent-soft)); }
 .leave-accounting-periods-content > .dictionary-table-wrap { width:100%; }
@@ -308,18 +319,24 @@
 .leave-period-next-boundary .leave-annual-next-period { margin:0; padding:var(--space-3); border-top:0; }
 .leave-period-tools-status .leave-zero-balance-toggle.is-active:disabled { opacity:1; }
 .leave-period-settings-mode { display:grid; grid-template-columns:1fr 1fr; gap:2px; margin:0; padding:3px; border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-panel); }
-.leave-period-settings-mode > button { min-height:var(--control-height); border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-text-secondary); font:inherit; cursor:pointer; }
-.leave-period-settings-mode > button:hover { background:var(--surface-card); }
+.leave-period-settings-mode > button { display:flex; align-items:center; justify-content:center; gap:var(--space-2); min-height:var(--control-height); border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-text-secondary); font:inherit; cursor:pointer; }
+.leave-period-settings-mode > button:hover { background:color-mix(in srgb,var(--surface-card) 55%,transparent); }
 .leave-period-settings-mode > button.is-selected { background:var(--surface-card); color:var(--accent-hover); font-weight:600; }
+.leave-period-settings-mode > button > svg { flex:none; }
 .leave-period-settings-mode > button:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
 .leave-period-settings-section { display:grid; gap:var(--space-3); min-width:0; padding:var(--space-4); border:1px solid var(--border-accent); border-radius:var(--radius-panel); background:var(--accent-soft); }
 .leave-period-settings-section > h3 { display:flex; align-items:center; gap:var(--space-2); margin:0; color:var(--color-text); font-size:.9375rem; font-weight:600; }
 .leave-period-settings-section > h3 > svg { color:var(--accent-hover); }
-.leave-period-settings-section > p { margin:0; color:var(--color-text-secondary); font-size:.8125rem; line-height:1.45; }
-.leave-period-settings-auto { display:grid; justify-items:center; gap:var(--space-1); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); text-align:center; }
+.leave-period-settings-auto { display:grid; justify-items:center; gap:var(--space-2); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); text-align:center; }
 .leave-period-settings-auto > span,.leave-period-settings-auto > small { color:var(--color-text-secondary); font-size:.8125rem; }
-.leave-period-settings-auto > strong { color:var(--accent-hover); font-variant-numeric:tabular-nums; }
-.leave-period-settings-auto > strong { width:100%; padding:var(--space-2); border-radius:var(--radius-control); background:var(--surface-panel); }
+.leave-period-settings-auto > strong { color:var(--accent-hover); font-size:1.375rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.leave-period-settings-confirmed { display:flex; align-items:center; justify-content:center; gap:var(--space-1); color:var(--feedback-success-text)!important; }
+.leave-period-settings-confirmed > svg { flex:none; }
+.leave-period-settings-manual { padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); }
+.leave-period-settings-manual .recipient-field { margin:0; }
+.leave-period-settings-field-label { display:flex; align-items:center; gap:var(--space-1); }
+.leave-period-settings-note { display:flex; align-items:center; gap:var(--space-2); margin:0; color:var(--color-text-secondary); font-size:.8125rem; line-height:1.4; }
+.leave-period-settings-note > svg { flex:none; color:var(--accent-hover); }
 .leave-period-settings-modal .app-modal-header-icon { display:grid!important; width:2rem; height:2rem; place-items:center; border-radius:var(--radius-control); background:var(--accent-soft); color:var(--accent-hover)!important; }
 .leave-period-recommendation { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-3); border:1px solid var(--feedback-success-border); border-radius:var(--radius-control); background:var(--feedback-success-bg); color:var(--feedback-success-text); }
 .leave-period-recommendation > svg { flex:none; }

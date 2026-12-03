@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, History, Pencil, Settings2, ShieldCheck, Undo2, X } from 'lucide-react'
+import { Calculator, CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, CircleCheck, History, Info, Pencil, Settings2, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType, type PeriodLeaveType, type PeriodBalance } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -23,6 +23,7 @@ import { serviceDurationLabel } from '../seniority-ranks/service-accounting-mode
 import LeaveRightStatus from './LeaveRightStatus'
 import ZeroBalanceToggle from './ZeroBalanceToggle'
 import LeaveAccountingPeriodsSection from './LeaveAccountingPeriodsSection'
+import HelpTip from './HelpTip'
 import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balance-visibility'
 import DateField from '../DateField'
 import { formatDateInput, parseDateInput } from '../../lib/dates'
@@ -404,7 +405,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
       </div>
       {type === 'oms_service_additional' && <LeaveAccountingPeriodsSection className="leave-oms-periods-section" editing={editingPeriods}
         notice={omsNeedsInitialReview && !hasInitialReview && <Alert variant="warning" className="leave-annual-incomplete-alert"><div className="leave-annual-incomplete-copy"><strong>Початковий облік не завершено</strong><span>Перевірте повноту внесених залишків станом на {formatDate(cutoff)}.</span></div></Alert>}
-        settings={<button type="button" className="icon-button leave-period-settings-button" aria-label="Налаштування облікових періодів" title="Налаштування облікових періодів" disabled={editingPeriods || effectiveStatus !== 'has_right'} onClick={openPeriodSettings}><Settings2 size={17} aria-hidden="true"/></button>}
+        settings={<button type="button" className="icon-button leave-period-settings-button" aria-label="Налаштування облікових періодів" title="Налаштування облікових періодів" disabled={editingPeriods || effectiveStatus !== 'has_right'} onClick={openPeriodSettings}><Settings2 size={20} strokeWidth={1.75} aria-hidden="true"/></button>}
         controls={!editingPeriods && !omsNoRightWithoutHistory && !omsNeedsReviewWithoutHistory && omsAccountingPeriods.length > 0
           ? <ZeroBalanceToggle hidden={omsZeroBalanceVisibility.targetHidden} disabled={omsZeroBalanceVisibility.disabled} onClick={omsZeroBalanceVisibility.toggle}/> : undefined}
         nextPeriod={omsNextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span><div className="leave-annual-next-period-copy"><strong>Наступний період додаткової відпустки</strong><span>{formatDate(omsNextProposal.periodStart)}–{formatDate(omsNextProposal.periodEnd)}</span></div><button type="button" className="secondary-button" disabled={editingPeriods} onClick={() => setAnnualScenario('new')}>Підтвердити</button></div>}>
@@ -467,24 +468,28 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
         </div>}>
         <div className="leave-period-settings-body">
           <section className="leave-period-settings-section" aria-labelledby="leave-period-settings-heading">
-            <h3 id="leave-period-settings-heading"><CalendarDays size={16} aria-hidden="true"/>Спосіб визначення дати</h3>
+            <h3 id="leave-period-settings-heading"><CalendarDays size={17} aria-hidden="true"/>Спосіб визначення дати</h3>
             <div className="leave-period-settings-mode" role="group" aria-label="Спосіб визначення початку періодів">
-              <button type="button" aria-pressed={omsPeriodSettingsMode === 'automatic'} className={omsPeriodSettingsMode === 'automatic' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('automatic'); setPeriodSettingsError('') }}>Автоматично</button>
-              <button type="button" aria-pressed={omsPeriodSettingsMode === 'manual'} className={omsPeriodSettingsMode === 'manual' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('manual'); setPeriodSettingsError('') }}>Вручну</button>
+              <button type="button" aria-pressed={omsPeriodSettingsMode === 'automatic'} className={omsPeriodSettingsMode === 'automatic' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('automatic'); setPeriodSettingsError('') }}><Calculator size={16} aria-hidden="true"/>Автоматично</button>
+              <button type="button" aria-pressed={omsPeriodSettingsMode === 'manual'} className={omsPeriodSettingsMode === 'manual' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('manual'); setPeriodSettingsError('') }}><Pencil size={16} aria-hidden="true"/>Вручну</button>
             </div>
             {omsPeriodSettingsMode === 'automatic' && <div className="leave-period-settings-auto">
               <span>Початок облікових періодів</span>
-              <strong>{omsServiceAccountingStart(employeeHireDate, projection?.automaticAcquiredOn ?? null, effectiveStatus)
-                ? formatDate(omsServiceAccountingStart(employeeHireDate, projection?.automaticAcquiredOn ?? null, effectiveStatus)!) : 'Не визначено за наявними даними'}</strong>
+              {omsServiceAccountingStart(employeeHireDate, projection?.automaticAcquiredOn ?? null, effectiveStatus)
+                ? <><strong>{formatDate(omsServiceAccountingStart(employeeHireDate, projection?.automaticAcquiredOn ?? null, effectiveStatus)!)}</strong>
+                  <span className="leave-period-settings-confirmed"><CircleCheck size={15} aria-hidden="true"/>Визначено автоматично</span></>
+                : <strong>Не визначено за наявними даними</strong>}
               {projection?.automaticAcquiredOn && projection.automaticAcquiredOn !== omsServiceAccountingStart(employeeHireDate, projection.automaticAcquiredOn, effectiveStatus) && <small>Дата набуття права: {formatDate(projection.automaticAcquiredOn)}</small>}
             </div>}
-            {omsPeriodSettingsMode === 'manual' && <label className="recipient-field">Дата набуття права
-              <DateField value={omsAcquiredDateValue} initialDraft={omsAcquiredDateDraft} disabled={omsAcquiredDateBusy}
-                error={periodSettingsError} onChange={date => { setOmsAcquiredDateValue(date); setOmsAcquiredDateDraft(formatDateInput(date)); setPeriodSettingsError('') }}
-                onDraftChange={draft => { setOmsAcquiredDateDraft(draft); setPeriodSettingsError('') }}/>
-            </label>}
-            <p>Збережені залишки не змінюються. Початок обліку може відрізнятися від дати набуття права.</p>
+            {omsPeriodSettingsMode === 'manual' && <div className="leave-period-settings-manual">
+              <label className="recipient-field"><span className="leave-period-settings-field-label">Дата набуття права <HelpTip label="Різниця між датами" text="Ця дата визначає початок відліку права. Початок облікових періодів формується з неї з урахуванням дати прийняття. Збережені залишки не переносяться автоматично."/></span>
+                <DateField value={omsAcquiredDateValue} initialDraft={omsAcquiredDateDraft} disabled={omsAcquiredDateBusy}
+                  error={periodSettingsError} onChange={date => { setOmsAcquiredDateValue(date); setOmsAcquiredDateDraft(formatDateInput(date)); setPeriodSettingsError('') }}
+                  onDraftChange={draft => { setOmsAcquiredDateDraft(draft); setPeriodSettingsError('') }}/>
+              </label>
+            </div>}
           </section>
+          <p className="leave-period-settings-note"><Info size={15} aria-hidden="true"/>Збережені залишки не переносяться автоматично</p>
           {periodSettingsError && <Alert variant="error">{periodSettingsError}</Alert>}
         </div>
       </Modal>}

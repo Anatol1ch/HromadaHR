@@ -15,7 +15,7 @@ export default function LeaveAccountingPeriodsSection({ className = '', editing 
   const [headingActions, setHeadingActions] = useState<HTMLSpanElement | null>(null)
   return <InfoSection className={`leave-accounting-periods-section${className ? ` ${className}` : ''}`}
     title="Облікові періоди" icon={<CalendarRange size={17} aria-hidden="true"/>}
-    action={(settings || controls) && <div className={'leave-period-tools' + (settings ? ' has-settings' : '')}>
+    action={<div className={'leave-period-tools' + (settings ? ' has-settings' : '')}>
       <span className="leave-period-tools-status" ref={setHeadingActions}>{controls}</span>
       {settings && controls && <span className="leave-period-tools-divider" aria-hidden="true"/>}
       {settings}
