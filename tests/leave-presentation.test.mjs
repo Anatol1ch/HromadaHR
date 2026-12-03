@@ -52,6 +52,7 @@ test('accounting table totals exclude proposals and keep incomplete remaining un
   ]
   assert.deepEqual(sumConfirmedPeriodBalances(periods), { enteredDays:'17', usedDays:'5', remainingDays:'12' })
   assert.deepEqual(sumConfirmedPeriodBalances(periods, true), { enteredDays:'17', usedDays:'5', remainingDays:null })
+  assert.deepEqual(sumConfirmedPeriodBalances([{ status:'confirmed', confirmedDays:10, usedDays:0, availableDays:10 }]), { enteredDays:'10', usedDays:'0', remainingDays:'10' })
   assert.deepEqual(sumConfirmedPeriodBalances([{ status:'confirmed', confirmedDays:17 }]), { enteredDays:'17', usedDays:null, remainingDays:null })
   assert.deepEqual(sumConfirmedPeriodBalances([{ status:'proposed', confirmedDays:17, usedDays:0, availableDays:17 }]), { enteredDays:null, usedDays:null, remainingDays:null })
 })

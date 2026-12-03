@@ -24,6 +24,7 @@ import LeaveRightStatus from './LeaveRightStatus'
 import ZeroBalanceToggle from './ZeroBalanceToggle'
 import LeaveAccountingPeriodsSection from './LeaveAccountingPeriodsSection'
 import LeaveAccountingTotalsRow from './LeaveAccountingTotalsRow'
+import ChildrenAddYearCallout from './ChildrenAddYearCallout'
 import HelpTip from './HelpTip'
 import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balance-visibility'
 import DateField from '../DateField'
@@ -289,9 +290,6 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
     throughDate={throughDate} today={today} data={data} metrics={metrics}
     periods={data?.balances.filter(period => period.leaveType === type) ?? []}
     proposals={data?.proposals.filter(period => period.leaveType === type) ?? []}
-    initialBalanceIncomplete={(attentionItems.some(item => item.leaveType === type && item.reviewReason === 'initial_balance') && !hasInitialReview) ||
-      (data?.proposals ?? []).some(proposal => proposal.leaveType === type && proposal.accountingBasis === 'initial_balance' &&
-        !data?.balances.some(balance => balance.leaveType === type && balance.periodStart === proposal.periodStart))}
     navigationGuard={navigationGuard}
     returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
 
@@ -435,8 +433,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
             {omsNoRightWithoutHistory ? <DataState kind="empty" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Облікові періоди відсутні" description="Періоди формуватимуться після набуття права."/>
               : omsNeedsReviewWithoutHistory ? <DataState kind="planned" compact className="leave-oms-empty-state" message="Потрібна перевірка стажу" description="Періоди можна сформувати після уточнення датованих даних стажу."/>
               : omsNeedsAcquisitionDate ? <DataState kind="planned" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Не визначено початок облікових періодів" description="Уточніть підтверджену дату набуття права для формування періодів."/>
-              : omsAccountingPeriods.length > 0 && omsZeroBalanceVisibility.emptyByFilter ? <DataState kind="empty" compact className="leave-oms-empty-state" message="Усі внесені періоди мають нульовий залишок"/>
-              : omsAccountingPeriods.length > 0 ? <DictionaryTable label="Облікових періодів додаткової відпустки за стаж ОМС" className="leave-table leave-annual-scenario-table is-accounting" columns={[
+              : omsAccountingPeriods.length > 0 ? <DictionaryTable label="Облікових періодів додаткової відпустки за стаж ОМС" className="leave-table leave-annual-scenario-table is-accounting" empty={omsZeroBalanceVisibility.emptyByFilter ? 'Усі внесені періоди мають нульовий залишок' : undefined} columns={[
                 {label:'Період',width:'53%'},{label:'Внесено',width:'15.66%',className:'leave-annual-number'},{label:'Використано',width:'15.67%',className:'leave-annual-number'},{label:'Залишок',width:'15.67%',className:'leave-annual-number'}
               ]} footer={<LeaveAccountingTotalsRow totals={sumConfirmedPeriodBalances(omsAccountingPeriods, omsNeedsInitialReview && !hasInitialReview)}/>}>{omsZeroBalanceVisibility.visibleRows.map(period => {
                 const saved = period.status === 'confirmed' ? period as PeriodBalance : undefined
@@ -503,11 +500,11 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
   </>
 }
 
-function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data, metrics, periods, proposals, initialBalanceIncomplete,
+function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data, metrics, periods, proposals,
   navigationGuard, returnFocus, onChanged, onClose }: {
   type: 'children_social_additional'; employeeId: string; throughDate: string; today: string
   data?: LeaveWorkspaceData; metrics?: ReturnType<typeof leaveBalanceOverviewMetrics>; periods: PeriodBalance[]
-  proposals: import('../../../shared/leave').ProposedLeavePeriod[]; initialBalanceIncomplete: boolean
+  proposals: import('../../../shared/leave').ProposedLeavePeriod[]
   navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onChanged: () => void; onClose: () => void
 }) {
   const savedRight = data?.rights.find(right => right.leaveType === type)
@@ -516,6 +513,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   const [status, setStatus] = useState(savedStatus)
   const [duration, setDuration] = useState(savedDuration)
   const [editingPeriods, setEditingPeriods] = useState(false)
+  const [openYearAfterEdit, setOpenYearAfterEdit] = useState(false)
   const [scenario, setScenario] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -529,6 +527,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   const right = status === 'has_right' ? 'has_right' : status === 'no_right' ? 'no_right' : 'unknown'
   const hasHistory = periods.length > 0 || !!data?.records.some(record => record.leaveType === type && record.status === 'active')
   const accountingPeriods = periods.slice().sort((a,b) => a.periodStart.localeCompare(b.periodStart))
+  const accountingIncomplete = metrics?.remaining.kind === 'missing'
   const zero = useZeroBalanceVisibility(accountingPeriods, period => period.periodStart, hasConfirmedZeroBalance, editingPeriods)
   const initialCandidates = proposals.filter(period => period.status === 'proposed' && period.accountingBasis === 'initial_balance')
   const selectedDuration = duration === '10' ? 10 : duration === '17' ? 17 : null
@@ -556,7 +555,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
     onClose={() => navigationGuard.current(onClose)}
     footer={<div className="leave-manager-actions"><div className="leave-manager-form-actions" ref={setActions}/>
       {dirty && !periodsEditing ? <><button type="button" className="secondary-button" disabled={busy} onClick={cancelRight}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
-        <button type="button" className="primary-button" disabled={busy || (status === 'has_right' && !selectedDuration)} onClick={() => void saveRight()}><Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}</button></>
+        <button type="button" className="primary-button" disabled={busy} onClick={() => void saveRight()}><Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}</button></>
         : <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(onClose)}><X size={16} aria-hidden="true"/>Закрити</button>}
     </div>}>
     {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div ref={overview} className="leave-annual-hub-content">
@@ -569,10 +568,12 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
                 onChange={() => { setStatus(value); if(value!=='has_right')setDuration('') }}/><span className={value === '' ? 'is-unknown' : `is-${value}`}><Icon size={15} aria-hidden="true"/>{label}</span></label>)}</div>
         </fieldset>
         {status === 'has_right' && <div className="leave-children-duration">
-          <div className="leave-children-duration-heading"><CalendarDays size={17} aria-hidden="true"/><strong>Тривалість відпустки</strong><HelpTip label="Тривалість додаткової відпустки на дітей" text="Оберіть підтверджену кадрову тривалість. Вона застосовується до нових періодів і не змінює раніше внесені облікові записи."/></div>
+          <div className="leave-children-duration-heading"><span><CalendarDays size={17} aria-hidden="true"/><strong>Тривалість відпустки</strong><HelpTip label="Тривалість додаткової відпустки на дітей" text="Оберіть підтверджену кадрову тривалість. Вона застосовується до нових періодів і не змінює раніше внесені облікові записи."/></span>
+            {selectedDuration === null && <small className="leave-children-duration-unset"><CircleHelp size={14} aria-hidden="true"/>Потребує визначення</small>}</div>
           <div className="leave-children-duration-switch" role="group" aria-label="Тривалість додаткової відпустки на дітей">
-            {[['10','10'],['17','17']].map(([value,label])=><button key={value} type="button" aria-pressed={duration===value}
-              className={duration===value?'is-selected':''} disabled={busy||editingPeriods} onClick={()=>setDuration(value)}><strong>{label}</strong><small>к. дн.</small>{duration===value&&<CircleCheck size={16} aria-hidden="true"/>}</button>)}</div>
+            <button type="button" aria-pressed={duration===''} className={duration===''?'is-selected is-unset':''} disabled={busy||editingPeriods} onClick={()=>setDuration('')}><CircleHelp size={17} aria-hidden="true"/><span>Не визначено</span></button>
+            {(['10','17'] as const).map(value=><button key={value} type="button" aria-pressed={duration===value} className={duration===value?'is-selected':''}
+              disabled={busy||editingPeriods} onClick={()=>setDuration(value)}><strong>{value}</strong><small>к. дн.</small>{duration===value&&<CircleCheck size={16} aria-hidden="true"/>}</button>)}</div>
         </div>}
         {error && <Alert variant="error">{error}</Alert>}
       </InfoSection>
@@ -588,18 +589,19 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
       </InfoSection>}
       <LeaveAccountingPeriodsSection className="leave-annual-hub-section leave-annual-periods-section" editing={editingPeriods}
         controls={!editingPeriods && accountingPeriods.length>0 ? <ZeroBalanceToggle hidden={zero.targetHidden} disabled={zero.disabled} onClick={zero.toggle}/> : undefined}
-        nextPeriod={nextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
+        nextPeriod={<>{!editingPeriods && right === 'has_right' && initialCandidates.length > 0 && <ChildrenAddYearCallout onClick={() => { setOpenYearAfterEdit(true); setEditingPeriods(true) }}/>}
+          {nextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
           <div className="leave-annual-next-period-copy"><strong>Поточний календарний рік</strong><span>{formatDate(nextProposal.periodStart)}–{formatDate(nextProposal.periodEnd)} · {nextProposal.suggestedDays} к. дн.</span></div>
-          <button type="button" className="secondary-button" disabled={periodsEditing||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}>
+          <button type="button" className="secondary-button" disabled={periodsEditing||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</>}>
         {headingActions => <>{editingPeriods ? <BalanceEditor inline actions={actions} employeeId={employeeId} periods={accountingPeriods}
-          childrenYearOptions={initialCandidates} initialAccountingIncomplete={initialBalanceIncomplete} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={()=>setEditingPeriods(false)}
+          childrenYearOptions={initialCandidates} initialAccountingIncomplete={accountingIncomplete} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={()=>setEditingPeriods(false)}
           onSaved={()=>{setEditingPeriods(false);onChanged();notifySystemToast('success','Залишки збережено','Облік відпустки успішно оновлено')}}
           onInlineEditingChange={setPeriodsEditing} periodHeadingActions={headingActions} annualMode="initial" initiallyEditing
+          initiallyAddCalendarYear={openYearAfterEdit} onCalendarYearModalOpened={() => setOpenYearAfterEdit(false)}
           childrenRightStatus={right==='has_right'?'has_right':right==='no_right'?'no_right':undefined}/>
-          : accountingPeriods.length>0 ? zero.emptyByFilter ? <DataState kind="empty" compact className="leave-oms-empty-state" message="Усі внесені періоди мають нульовий залишок"/>
-            : <DictionaryTable label="Облікові періоди додаткової відпустки на дітей" className="leave-table leave-annual-scenario-table is-accounting" columns={[
+          : accountingPeriods.length>0 ? <DictionaryTable label="Облікові періоди додаткової відпустки на дітей" className="leave-table leave-annual-scenario-table is-accounting" empty={zero.emptyByFilter ? 'Усі внесені періоди мають нульовий залишок' : undefined} columns={[
               {label:'Рік',width:'52%'},{label:'Внесено',width:'16%',className:'leave-annual-number'},{label:'Використано',width:'16%',className:'leave-annual-number'},{label:'Залишок',width:'16%',className:'leave-annual-number'}
-            ]} footer={<LeaveAccountingTotalsRow totals={sumConfirmedPeriodBalances(accountingPeriods, initialBalanceIncomplete)}/>}>{zero.visibleRows.map(period=>{const rowClass=zero.rowClass(period.periodStart);return <tr key={period.id} className={rowClass} aria-hidden={rowClass?.includes('is-hiding')||undefined}><td className="leave-annual-period-context"><div className="leave-annual-period-copy"><strong>{period.periodStart.slice(0,4)}</strong><small className="leave-period-note">{period.accountingBasis==='initial_balance'?'Початковий залишок':'Робочий період'}</small></div></td>
+            ]} footer={<LeaveAccountingTotalsRow totals={sumConfirmedPeriodBalances(accountingPeriods, accountingIncomplete)}/>}>{zero.visibleRows.map(period=>{const rowClass=zero.rowClass(period.periodStart);return <tr key={period.id} className={rowClass} aria-hidden={rowClass?.includes('is-hiding')||undefined}><td className="leave-annual-period-context"><div className="leave-annual-period-copy"><strong>{period.periodStart.slice(0,4)}</strong><small className="leave-period-note">{period.accountingBasis==='initial_balance'?'Початковий залишок':'Робочий період'}</small></div></td>
               <td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{period.confirmedDays}</span></div></td>
               <td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{period.usedDays}</span></div></td>
               <td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{period.availableDays}</span></div></td></tr>})}</DictionaryTable>

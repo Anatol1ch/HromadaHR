@@ -981,3 +981,5 @@ Reuse check remains read-only against HromadaAID SHA `364f547200ebd63f9a2fe6592f
 # 9.12.18 — додаткова відпустка на дітей
 
 Новий сценарій використовує погоджені `Modal`, `InfoSection`, `LeaveAccountingPeriodsSection`, `ZeroBalanceToggle`, `BalanceEditor`, `HelpTip`, `DataState` та статус права. Спільні компоненти залишаються джерелом геометрії/поведінки; специфічні для дітей елементи обмежені компактними керуваннями статусом і тривалістю та локальними стилями. Перевірено read-only джерело HromadaAID за SHA `33eca10733caaf73b1a99e75a24ff35e706a0afb`: аналога керування періодними відпустками дітей там не виявлено, тому використано чинні компоненти HromadaHR.
+
+9.12.18.2 зберігає джерело істини у `LeaveAccountingTotalsRow`, `DictionaryTable.footer`, `BalanceEditor` і `ChildrenAddYearCallout`. Підсумок дітей використовує ту саму повноту переліку пропозицій, що й оглядові метрики; автоматичні рекомендації не включаються. Зміни права на тривалість не змінюють наявні періоди.
