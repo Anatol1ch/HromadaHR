@@ -1,7 +1,7 @@
 import { leaveRecordBelongsToEmployee, journalRows, emptyLeaveFilters, contextualLeaveFilters } from '../src/components/leave/registry.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { balanceSummary, allocationDraft, allocatablePeriods, formatLeaveDays, formatLeaveDayCount, formatLeaveCount, leaveBalanceOverviewMetrics, leaveOverviewAccounting, leaveOverviewCompactNoRight, leaveOverviewMetrics, leaveOverviewProposals, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability, specialLeaveAnnualMetrics } from '../src/components/leave/summary.ts'
+import { balanceSummary, allocationDraft, allocatablePeriods, formatLeaveDays, formatLeaveDayCount, formatLeaveCount, leaveBalanceOverviewMetrics, leaveOverviewAccounting, leaveOverviewCompactNoRight, leaveOverviewMetrics, leaveOverviewProposals, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability, specialLeaveAnnualMetrics, sumConfirmedPeriodBalances } from '../src/components/leave/summary.ts'
 import { leavePeriodAttentionTarget } from '../src/components/leave/attention.ts'
 import { leaveAttentionPresentation } from '../src/components/leave/presentation.ts'
 import { changedLeaveRights, effectiveLeaveRightStatus } from '../src/components/leave/rights-draft.ts'
@@ -42,6 +42,18 @@ test('overview period accounting combines confirmed days and does not present pa
   assert.deepEqual([confirmedZero.summary.count, confirmedZero.summary.entered, confirmedZero.summary.accounted, confirmedZero.summary.remaining], [1, 0n, 0n, 0n])
   assert.deepEqual(leaveOverviewMetrics(confirmedZero).map(metric => metric.value), ['0 / 0', '0'])
   assert.equal(leaveOverviewAccounting('oms_service_additional', [], [], []).summary.count, 0)
+})
+
+test('accounting table totals exclude proposals and keep incomplete remaining unknown', () => {
+  const periods = [
+    { status:'confirmed', confirmedDays:17, usedDays:5, availableDays:12 },
+    { status:'confirmed', confirmedDays:0, usedDays:0, availableDays:0 },
+    { status:'proposed', confirmedDays:30, usedDays:0, availableDays:30 },
+  ]
+  assert.deepEqual(sumConfirmedPeriodBalances(periods), { enteredDays:'17', usedDays:'5', remainingDays:'12' })
+  assert.deepEqual(sumConfirmedPeriodBalances(periods, true), { enteredDays:'17', usedDays:'5', remainingDays:null })
+  assert.deepEqual(sumConfirmedPeriodBalances([{ status:'confirmed', confirmedDays:17 }]), { enteredDays:'17', usedDays:null, remainingDays:null })
+  assert.deepEqual(sumConfirmedPeriodBalances([{ status:'proposed', confirmedDays:17, usedDays:0, availableDays:17 }]), { enteredDays:null, usedDays:null, remainingDays:null })
 })
 
 test('overview event rows show actual use, including zero, and never invent an accumulated balance', () => {

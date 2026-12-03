@@ -1,5 +1,25 @@
 import { isPeriodLeave, type AllocationProposal, type ConfirmedLeavePeriod, type LeaveRecord, type LeaveType, type PeriodBalance, type PeriodLeaveType, type ProposedLeavePeriod } from '../../../shared/leave.ts'
 import { calendarDays } from '../../../shared/leave-calculations.ts'
+export interface LeaveAccountingTotals {
+  enteredDays: string | null
+  usedDays: string | null
+  remainingDays: string | null
+}
+
+/** Totals use saved rows only; proposals and the display filter are excluded. */
+export function sumConfirmedPeriodBalances(periods: readonly { status: string; confirmedDays?: number; usedDays?: number; availableDays?: number }[], incomplete = false): LeaveAccountingTotals {
+  const saved = periods.filter(period => period.status === 'confirmed')
+  const sum = (values: number[]) => values.reduce((total, value) => total + BigInt(value), 0n).toString()
+  const enteredKnown = saved.every(period => typeof period.confirmedDays === 'number' && Number.isSafeInteger(period.confirmedDays) && period.confirmedDays >= 0)
+  const usedKnown = saved.length > 0 && saved.every(period => typeof period.usedDays === 'number' && Number.isSafeInteger(period.usedDays) && period.usedDays >= 0)
+  const remainingKnown = saved.length > 0 && !incomplete && saved.every(period => typeof period.availableDays === 'number' && Number.isSafeInteger(period.availableDays) && period.availableDays >= 0)
+  return {
+    enteredDays: saved.length && enteredKnown ? sum(saved.map(period => period.confirmedDays!)) : null,
+    usedDays: usedKnown ? sum(saved.map(period => period.usedDays!)) : null,
+    remainingDays: remainingKnown ? sum(saved.map(period => period.availableDays!)) : null,
+  }
+}
+
 export function balanceSummary(type: PeriodLeaveType, balances: PeriodBalance[], proposals: ProposedLeavePeriod[]) {
   const saved = balances.filter(period => period.leaveType === type)
   const incomplete = proposals.some(period => period.leaveType === type && !saved.some(row => row.periodStart === period.periodStart))

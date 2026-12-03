@@ -205,11 +205,15 @@
 .leave-annual-scenario-table .leave-annual-day-value { font-variant-numeric:tabular-nums; font-weight:600; }
 .leave-annual-scenario-table .leave-annual-period-action { text-align:center; }
 .leave-annual-scenario-table .leave-annual-period-action .secondary-button { max-width:100%; min-width:0; justify-content:center; gap:var(--space-1); padding-inline:var(--space-1); font-size:.8125rem; white-space:normal; }
-.leave-annual-initial-total { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-3); border-radius:var(--radius-control); background:var(--surface-panel); color:var(--accent-hover); }
-.leave-annual-initial-total > svg { flex:none; }
-.leave-annual-initial-total > span { flex:1 1 auto; color:var(--color-text-secondary); font-size:.8125rem; }
-.leave-annual-initial-total > strong { color:var(--accent-hover); font-size:1.125rem; font-variant-numeric:tabular-nums; }
-.leave-annual-initial-total > small { color:var(--color-text-secondary); font-size:.75rem; }
+.leave-accounting-totals { background:color-mix(in srgb,var(--accent-soft) 72%,var(--surface-card)); color:var(--accent-hover); }
+.leave-accounting-totals > th,.leave-accounting-totals > td { padding:var(--space-2) var(--space-3); border-top:1px solid var(--border-accent); font-variant-numeric:tabular-nums; }
+.leave-accounting-totals > th { text-align:left; }
+.leave-accounting-totals > th > span { display:inline-flex; align-items:center; gap:var(--space-2); font-weight:650; }
+.leave-accounting-totals > th svg { flex:none; }
+.leave-accounting-totals > th > small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:.6875rem; font-weight:500; }
+.leave-accounting-totals > td { text-align:center; font-weight:650; }
+.leave-accounting-totals > td:last-child { color:var(--accent-hover); }
+.leave-accounting-totals.is-preview { background:color-mix(in srgb,var(--accent-soft) 52%,var(--surface-card)); }
 .leave-annual-edit-note { margin:0; color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-annual-history-heading { display:flex; align-items:center; gap:var(--space-2); padding-bottom:var(--space-2); border-bottom:1px solid var(--border-surface); }
 .leave-annual-history-heading strong { font-size:.9375rem; font-weight:600; }
@@ -237,7 +241,7 @@
 .leave-period-settings-button:hover:not(:disabled) { border-color:var(--border-accent); background:var(--surface-panel); }
 .leave-period-settings-button:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
 .leave-period-settings-button:disabled { opacity:.5; cursor:default; }
-.leave-period-editing-badge { display:inline-flex; align-items:center; min-height:1.5rem; padding-inline:var(--space-2); border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-size:.75rem; font-weight:600; white-space:nowrap; }
+.leave-period-editing-badge { display:inline-flex; align-items:center; gap:var(--space-1); min-height:1.5rem; padding-inline:var(--space-2); border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-size:.75rem; font-weight:600; white-space:nowrap; }
 .leave-inline-edit-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); padding:var(--space-2); }
 .leave-period-settings-body { display:grid; gap:var(--space-3); min-width:0; }
 .leave-period-settings-body > p { margin:0; color:var(--color-text-secondary); line-height:1.5; }
@@ -272,10 +276,27 @@
 .leave-oms-facts > div > strong { color:var(--accent-hover); font-size:1.25rem; font-weight:650; font-variant-numeric:tabular-nums; }
 .leave-oms-facts > div > strong > small { color:var(--color-text-secondary); font-size:.7rem; font-weight:500; }
 .leave-children-right-fieldset { margin:0; padding:0; border:0; }
-.leave-children-duration { display:grid; grid-template-columns:minmax(0,1fr) minmax(13rem, 16rem); align-items:center; gap:var(--space-3); margin-top:var(--space-3); padding:var(--space-3); border-radius:var(--radius-panel); background:var(--accent-soft); }
-.leave-children-duration > div:first-child { display:flex; align-items:center; gap:var(--space-2); }
-.leave-children-duration .leave-period-settings-mode { background:var(--surface-panel); }
-@media (max-width: 38rem) { .leave-children-duration { grid-template-columns:minmax(0,1fr); } }
+.leave-children-duration { display:grid; gap:var(--space-3); margin-top:var(--space-3); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-panel); background:var(--surface-card); }
+.leave-children-duration-heading { display:flex; align-items:center; gap:var(--space-2); color:var(--accent-hover); }
+.leave-children-duration-heading strong { color:var(--color-text); font-weight:600; }
+.leave-children-duration-switch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-2); padding:var(--space-1); border-radius:var(--radius-control); background:var(--accent-soft); }
+.leave-children-duration-switch > button { position:relative; display:flex; align-items:baseline; justify-content:center; gap:var(--space-1); min-width:0; min-height:2.75rem; padding:var(--space-2); border:1px solid transparent; border-radius:var(--radius-control); background:transparent; color:var(--color-text-secondary); font:inherit; cursor:pointer; transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease; }
+.leave-children-duration-switch > button strong { color:var(--accent-hover); font-size:1rem; font-variant-numeric:tabular-nums; }
+.leave-children-duration-switch > button small { font-size:.75rem; }
+.leave-children-duration-switch > button > svg { align-self:center; color:var(--feedback-success-text); }
+.leave-children-duration-switch > button.is-selected { border-color:var(--border-accent); background:var(--surface-card); color:var(--color-text); }
+.leave-children-duration-switch > button:hover:not(:disabled):not(.is-selected) { background:color-mix(in srgb,var(--surface-card) 58%,transparent); }
+.leave-children-duration-switch > button:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
+.leave-children-duration-switch > button:disabled { cursor:default; }
+.leave-child-add-year { width:100%; justify-content:center; }
+.leave-child-year-fields { display:grid; gap:var(--space-3); }
+.leave-children-hub .leave-right-switch { border-color:var(--border-accent); background:var(--accent-soft); }
+.leave-children-hub .leave-right-switch span { border-color:transparent; background:transparent; transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease; }
+.leave-children-hub .leave-right-switch input:checked + span { border-color:transparent; background:var(--surface-card); color:var(--color-text-secondary); }
+.leave-children-hub .leave-right-switch input:checked + span.is-has_right { color:var(--feedback-success-text); }
+.leave-children-hub .leave-right-switch input:checked + span.is-no_right { color:var(--feedback-warning-text); }
+.leave-children-hub .leave-right-switch input:focus-visible + span { outline-offset:1px; }
+@media (prefers-reduced-motion:reduce) { .leave-children-duration-switch > button,.leave-children-hub .leave-right-switch span { transition:none; } }
 .leave-oms-personnel-right { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-top:var(--space-2); padding-top:var(--space-2); border-top:1px solid var(--border-surface); }
 .leave-oms-personnel-right > span { color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-right-status-control { position:relative; }
@@ -295,6 +316,7 @@
 .leave-accounting-periods-section > .info-section-heading .info-section-action { margin-inline-start:auto; }
 .leave-accounting-periods-section > .info-section-heading > .info-section-action:has(.leave-period-tools:not(.has-settings) > .leave-period-tools-status:empty) { display:none; }
 .leave-period-tools { display:flex; align-items:center; gap:4px; min-width:0; margin-inline-end:var(--space-2); padding:4px; border:1px solid var(--border-surface); border-radius:9px; background:var(--surface-card); }
+.leave-period-tools.is-editing { padding:0; border-color:transparent; background:transparent; }
 .leave-period-tools > .leave-period-settings-button,
 .leave-period-tools .leave-zero-balance-toggle { box-sizing:border-box; display:grid; width:32px; height:32px; flex:none; padding:0; place-items:center; border:0; border-radius:6px; background:transparent; color:var(--accent-hover); box-shadow:none; }
 .leave-period-tools > .leave-period-settings-button > svg { width:20px; height:20px; stroke-width:1.75; }
@@ -318,6 +340,8 @@
 .leave-accounting-periods-content > .dictionary-table-wrap { width:100%; }
 .leave-accounting-periods-content .leave-annual-scenario-table tbody tr { background:var(--surface-card); }
 .leave-accounting-periods-content .leave-annual-scenario-table td { height:auto; padding-block:var(--space-2); }
+.leave-accounting-periods-content .leave-annual-scenario-table tfoot tr { background:color-mix(in srgb,var(--accent-soft) 72%,var(--surface-card)); }
+.leave-accounting-periods-content .leave-annual-scenario-table tfoot th,.leave-accounting-periods-content .leave-annual-scenario-table tfoot td { height:auto; padding-block:var(--space-2); }
 .leave-accounting-periods-content .leave-inline-edit-actions { padding:var(--space-2); }
 .leave-period-next-boundary { display:grid; gap:var(--space-3); margin-inline:var(--space-2); }
 .leave-period-divider { width:100%; height:0; margin:0; border:0; border-top:1px solid var(--border-surface); }
@@ -443,7 +467,6 @@
 .leave-manager-period-editor > .leave-manager-note { margin:0; }
 .leave-editor-inline, .leave-management-dialog .leave-layout { min-width:0; }
 .leave-editor-inline .leave-service-date { max-width:24rem; }
-.leave-editor-inline .leave-year-picker { max-width:20rem; }
 .leave-editor-help { display:flex; align-items:center; gap:var(--space-1); margin:0; color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-editor-rows { list-style:none; margin:0; padding:0; }
 .leave-annual-day-value { font-variant-numeric:tabular-nums; font-weight:600; }

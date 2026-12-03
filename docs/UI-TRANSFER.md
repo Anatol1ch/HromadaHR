@@ -959,6 +959,10 @@ The `CalendarCog` entry point uses the existing HR `Modal`, `DateField`, `Toolti
 
 Reuse check remains read-only against HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; no analogous leave-period boundary control was found for transfer. Existing HromadaHR modal, date and accounting patterns were reused without a new design primitive or runtime dependency.
 
+## 9.12.18.1 — Підсумки періодної відомості та календарний рік дітей
+
+Узгоджений підсумковий рядок реалізовано як `DictionaryTable.footer` через `LeaveAccountingTotalsRow`; totals helper `sumConfirmedPeriodBalances` у `summary.ts` включає лише confirmed records і не трактує incomplete/unknown як нуль. Preview редактора відображається в тому самому рядку. Перемикачі дітей використовують вже перенесений HR segmented pattern із локальним семантичним кольором; додавання року використовує існуючі `Modal`, `Select`, `ValidatedInput`, `CalendarPlus` та чернетку `BalanceEditor`, без API/DB змін. HromadaAID read-only checkout у цьому середовищі недоступний за `D:\Projects\HromadaAID`; застосовано вже зафіксовану перевірку сумісного UI у SHA `33eca10733caaf73b1a99e75a24ff35e706a0afb`, нового аналога period-accounting totals чи child leave flow не заявляємо.
+
 ## 9.12.17.6 — Уніфікація періодного обліку
 
 Повторно використані наявні InfoSection, Modal, DateField, BalanceEditor, ZeroBalanceToggle і дизайн-токени через спільну LeaveAccountingPeriodsSection. Стиль та компонування зведені до єдиного HR-патерну; предметне формування періодів залишено окремим. Раніше перевірений read-only SHA HromadaAID: 364f547200ebd63f9a2fe6592fae0768e77e9eb9; нового аналога для керування періодами не виявлено, тому новий код із HromadaAID не переносився.

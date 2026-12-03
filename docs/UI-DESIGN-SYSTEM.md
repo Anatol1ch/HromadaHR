@@ -116,6 +116,12 @@ Subgrid доречний, якщо сусідні панелі мають змі
 - Еталон «Загальні відомості»: `src/components/employees/EmployeeProfilePage.tsx`, `src/styles/employee-profile.css`.
 - Еталон «Стаж і надбавка»: `src/components/seniority-ranks/ServiceAccountingPanel.tsx`, `ProfileIndicatorPanel.tsx`, `ServiceProjectionView.tsx`, `src/styles/seniority-ranks.css`.
 - Редактори та поля: `src/components/employees/EmployeeForm.tsx`, `src/components/seniority-ranks/ServiceAccountingModal.tsx`, `IndicatorEditor.tsx`, `src/components/Modal.tsx`, `DateField.tsx`, `Select.tsx`.
+
+### Підсумок відомості періодної відпустки
+
+У таблицях `annual_main`, `oms_service_additional` та `children_social_additional` підсумок є нативним рядком `<tfoot>` у спільній сітці колонок. Джерело представлення — `DictionaryTable` (`footer`) і `LeaveAccountingTotalsRow`; стилі — локальний `.leave-accounting-totals` у `employee-profile.css`. Підсумок рахує тільки збережені підтверджені періоди, не залежить від Eye/EyeOff, не враховує пропозиції й лишає залишок невідомим за неповних даних. Inline-preview позначається «Попередньо» у тому самому рядку.
+
+Для дитячої відпустки вибір права й тривалості лишається всередині еталонного Modal; календарний рік додається через стандартний дочірній `Modal` і переходить лише в чернетку `BalanceEditor`. Використовуйте `LeaveTypeManagerDialog.tsx`, `BalanceEditor.tsx`, `summary.ts`, `LeaveAccountingTotalsRow.tsx`, `LeaveAccountingPeriodsSection.tsx` і `employee-profile.css` як джерела істини; не копіюйте таблицю чи логіку totals в окремі види.
 ### Спільна горизонтальна сітка Shell
 
 У topbar початковий і кінцевий контролі вирівнюються з межами робочого контенту через один адаптивний gutter-токен; середня breadcrumb зона стискається всередині доступного простору. Не розподіляйте breadcrumb сегменти по всій ширині й не компенсуйте геометрію локальними абсолютними позиціями.
