@@ -5,7 +5,7 @@ import Alert from '../Alert'
 import DataState from '../DataState'
 import InfoItem from '../InfoItem'
 import InfoSection from '../InfoSection'
-import Modal from '../Modal'
+import Modal, { confirmModalClose } from '../Modal'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import BalanceEditor from './BalanceEditor'
 import LeaveTypeIcon from './LeaveTypeIcon'
@@ -519,7 +519,6 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
-  const [periodsEditing, setPeriodsEditing] = useState(false)
   const rightStatusInput = useRef<HTMLInputElement>(null)
   const pending = useRef(false)
   const overview = useRef<HTMLDivElement>(null)
@@ -554,10 +553,12 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   function cancelRight() { setStatus(savedStatus); setDuration(savedDuration); setError('') }
   return <Modal title="Додаткова відпустка на дітей" headerIcon={<LeaveTypeIcon type={type}/>}
     size="large" className="leave-design-dialog leave-management-dialog leave-annual-hub leave-children-hub"
-    returnFocus={returnFocus} dirty={dirty || periodsEditing} busy={busy}
+    returnFocus={returnFocus} busy={busy}
     onClose={() => navigationGuard.current(onClose)}
     footer={<div className="leave-manager-actions"><div className="leave-manager-form-actions" ref={setActions}/>
-      {dirty && !periodsEditing ? <><button type="button" className="secondary-button" disabled={busy} onClick={cancelRight}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
+      {dirty && !editingPeriods ? <><button type="button" className="secondary-button" disabled={busy} onClick={() => confirmModalClose(dirty, cancelRight, overview.current, {
+        message: 'Якщо скасувати редагування права на відпустку, усі незбережені зміни буде втрачено.', confirmLabel: 'Скасувати зміни',
+      })}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
         <button type="button" className="primary-button" disabled={busy} onClick={() => void saveRight()}><Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}</button></>
         : <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(onClose)}><X size={16} aria-hidden="true"/>Закрити</button>}
     </div>}>
@@ -602,20 +603,16 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
           }}/>}
           {nextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
           <div className="leave-annual-next-period-copy"><strong>Поточний календарний рік</strong><span>{formatDate(nextProposal.periodStart)}–{formatDate(nextProposal.periodEnd)} · {nextProposal.suggestedDays} к. дн.</span></div>
-          <button type="button" className="secondary-button" disabled={periodsEditing||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</> : undefined}>
+          <button type="button" className="secondary-button" disabled={editingPeriods||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</> : undefined}>
         {headingActions => <>{editingPeriods ? <BalanceEditor inline actions={actions} employeeId={employeeId} periods={accountingPeriods}
           childrenYearOptions={initialCandidates} childrenRightDuration={selectedDuration} initialAccountingIncomplete={accountingIncomplete} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={()=>setEditingPeriods(false)}
+          onEditCancel={() => setEditingPeriods(false)}
           calendarYearReturnFocus={openYearAfterEdit ? rightStatusInput.current : undefined}
           onSaved={()=>{setEditingPeriods(false);onChanged();notifySystemToast('success','Залишки збережено','Облік відпустки успішно оновлено')}}
-          onInlineEditingChange={isEditing => { setPeriodsEditing(isEditing); if (!isEditing) {
-            restoreReadModeAfterYearCancel.current = false
-            setOpenYearAfterEdit(false)
-            setEditingPeriods(false)
-          } }} onCalendarYearModalCancelled={() => {
+          onCalendarYearModalCancelled={() => {
             const returnToReadMode = restoreReadModeAfterYearCancel.current
             restoreReadModeAfterYearCancel.current = false
             if (returnToReadMode) {
-              setPeriodsEditing(false)
               setEditingPeriods(false)
             }
             requestAnimationFrame(() => setOpenYearAfterEdit(false))

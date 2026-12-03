@@ -110,9 +110,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   const nextRowId = useRef(0)
   const alive = useRef(false)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
-  useEffect(() => {
-    if (inline && annualMode === 'initial') onInlineEditingChange?.(annualEditingAll)
-  }, [annualEditingAll, annualMode, inline, onInlineEditingChange])
   useLayoutEffect(() => {
     const modeChanged = previousAnnualMode.current !== annualMode
     const periodsChanged = previousAnnualPeriodsKey.current !== annualPeriodsKey
@@ -608,14 +605,15 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
               message={type === 'children_social_additional' && childrenRightStatus === 'has_right' ? 'Облікові періоди відсутні' : 'Облікових періодів немає'}
               description={type === 'children_social_additional' && childrenRightStatus === 'has_right' ? 'Додайте календарний рік для початку обліку відпустки.' : undefined}/> : null}
         {annualMode === 'initial' && inline && annualEditingAll && <div className="leave-inline-edit-actions">
-          <button type="button" className="secondary-button" disabled={busy} onClick={() => {
+          <button type="button" className="secondary-button" disabled={busy} onClick={() => confirmModalClose(
+            dateDirty || JSON.stringify(enteredRows) !== JSON.stringify(initialEnteredRows), () => {
             setRows(initial.current)
             setAnnualEditingAll(false)
             onInlineEditingChange?.(false)
             setError('')
             setRowError(undefined)
             onEditCancel?.()
-          }}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
+          }, form.current, { message: 'Якщо скасувати редагування, усі незбережені зміни облікових періодів буде втрачено.', confirmLabel: 'Скасувати редагування' })}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
           {(type !== 'children_social_additional' || rows.length > 0) && <button type="submit" className="primary-button" disabled={busy}>
             <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}
           </button>}
