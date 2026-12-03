@@ -29,7 +29,7 @@ export const periodLabel = (period: Period) => formatDate(period.periodStart) + 
 
 export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, childrenRightDuration, childrenYearOptions = [], initialAccountingIncomplete = false, initiallyAddCalendarYear = false, calendarYearReturnFocus, onCalendarYearModalOpened, onCalendarYearModalCancelled, onCalendarYearModalStaged, inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange }: {
   employeeId: string; employeeName?: string; periods: Period[]; type: PeriodLeaveType; typeLabel: string; navigationGuard: RefObject<NavigationGuard>
-  onClose: (dateWritten: boolean) => void; onSaved: (daysWritten: boolean, reviewCompleted?: boolean) => void
+  onClose: (dateWritten: boolean) => void; onSaved: (daysWritten: boolean, reviewCompleted?: boolean) => void | Promise<void>
   rightsReady?: boolean; historicalOnly?: boolean; closeLabel?: string
   serviceStart?: string | null; manualProposals?: ProposedLeavePeriod[]
   focusPeriodStart?: string
@@ -272,11 +272,11 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           if (completion.periodsSaved) onPartialSave?.()
           return
         }
+        await onSaved(completion.periodsSaved, true)
         if (annualMode === 'initial') {
           setAnnualEditingAll(false)
           onInlineEditingChange?.(false)
         }
-        onSaved(completion.periodsSaved, true)
         return
       }
       const result = await saveBalanceDraft(window.hromadaHR.leave, employeeId, date, changes)
@@ -307,14 +307,14 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
             onPartialSave?.()
             return
           }
-          onSaved(changes.length > 0, true)
+          await onSaved(changes.length > 0, true)
           return
         }
+        await onSaved(changes.length > 0, false)
         if (annualMode === 'initial') {
           setAnnualEditingAll(false)
           onInlineEditingChange?.(false)
         }
-        onSaved(changes.length > 0, false)
       }
     } finally {
       pending.current = false

@@ -21,6 +21,7 @@ import LeaveTypeIcon from './LeaveTypeIcon'
 
 type LoadedWorkspace = {
   key: string
+  refreshSequence: number
   data?: LeaveWorkspaceData
   attention?: LeavePeriodAttentionSummary
   attentionError?: string
@@ -35,7 +36,12 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   const employeeId = employee.id
   const [localRevision, setLocalRevision] = useState(0)
   const refreshRevision = revision + localRevision
-  const refresh = () => setLocalRevision(value => value + 1)
+  const refreshSequence = useRef(0)
+  const refreshWaiters = useRef<{ sequence: number; resolve: () => void }[]>([])
+  const refresh = (): Promise<void> => new Promise(resolve => {
+    refreshWaiters.current.push({ sequence: ++refreshSequence.current, resolve })
+    setLocalRevision(value => value + 1)
+  })
   const { today, throughDate } = useAccountingDate()
   const readKey = JSON.stringify([employeeId, refreshRevision, throughDate, today])
   const [loaded, setLoaded] = useState<LoadedWorkspace>()
@@ -54,6 +60,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
 
   useEffect(() => {
     let active = true
+    const requestRefreshSequence = refreshSequence.current
     async function load() {
       try {
         const api = window.hromadaHR.leave
@@ -65,15 +72,15 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
             .map(type => api.proposePeriods(employeeId, throughDate, type)),
         ] as const)
         if (!active) return
-        if (!balances.ok) { setLoaded({ key: readKey, error: personnelMessage(balances.error.code) }); return }
-        if (!records.ok) { setLoaded({ key: readKey, error: personnelMessage(records.error.code) }); return }
-        if (!rights.ok) { setLoaded({ key: readKey, error: personnelMessage(rights.error.code) }); return }
-        if (!initialReviews.ok) { setLoaded({ key: readKey, error: personnelMessage(initialReviews.error.code) }); return }
-        if (!serviceLeaveStart.ok) { setLoaded({ key: readKey, error: personnelMessage(serviceLeaveStart.error.code) }); return }
-        if (!omsServiceProjection.ok) { setLoaded({ key: readKey, error: personnelMessage(omsServiceProjection.error.code) }); return }
+        if (!balances.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(balances.error.code) }); return }
+        if (!records.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(records.error.code) }); return }
+        if (!rights.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(rights.error.code) }); return }
+        if (!initialReviews.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(initialReviews.error.code) }); return }
+        if (!serviceLeaveStart.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(serviceLeaveStart.error.code) }); return }
+        if (!omsServiceProjection.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(omsServiceProjection.error.code) }); return }
         const failedProposal = proposals.find(result => !result.ok)
-        if (failedProposal && !failedProposal.ok) { setLoaded({ key: readKey, error: personnelMessage(failedProposal.error.code) }); return }
-        setLoaded({ key: readKey, data: {
+        if (failedProposal && !failedProposal.ok) { setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: personnelMessage(failedProposal.error.code) }); return }
+        setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, data: {
           employeeId, balances: balances.data, rights: rights.data, initialBalanceReviews:initialReviews.data,
           serviceLeaveStart: serviceLeaveStart.data,
           omsServiceProjection:omsServiceProjection.data,
@@ -82,7 +89,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
         }, attention: attention.ok ? attention.data : undefined,
         attentionError: attention.ok ? undefined : personnelMessage(attention.error.code) })
       } catch {
-        if (active) setLoaded({ key: readKey, error: 'Не вдалося завантажити відомості про відпустки.' })
+        if (active) setLoaded({ key: readKey, refreshSequence: requestRefreshSequence, error: 'Не вдалося завантажити відомості про відпустки.' })
       }
     }
     void load()
@@ -91,6 +98,15 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
 
   const current = loaded && (loaded.key === readKey || loaded.data?.employeeId === employeeId) ? loaded : undefined
   const data = current?.data
+  useEffect(() => {
+    if (!current || current.key !== readKey) return
+    const completed = refreshWaiters.current.filter(waiter => waiter.sequence <= current.refreshSequence)
+    refreshWaiters.current = refreshWaiters.current.filter(waiter => waiter.sequence > current.refreshSequence)
+    completed.forEach(waiter => waiter.resolve())
+  }, [current?.key, current?.refreshSequence, readKey])
+  useEffect(() => () => {
+    refreshWaiters.current.splice(0).forEach(waiter => waiter.resolve())
+  }, [])
   const attentionItems = current?.attention?.items.filter(item => item.employeeId === employeeId) ?? []
   const history: RegistrationHistory = {
     records: data?.records ?? [], error: current?.error ?? '', loading: !current,

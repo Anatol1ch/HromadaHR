@@ -42,7 +42,7 @@ const reviewReasons = {
 export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireDate, data, employeeName, throughDate, today, attentionItems, attentionTarget, navigationGuard, returnFocus, onAttentionTargetHandled, onChanged, onOpenHistory, onClose }: {
   type: LeaveType; employeeId: string; employeeHireDate: string; data?: LeaveWorkspaceData; employeeName: string; throughDate: string; today: string
   attentionItems: LeavePeriodAttentionItem[]; attentionTarget?: { periodStart: string | null; requestId: number; reviewReason?: LeavePeriodAttentionItem['reviewReason'] } | null
-  navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onAttentionTargetHandled: () => void; onChanged: () => void
+  navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onAttentionTargetHandled: () => void; onChanged: () => Promise<void>
   onOpenHistory: (context: LeaveJournalContext) => void; onClose: () => void
 }) {
   const periodHeadingId = useId()
@@ -158,11 +158,11 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
     try {
       const result = await window.hromadaHR.leave.saveServiceLeaveStart(employeeId, date)
       if (!result.ok) { setPeriodSettingsError(personnelMessage(result.error.code)); return }
-      setOmsAcquiredDateEditing(false)
       setOmsAcquiredDateValue(date ?? '')
       setOmsAcquiredDateDraft(formatDateInput(date ?? ''))
       setOmsPeriodSettingsInitial(omsPeriodSettingsMode)
-      onChanged()
+      await onChanged()
+      setOmsAcquiredDateEditing(false)
       notifySystemToast('success', 'Налаштування збережено', 'Облікові періоди перераховано')
     } catch { setPeriodSettingsError('Не вдалося зберегти дату обліку.') }
     finally { omsAcquiredDatePending.current = false; setOmsAcquiredDateBusy(false) }
@@ -244,8 +244,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
             </div>}>
           {periodHeadingActions => <BalanceEditor inline actions={actions} employeeId={employeeId} periods={annualPeriods} type="annual_main"
               typeLabel={leaveWorkspaceLabels.annual_main} navigationGuard={navigationGuard}
-              onClose={() => onClose()} onSaved={(daysWritten, reviewCompleted) => {
-                onChanged()
+              onClose={() => onClose()} onSaved={async (daysWritten, reviewCompleted) => {
+                await onChanged()
                 if (reviewCompleted || daysWritten) notifySystemToast('success', 'Залишки збережено', 'Облік відпустки успішно оновлено')
                 setAnnualFocusPeriodStart(undefined)
               }}
@@ -267,8 +267,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
         setAnnualScenario(null)
         setAnnualFocusPeriodStart(undefined)
       }}
-      onSaved={() => {
-        onChanged()
+      onSaved={async () => {
+        await onChanged()
         notifySystemToast('success', 'Робочий період підтверджено', 'Облік відпустки успішно оновлено')
         setAnnualScenario(null)
         setAnnualFocusPeriodStart(undefined)
@@ -423,10 +423,10 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
             onConfirmInitialBalance={() => confirmAnnualInitialBalance('oms_service_additional')} completeInitialReviewOnSave
             onEditCancel={() => { partialPeriodSave.current = false; setEditingPeriods(false) }}
             onPartialSave={() => { partialPeriodSave.current = true }} onClose={dateWritten => { if (dateWritten) onChanged() }}
-            onSaved={(_daysWritten, _reviewCompleted) => {
+            onSaved={async (_daysWritten, _reviewCompleted) => {
               partialPeriodSave.current = false
+              await onChanged()
               setEditingPeriods(false)
-              onChanged()
               notifySystemToast('success', 'Залишки збережено', 'Облік відпустки успішно оновлено')
             }}/>
           return <>
@@ -459,7 +459,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
           closeLabel="Назад до огляду"
           onPartialSave={() => { partialPeriodSave.current = true }} childrenRightStatus={savedStatus === 'unknown' ? undefined : savedStatus}
           onClose={dateWritten => { if (!annualMain) showOverview(); if (dateWritten) onChanged() }}
-          onSaved={(_daysWritten, _reviewCompleted) => { if (!annualMain) showOverview(); onChanged(); notifySystemToast('success', 'Залишки збережено', 'Облік відпустки успішно оновлено') }}/>
+          onSaved={async (_daysWritten, _reviewCompleted) => { await onChanged(); if (!annualMain) showOverview(); notifySystemToast('success', 'Залишки збережено', 'Облік відпустки успішно оновлено') }}/>
       </section>}
     </>}
   </Modal>
@@ -497,7 +497,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
           {periodSettingsError && <Alert variant="error">{periodSettingsError}</Alert>}
         </div>
       </Modal>}
-      {type === 'oms_service_additional' && annualScenario === 'new' && data && <BalanceEditor employeeId={employeeId} periods={omsNewProposals} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={() => setAnnualScenario(null)} onSaved={() => { setAnnualScenario(null); onChanged(); notifySystemToast('success','Період підтверджено','Облік відпустки успішно оновлено') }} annualMode="new" automaticOmsPeriods annualProposals={omsNewProposals} annualThroughDate={throughDate} focusPeriodStart={omsNextProposal?.periodStart ?? omsAttentionPeriodStart ?? attentionTarget?.periodStart ?? undefined}/>}
+      {type === 'oms_service_additional' && annualScenario === 'new' && data && <BalanceEditor employeeId={employeeId} periods={omsNewProposals} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={() => setAnnualScenario(null)} onSaved={async () => { await onChanged(); setAnnualScenario(null); notifySystemToast('success','Період підтверджено','Облік відпустки успішно оновлено') }} annualMode="new" automaticOmsPeriods annualProposals={omsNewProposals} annualThroughDate={throughDate} focusPeriodStart={omsNextProposal?.periodStart ?? omsAttentionPeriodStart ?? attentionTarget?.periodStart ?? undefined}/>}
   </>
 }
 
@@ -506,7 +506,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   type: 'children_social_additional'; employeeId: string; throughDate: string; today: string
   data?: LeaveWorkspaceData; metrics?: ReturnType<typeof leaveBalanceOverviewMetrics>; periods: PeriodBalance[]
   proposals: import('../../../shared/leave').ProposedLeavePeriod[]
-  navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onChanged: () => void; onClose: () => void
+  navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onChanged: () => Promise<void>; onClose: () => void
 }) {
   const savedRight = data?.rights.find(right => right.leaveType === type)
   const savedStatus = savedRight?.status ?? ''
@@ -547,7 +547,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
       const saved = result.data.find(item => item.leaveType === type)
       setStatus(saved?.status ?? '')
       setDuration(saved?.durationDays === 10 || saved?.durationDays === 17 ? String(saved.durationDays) : '')
-      onChanged()
+      await onChanged()
     } catch { setError('Не вдалося зберегти право та тривалість. Повторіть спробу.') }
     finally { pending.current = false; setBusy(false) }
   }
@@ -610,7 +610,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
           childrenYearOptions={initialCandidates} childrenRightDuration={selectedDuration} initialAccountingIncomplete={accountingIncomplete} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={()=>setEditingPeriods(false)}
           onEditCancel={() => setEditingPeriods(false)}
           calendarYearReturnFocus={openYearAfterEdit ? rightStatusInput.current : undefined}
-          onSaved={()=>{setEditingPeriods(false);onChanged();notifySystemToast('success','Залишки збережено','Облік відпустки успішно оновлено')}}
+          onSaved={async()=>{await onChanged();setEditingPeriods(false);notifySystemToast('success','Залишки збережено','Облік відпустки успішно оновлено')}}
           onCalendarYearModalCancelled={() => {
             const returnToReadMode = restoreReadModeAfterYearCancel.current
             restoreReadModeAfterYearCancel.current = false
@@ -637,7 +637,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
       </LeaveAccountingPeriodsSection>
     </div>}
     {scenario && nextProposal && <BalanceEditor employeeId={employeeId} periods={[nextProposal]} type={type} typeLabel={leaveWorkspaceLabels[type]}
-      navigationGuard={navigationGuard} onClose={()=>setScenario(false)} onSaved={()=>{setScenario(false);onChanged();notifySystemToast('success','Період підтверджено','Облік відпустки успішно оновлено')}}
+      navigationGuard={navigationGuard} onClose={()=>setScenario(false)} onSaved={async()=>{await onChanged();setScenario(false);notifySystemToast('success','Період підтверджено','Облік відпустки успішно оновлено')}}
       annualMode="new" annualProposals={[nextProposal]} annualThroughDate={throughDate} focusPeriodStart={nextProposal.periodStart}/>}
   </Modal>
 }
