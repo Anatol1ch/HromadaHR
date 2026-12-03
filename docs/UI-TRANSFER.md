@@ -970,3 +970,7 @@ Reuse check remains read-only against HromadaAID SHA `364f547200ebd63f9a2fe6592f
 ## 9.12.17.8 — Група інструментів та налаштування ОМС
 
 Використано наявні `InfoSection`, `DateField`, `HelpTip`, Lucide icons і семантичні токени. Група Eye/EyeOff і Settings2 оформлена одним зовнішнім контейнером та окремими безрамковими 32 px кнопками; річний Eye лишається у тій самій групі без роздільника. Вкладена секція налаштувань ОМС показує автоматичну позначку лише за визначеної дати. Нових стилів Modal чи нової логіки збереження не додано.
+
+## Етап 9.12.17.9 — Еталон відпусток і Modal dividers
+
+Для наступних видів відпусток source of truth — `LeaveTypeManagerDialog.tsx`, `LeaveAccountingPeriodsSection.tsx`, `BalanceEditor.tsx`, `ZeroBalanceToggle.tsx`, `LeaveRightStatus.tsx`, а також токени й локальні стилі `employee-profile.css`/`leave.css`; shared primitives — `Modal`, `InfoSection`, `Alert`, `DataState`, `DictionaryTable` і `HelpTip`. Повторно використовувати композицію `annual_main`/`oms_service_additional`; предметні правила залишати у відповідних data sources/Main. Роздільники Modal централізовані в `src/styles/components.css`, з адаптивним inset, без змін структури/scroll/footer.

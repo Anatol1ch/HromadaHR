@@ -205,7 +205,7 @@
 .leave-record-status { display:inline-block; max-width:100%; padding:2px 7px; border-radius:var(--radius-control); font-size:11px; font-weight:600; }
 .leave-record-status.is-active { background:var(--feedback-success-bg); color:var(--feedback-success-text); }
 .leave-record-status.is-cancelled { background:var(--feedback-warning-bg); color:var(--feedback-warning-text); }
-.leave-design-dialog { width:min(840px,100%); max-width:100%; max-height:calc(100dvh - 2 * var(--modal-gutter)); }
+.leave-design-dialog { --modal-divider-inset:var(--modal-gutter); width:min(840px,100%); max-width:100%; max-height:calc(100dvh - 2 * var(--modal-gutter)); }
 .leave-design-dialog :is(.app-modal-header,.app-modal-content) { padding:var(--space-3) var(--modal-gutter); }
 .leave-design-dialog .app-modal-content { scroll-padding-block:var(--space-3); }
 .leave-design-dialog .info-section-icon .leave-type-icon { background:transparent; color:var(--accent); width:18px; height:18px; flex-basis:18px; }

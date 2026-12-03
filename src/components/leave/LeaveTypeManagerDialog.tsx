@@ -1,4 +1,4 @@
-import { Calculator, CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, CircleCheck, History, Info, Pencil, Settings2, ShieldCheck, Undo2, X } from 'lucide-react'
+import { Calculator, CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, CircleCheck, History, Pencil, Settings2, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType, type PeriodLeaveType, type PeriodBalance } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -489,7 +489,6 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
               </label>
             </div>}
           </section>
-          <p className="leave-period-settings-note"><Info size={15} aria-hidden="true"/>Збережені залишки не переносяться автоматично</p>
           {periodSettingsError && <Alert variant="error">{periodSettingsError}</Alert>}
         </div>
       </Modal>}
