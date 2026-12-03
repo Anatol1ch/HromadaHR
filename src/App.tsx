@@ -14,9 +14,8 @@ import DocumentsWorkspace from './components/documents/DocumentsWorkspace'
 import { useEffect, useRef, useState } from 'react'
 import { Activity, BookOpen, ChevronRight, CircleHelp, Code2, ArrowUpRight, FileText, Home, PanelLeftClose, PanelLeftOpen, Settings, UsersRound } from 'lucide-react'
 import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompactSidebar } from './lib/sidebar-preference'
-import Alert from './components/Alert'
 import communityCoat from '../assets/community-coat.png'
-import type { StorageErrorCode, StorageStatus } from '../shared/ipc'
+import type { StorageStatus } from '../shared/ipc'
 import SettingsPage from './components/SettingsPage'
 import HelpDialog from './components/HelpDialog'
 import RecoveryScreen from './components/RecoveryScreen'
@@ -75,45 +74,6 @@ function HomePage({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
   </div>
 }
 
-const storageErrors: Record<StorageErrorCode, string> = {
-  CORRUPT: 'Виявлено пошкодження локального сховища. Дані не замінено. Потрібна технічна допомога.',
-  UNSUPPORTED_SCHEMA: 'Версія або структура сховища не підтримується цим застосунком. Дані не змінено.',
-  FILESYSTEM: 'Немає доступу до локального сховища. Перевірте доступ і вільне місце на диску.',
-  BUSY: 'Локальне сховище зайняте. Закрийте інші програми, що можуть його використовувати, та перезапустіть застосунок.',
-  MIGRATION_FAILED: 'Не вдалося оновити структуру сховища. Потрібна технічна допомога.',
-  INITIALIZATION_FAILED: 'Не вдалося підготувати локальне сховище. Потрібна технічна допомога.',
-  BACKUP_REQUIRED: 'Оновлення сховища потребує захисної копії. Ця версія застосунку не виконує таке оновлення.',
-  RECOVERY_REQUIRED: 'Не вдалося завершити безпечне відновлення сховища. Потрібна технічна допомога; файли збережено.',
-  MISSING_DATABASE: 'Файл раніше створеної бази відсутній. Нову порожню базу не створено.',
-}
-
-function StorageNotice() {
-  const [status, setStatus] = useState<StorageStatus>({ state: 'initializing' })
-  useEffect(() => {
-    let active = true
-    let pending = false
-    const refresh = async () => {
-      if (pending) return
-      pending = true
-      try {
-        const result = await window.hromadaHR.storage.getStatus()
-        if (active) setStatus(result.ok ? result.data : { state: 'error', code: 'INITIALIZATION_FAILED' })
-      } catch {
-        if (active) setStatus({ state: 'error', code: 'INITIALIZATION_FAILED' })
-      }
-      finally { pending = false }
-    }
-    void refresh()
-    const timer = setInterval(() => { void refresh() }, 5000)
-    return () => { active = false; clearInterval(timer) }
-  }, [])
-  if (status.state === 'ready') return null
-  return <Alert variant={status.state === 'error' ? 'error' : 'info'}>
-    {status.state === 'error' ? storageErrors[status.code] :
-      status.state === 'closed' ? 'Локальне сховище закрито.' : 'Перевірка локального сховища…'}
-  </Alert>
-}
-
 export default function App() {
   const [active, setActive] = useState<SectionId>('home')
   const [preferredCompact, setPreferredCompact] = useState(() => readCompactSidebar({ getItem: key => window.localStorage.getItem(key) }))
@@ -150,9 +110,14 @@ export default function App() {
   const openControlEmployee=(issue:PersonnelIssue,done:()=>void=()=>{})=>requestEmployeeNavigation(issue,++intentSequence.current,navigationGuard.current,intent=>{setEmployeeProfileLabel(undefined);setEmployeeIntent(intent);setActive('employees')},done)
   useEffect(() => {
     let alive = true, pending = false, settled = false
+    let timer: number | undefined
     const accept = (status: StorageStatus) => {
       if (!alive) return
       setStorage(status)
+      if (status.state === 'ready' && timer !== undefined) {
+        clearInterval(timer)
+        timer = undefined
+      }
       if (!settled && status.state !== 'initializing') {
         settled = true
         void waitForStartupGate(startedAt.current, STARTUP_MINIMUM_MS, async () => status, Date.now, undefined, value => value.state !== 'ready')
@@ -169,8 +134,8 @@ export default function App() {
       finally { pending = false }
     }
     void refresh()
-    const timer = setInterval(() => { void refresh() }, 1000)
-    return () => { alive = false; clearInterval(timer) }
+    timer = window.setInterval(() => { void refresh() }, 1000)
+    return () => { alive = false; if (timer !== undefined) clearInterval(timer) }
   }, [])
   const current = sections.find(section => section.id === active)!
   const compactSidebar = isCompactSidebar(narrowViewport, preferredCompact)
@@ -230,7 +195,6 @@ export default function App() {
       </header>
       <DocumentNavigationContext.Provider value={openDocument}><main id="workspace-content" tabIndex={-1}
         className="content home-content">
-        <StorageNotice />
         {active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
