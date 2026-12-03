@@ -514,11 +514,13 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   const [duration, setDuration] = useState(savedDuration)
   const [editingPeriods, setEditingPeriods] = useState(false)
   const [openYearAfterEdit, setOpenYearAfterEdit] = useState(false)
+  const restoreReadModeAfterYearCancel = useRef(false)
   const [scenario, setScenario] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [actions, setActions] = useState<HTMLDivElement | null>(null)
   const [periodsEditing, setPeriodsEditing] = useState(false)
+  const rightStatusInput = useRef<HTMLInputElement>(null)
   const pending = useRef(false)
   const overview = useRef<HTMLDivElement>(null)
   const dirty = status !== savedStatus || duration !== savedDuration
@@ -565,7 +567,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
         <fieldset className="leave-children-right-fieldset"><legend className="visually-hidden">Статус права на відпустку</legend>
           <div className="leave-right-switch">
             {[{value:'',label:'Не перевірено',Icon:CircleHelp},{value:'has_right',label:'Право є',Icon:CheckCircle2},{value:'no_right',label:'Права немає',Icon:CircleMinus}].map(({value,label,Icon}) =>
-              <label key={value}><input type="radio" name="children-leave-right" value={value} checked={status===value} disabled={busy||editingPeriods}
+              <label key={value}><input ref={value === '' ? rightStatusInput : undefined} type="radio" name="children-leave-right" value={value} checked={status===value} disabled={busy||editingPeriods}
                 onChange={() => { setStatus(value); if(value!=='has_right')setDuration('') }}/><span className={value === '' ? 'is-unknown' : `is-${value}`}><Icon size={15} aria-hidden="true"/>{label}</span></label>)}</div>
         </fieldset>
         {status === 'has_right' && <div className="leave-children-duration">
@@ -592,15 +594,31 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
       </InfoSection>}
       <LeaveAccountingPeriodsSection className="leave-annual-hub-section leave-annual-periods-section" editing={editingPeriods}
         controls={!editingPeriods && accountingPeriods.length>0 ? <ZeroBalanceToggle hidden={zero.targetHidden} disabled={zero.disabled} onClick={zero.toggle}/> : undefined}
-        nextPeriod={<>{!editingPeriods && right === 'has_right' && initialCandidates.length > 0 && <ChildrenAddYearCallout onClick={() => { setOpenYearAfterEdit(true); setEditingPeriods(true) }}/>}
+        nextPeriod={(nextProposal || (!editingPeriods && right === 'has_right' && initialCandidates.length > 0)) ? <>
+          {!editingPeriods && right === 'has_right' && initialCandidates.length > 0 && <ChildrenAddYearCallout onClick={() => { restoreReadModeAfterYearCancel.current = true; setOpenYearAfterEdit(true); setEditingPeriods(true) }}/>}
           {nextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
           <div className="leave-annual-next-period-copy"><strong>Поточний календарний рік</strong><span>{formatDate(nextProposal.periodStart)}–{formatDate(nextProposal.periodEnd)} · {nextProposal.suggestedDays} к. дн.</span></div>
-          <button type="button" className="secondary-button" disabled={periodsEditing||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</>}>
+          <button type="button" className="secondary-button" disabled={periodsEditing||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</> : undefined}>
         {headingActions => <>{editingPeriods ? <BalanceEditor inline actions={actions} employeeId={employeeId} periods={accountingPeriods}
           childrenYearOptions={initialCandidates} childrenRightDuration={selectedDuration} initialAccountingIncomplete={accountingIncomplete} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={()=>setEditingPeriods(false)}
+          calendarYearReturnFocus={openYearAfterEdit ? rightStatusInput.current : undefined}
           onSaved={()=>{setEditingPeriods(false);onChanged();notifySystemToast('success','Залишки збережено','Облік відпустки успішно оновлено')}}
-          onInlineEditingChange={setPeriodsEditing} periodHeadingActions={headingActions} annualMode="initial" initiallyEditing
-          initiallyAddCalendarYear={openYearAfterEdit} onCalendarYearModalOpened={() => setOpenYearAfterEdit(false)}
+          onInlineEditingChange={isEditing => { setPeriodsEditing(isEditing); if (!isEditing) {
+            restoreReadModeAfterYearCancel.current = false
+            setOpenYearAfterEdit(false)
+            setEditingPeriods(false)
+          } }} onCalendarYearModalCancelled={() => {
+            if (!restoreReadModeAfterYearCancel.current) return
+            restoreReadModeAfterYearCancel.current = false
+            setPeriodsEditing(false)
+            setEditingPeriods(false)
+            requestAnimationFrame(() => setOpenYearAfterEdit(false))
+          }} onCalendarYearModalStaged={() => {
+            restoreReadModeAfterYearCancel.current = false
+            requestAnimationFrame(() => setOpenYearAfterEdit(false))
+          }}
+          periodHeadingActions={headingActions} annualMode="initial" initiallyEditing
+          initiallyAddCalendarYear={openYearAfterEdit}
           childrenRightStatus={right==='has_right'?'has_right':right==='no_right'?'no_right':undefined}/>
           : accountingPeriods.length>0 ? <DictionaryTable label="Облікові періоди додаткової відпустки на дітей" className="leave-table leave-annual-scenario-table is-accounting" empty={zero.emptyByFilter ? 'Усі внесені періоди мають нульовий залишок' : undefined} columns={[
               {label:'Рік',width:'52%'},{label:'Внесено',width:'16%',className:'leave-annual-number'},{label:'Використано',width:'16%',className:'leave-annual-number'},{label:'Залишок',width:'16%',className:'leave-annual-number'}

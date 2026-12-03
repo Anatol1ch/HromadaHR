@@ -293,17 +293,17 @@
 .leave-child-year-range { border-color:var(--border-accent); background:var(--accent-soft); }
 .leave-child-year-range > strong { color:var(--accent-hover); font-size:1rem; font-weight:650; font-variant-numeric:tabular-nums; }
 .leave-child-year-days { display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem,13rem); align-items:center; gap:var(--space-3); }
-.leave-child-year-days > label { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1); min-width:0; color:var(--color-text); font-size:.8125rem; }
+.leave-child-year-days > label { display:flex; align-items:center; gap:var(--space-1); min-width:0; color:var(--color-text); font-size:.8125rem; }
 .leave-child-year-days-label { display:inline-flex; align-items:center; gap:var(--space-1); }
-.leave-child-year-days > label > small { flex-basis:100%; color:var(--color-text-secondary); font-size:.75rem; font-weight:400; }
-.leave-child-year-days-field { max-width:100%; }
-.leave-child-year-days-field input { width:min(100%,6.5rem); min-height:var(--control-height-compact); margin-inline:auto; text-align:center; font-variant-numeric:tabular-nums; }
+.leave-child-year-days-field { width:6.5rem; max-width:100%; justify-self:end; }
+.leave-child-year-days-field input { width:100%; min-height:var(--control-height-compact); text-align:center; font-variant-numeric:tabular-nums; }
 .leave-child-year-days-field .recipient-field-error { grid-column:1/-1; }
 .leave-children-hub .leave-right-switch { border-color:var(--border-accent); background:var(--accent-soft); }
 .leave-children-hub .leave-right-switch span { border-color:transparent; background:transparent; transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease; }
 .leave-children-hub .leave-right-switch input:checked + span { border-color:transparent; background:var(--surface-card); color:var(--color-text-secondary); }
 .leave-children-hub .leave-right-switch input:checked + span.is-has_right { color:var(--feedback-success-text); }
 .leave-children-hub .leave-right-switch input:checked + span.is-no_right { color:var(--feedback-warning-text); }
+.leave-children-hub .leave-right-switch.leave-children-duration-switch input:checked + span:not(.is-unset) { color:var(--accent-hover); font-weight:600; }
 .leave-children-hub .leave-right-switch input:focus-visible + span { outline-offset:1px; }
 @media (prefers-reduced-motion:reduce) { .leave-children-hub .leave-right-switch span { transition:none; } }
 @media (max-width: 32rem) {
@@ -312,7 +312,7 @@
   .leave-child-year-callout-copy { flex-basis:calc(100% - 3rem); }
   .leave-child-year-callout > button { width:100%; }
   .leave-child-year-days { grid-template-columns:minmax(0,1fr); }
-  .leave-child-year-days-field { width:min(100%,13rem); justify-self:end; }
+  .leave-child-year-days-field { width:min(100%,6.5rem); justify-self:end; }
   .leave-accounting-total-label { gap:var(--space-1); }
 }
 .leave-oms-personnel-right { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-top:var(--space-2); padding-top:var(--space-2); border-top:1px solid var(--border-surface); }

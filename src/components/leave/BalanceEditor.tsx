@@ -16,7 +16,7 @@ import Alert from '../Alert'
 import ConfirmDialog from '../ConfirmDialog'
 import DateField from '../DateField'
 import DictionaryTable from '../DictionaryTable'
-import Modal from '../Modal'
+import Modal, { confirmModalClose } from '../Modal'
 import ValidatedInput from '../ValidatedInput'
 import LeaveAccountingTotalsRow from './LeaveAccountingTotalsRow'
 import ChildrenAddYearCallout from './ChildrenAddYearCallout'
@@ -27,7 +27,7 @@ import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, 
 
 export const periodLabel = (period: Period) => formatDate(period.periodStart) + '–' + formatDate(period.periodEnd)
 
-export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, childrenRightDuration, childrenYearOptions = [], initialAccountingIncomplete = false, initiallyAddCalendarYear = false, onCalendarYearModalOpened, inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange }: {
+export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, childrenRightDuration, childrenYearOptions = [], initialAccountingIncomplete = false, initiallyAddCalendarYear = false, calendarYearReturnFocus, onCalendarYearModalOpened, onCalendarYearModalCancelled, onCalendarYearModalStaged, inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange }: {
   employeeId: string; employeeName?: string; periods: Period[]; type: PeriodLeaveType; typeLabel: string; navigationGuard: RefObject<NavigationGuard>
   onClose: (dateWritten: boolean) => void; onSaved: (daysWritten: boolean, reviewCompleted?: boolean) => void
   rightsReady?: boolean; historicalOnly?: boolean; closeLabel?: string
@@ -37,7 +37,10 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
   childrenYearOptions?: ProposedLeavePeriod[]
   initialAccountingIncomplete?: boolean
   initiallyAddCalendarYear?: boolean
+  calendarYearReturnFocus?: HTMLElement | null
   onCalendarYearModalOpened?: () => void
+  onCalendarYearModalCancelled?: () => void
+  onCalendarYearModalStaged?: () => void
   initialReviewConfirmed?: boolean; initialReviewRequired?: boolean; annualProposals?: ProposedLeavePeriod[]; annualThroughDate?: string
   onConfirmInitialBalance?: () => Promise<string | null>
   actions?: HTMLElement | null; onPartialSave?: () => void
@@ -502,6 +505,13 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     setAddingYear(true)
     onCalendarYearModalOpened?.()
   }, [initiallyAddCalendarYear, onCalendarYearModalOpened])
+  function closeCalendarYearModal() {
+    navigationGuard.current(() => {
+      setAddingYear(false)
+      setYearDraft(''); setYearDays(''); setYearError('')
+      onCalendarYearModalCancelled?.()
+    })
+  }
   function stageCalendarYear() {
     const period = childYears.find(item => item.periodStart === yearDraft)
     const amount = yearDays.trim()
@@ -517,6 +527,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       ('period' in a ? a.period.periodStart : '').localeCompare('period' in b ? b.period.periodStart : '')))
     setAddingYear(false)
     setYearDraft(''); setYearDays(''); setYearError('')
+    onCalendarYearModalStaged?.()
     requestAnimationFrame(() => {
       const row = Array.from(form.current?.querySelectorAll<HTMLElement>('[data-period-start]') ?? [])
         .find(candidate => candidate.dataset.periodStart === period.periodStart)
@@ -595,7 +606,8 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           ]} footer={annualMode === 'initial' ? <LeaveAccountingTotalsRow totals={initialTableTotals} preview={initialHasChanges}/> : undefined}>{annualMode === 'initial' && !annualEditingAll && zeroVisibility.emptyByFilter
             ? <tr><td colSpan={4}><DataState kind="empty" compact message="Усі внесені періоди мають нульовий залишок"/></td></tr>
             : (annualMode === 'initial' && !annualEditingAll ? zeroVisibility.visibleRows : rows).map(row => renderRow({ row, index: rows.indexOf(row) }))}</DictionaryTable> : annualMode !== 'new' && !rows.length
-            ? <DataState kind="empty" compact icon={<CalendarDays size={16} aria-hidden="true"/>}
+            ? <DataState kind="empty" compact className={type === 'children_social_additional' ? 'leave-oms-empty-state' : undefined}
+              icon={<CalendarDays size={type === 'children_social_additional' ? 17 : 16} aria-hidden="true"/>}
               message={type === 'children_social_additional' && childrenRightStatus === 'has_right' ? 'Облікові періоди відсутні' : 'Облікових періодів немає'}
               description={type === 'children_social_additional' && childrenRightStatus === 'has_right' ? 'Додайте календарний рік для початку обліку відпустки.' : undefined}/> : null}
         {annualMode === 'initial' && inline && type === 'children_social_additional' && childYears.length > 0 && <ChildrenAddYearCallout disabled={busy} onClick={() => {
@@ -640,12 +652,10 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       </button></div>}
       {inline && error && <Alert variant="error">{error}</Alert>}
     </form>
-    {addingYear && <Modal title="Додавання календарного року" headerIcon={<CalendarPlus size={18} aria-hidden="true"/>} size="compact"
-      className="leave-child-year-modal" dirty={!!yearDraft || !!yearDays} onClose={() => navigationGuard.current(() => {
-        setAddingYear(false); setYearDraft(''); setYearDays(''); setYearError('')
-      })}
+    {addingYear && <Modal title="Додавання календарного року" headerIcon={<CalendarPlus size={18} aria-hidden="true"/>} size="compact" returnFocus={calendarYearReturnFocus}
+      className="leave-child-year-modal" dirty={!!yearDraft || !!yearDays} onClose={closeCalendarYearModal}
       footer={<div className="leave-manager-actions">
-        <button type="button" className="secondary-button" onClick={() => { setAddingYear(false); setYearDraft(''); setYearDays(''); setYearError('') }}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>
+        <button type="button" className="secondary-button" onClick={() => confirmModalClose(!!yearDraft || !!yearDays, closeCalendarYearModal)}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>
         <button type="button" className="primary-button" disabled={!yearDraft || !yearDays.trim()} onClick={stageCalendarYear}><Check size={16} aria-hidden="true"/>Додати період</button>
       </div>}>
       <div className="leave-annual-new-period leave-child-year-modal-content">
@@ -664,7 +674,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
             <Calculator size={17} aria-hidden="true"/><span><strong>Рекомендована тривалість – {childrenRightDuration} к. дн.</strong><small>Відповідно до встановленої тривалості відпустки.</small></span>
           </div> : null}
           <div className="leave-child-year-days">
-            <label htmlFor={formId + '-initial-days'}><span className="leave-child-year-days-label"><strong>Початковий залишок, к. дн.</strong><HelpTip label="Фактичний початковий залишок" text="Вкажіть фактичну кількість невикористаних днів за обраний рік. Рекомендоване значення є лише пропозицією і не підтверджує історичний залишок автоматично."/></span><small>Фактична кількість невикористаних днів</small></label>
+            <label htmlFor={formId + '-initial-days'}><span className="leave-child-year-days-label"><strong>Початковий залишок, к. дн.</strong><HelpTip label="Фактичний початковий залишок" text="Вкажіть фактичну кількість невикористаних днів за обраний рік. Рекомендоване значення є лише пропозицією і не підтверджує історичний залишок автоматично."/></span></label>
             <div className="recipient-field leave-annual-new-days leave-child-year-days-field">
               <ValidatedInput id={formId + '-initial-days'} className="leave-annual-days-input" type="text" inputMode="numeric" required pattern="[0-9]+" value={yearDays} aria-label="Початковий залишок у календарних днях" aria-invalid={!!yearError || undefined} aria-describedby={yearError ? formId + '-initial-days-error' : undefined}
                 onChange={event => { setYearDays(event.target.value); setYearError('') }}/>
