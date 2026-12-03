@@ -540,8 +540,11 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
               ? selectedNewPeriod.periodStart > today ? 'Майбутній період' : selectedNewPeriod.periodEnd >= today ? 'Поточний період' : 'Непідтверджений період'
               : selectedNewPeriod.periodStart > today ? 'Майбутній робочий період' : selectedNewPeriod.periodEnd >= today ? 'Поточний робочий період' : 'Минулий непідтверджений період'}</span>
           </div>
-          {service && projection.value?.status === 'calculated' && 'suggestedDays' in selectedNewPeriod && typeof selectedNewPeriod.suggestedDays === 'number' && <div className="leave-oms-period-recommendation">
+          {service && projection.value?.status === 'calculated' && 'suggestedDays' in selectedNewPeriod && typeof selectedNewPeriod.suggestedDays === 'number' && <div className="leave-period-recommendation">
             <Calculator size={17} aria-hidden="true"/><span><strong>Тривалість визначено автоматично</strong><small>Кількість днів запропоновано відповідно до розрахованого стажу служби в ОМС на початок періоду.</small></span>
+          </div>}
+          {!service && 'suggestedDays' in selectedNewPeriod && selectedNewPeriod.suggestedDays === 30 && <div className="leave-period-recommendation">
+            <Calculator size={17} aria-hidden="true"/><span><strong>Запропоновано стандартну тривалість</strong><small>Для нового робочого періоду автоматично запропоновано 30 календарних днів щорічної основної відпустки</small></span>
           </div>}
           <div className="leave-annual-duration-row">
             <span className="leave-annual-duration-copy"><span className="leave-annual-duration-heading"><strong>Тривалість відпустки, к. дн.</strong>

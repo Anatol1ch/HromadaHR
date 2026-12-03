@@ -288,13 +288,14 @@
 .leave-accounting-periods-section { min-width:0; }
 .leave-accounting-periods-section > .info-section-heading { align-items:center; }
 .leave-accounting-periods-section > .info-section-heading .info-section-action { margin-inline-start:auto; }
-.leave-period-tools { display:flex; align-items:center; min-width:0; margin-inline-end:var(--space-2); overflow:hidden; border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); }
-.leave-period-tools > .leave-period-settings-button { flex:none; border:0; border-radius:0; background:transparent; }
-.leave-period-tools > .leave-period-settings-button:hover:not(:disabled) { background:var(--surface-panel); }
-.leave-period-tools-status { display:flex; align-items:center; min-width:2rem; min-height:2rem; border-inline-start:1px solid var(--border-surface); }
+.leave-period-tools { display:flex; align-items:center; gap:var(--space-1); min-width:0; margin-inline-end:var(--space-2); padding:3px; border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); }
+.leave-period-tools > .leave-period-settings-button { flex:none; }
+.leave-period-tools-divider { width:1px; height:1.25rem; flex:none; background:var(--border-surface); }
+.leave-period-tools-status { display:flex; align-items:center; min-width:2rem; min-height:2rem; }
 .leave-period-tools-status:empty { display:none; }
-.leave-period-tools-status .leave-zero-balance-toggle { border:0; border-radius:0; background:transparent; }
-.leave-period-tools-status .leave-zero-balance-toggle:hover:not(:disabled) { background:var(--surface-panel); }
+.leave-period-tools-status .leave-zero-balance-toggle { flex:none; }
+.leave-period-tools .leave-period-settings-button,
+.leave-period-tools-status .leave-zero-balance-toggle { transition:background var(--motion-duration-fast) ease,border-color var(--motion-duration-fast) ease,color var(--motion-duration-fast) ease; }
 .leave-period-tools-status .leave-zero-balance-toggle.is-active { background:var(--accent-soft); }
 .leave-accounting-periods-content { display:grid; gap:var(--space-3); min-width:0; padding:var(--space-2); border:1px solid transparent; border-radius:var(--radius-control); transition:border-color 200ms ease,background-color 200ms ease; }
 .leave-accounting-periods-content.is-editing { border:1px solid var(--border-accent); border-radius:var(--radius-control); background:color-mix(in srgb,var(--surface-panel) 92%,var(--accent-soft)); }
@@ -311,16 +312,20 @@
 .leave-period-settings-mode > button:hover { background:var(--surface-card); }
 .leave-period-settings-mode > button.is-selected { background:var(--surface-card); color:var(--accent-hover); font-weight:600; }
 .leave-period-settings-mode > button:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
-.leave-period-settings-auto { display:grid; justify-items:center; gap:var(--space-1); padding:var(--space-3); border-radius:var(--radius-control); background:var(--surface-card); text-align:center; }
+.leave-period-settings-section { display:grid; gap:var(--space-3); min-width:0; padding:var(--space-4); border:1px solid var(--border-accent); border-radius:var(--radius-panel); background:var(--accent-soft); }
+.leave-period-settings-section > h3 { display:flex; align-items:center; gap:var(--space-2); margin:0; color:var(--color-text); font-size:.9375rem; font-weight:600; }
+.leave-period-settings-section > h3 > svg { color:var(--accent-hover); }
+.leave-period-settings-section > p { margin:0; color:var(--color-text-secondary); font-size:.8125rem; line-height:1.45; }
+.leave-period-settings-auto { display:grid; justify-items:center; gap:var(--space-1); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); text-align:center; }
 .leave-period-settings-auto > span,.leave-period-settings-auto > small { color:var(--color-text-secondary); font-size:.8125rem; }
 .leave-period-settings-auto > strong { color:var(--accent-hover); font-variant-numeric:tabular-nums; }
-.leave-period-settings-auto > strong { width:100%; padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); }
+.leave-period-settings-auto > strong { width:100%; padding:var(--space-2); border-radius:var(--radius-control); background:var(--surface-panel); }
 .leave-period-settings-modal .app-modal-header-icon { display:grid!important; width:2rem; height:2rem; place-items:center; border-radius:var(--radius-control); background:var(--accent-soft); color:var(--accent-hover)!important; }
-.leave-oms-period-recommendation { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-3); border:1px solid var(--feedback-success-border); border-radius:var(--radius-control); background:var(--feedback-success-bg); color:var(--feedback-success-text); }
-.leave-oms-period-recommendation > svg { flex:none; }
-.leave-oms-period-recommendation > span { display:grid; gap:2px; min-width:0; }
-.leave-oms-period-recommendation strong { font-size:.8125rem; font-weight:600; }
-.leave-oms-period-recommendation small { font-size:.75rem; line-height:1.4; }
+.leave-period-recommendation { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-3); border:1px solid var(--feedback-success-border); border-radius:var(--radius-control); background:var(--feedback-success-bg); color:var(--feedback-success-text); }
+.leave-period-recommendation > svg { flex:none; }
+.leave-period-recommendation > span { display:grid; gap:2px; min-width:0; }
+.leave-period-recommendation strong { font-size:.8125rem; font-weight:600; }
+.leave-period-recommendation small { font-size:.75rem; line-height:1.4; }
 .leave-oms-empty-state.ui-data-state-compact { min-height:0; flex-direction:column; justify-content:center; gap:var(--space-2); padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-card); text-align:center; }
 .leave-oms-empty-state > svg { box-sizing:content-box; width:1.0625rem; height:1.0625rem; padding:var(--space-2); border-radius:var(--radius-control); background:var(--accent-soft); color:var(--accent-hover); }
 .leave-oms-empty-state > div > strong { color:var(--color-text); font-weight:600; }
@@ -510,4 +515,4 @@
 /* Keep the shared divider visually separate from the next-period card. */
 .leave-period-next-boundary { display:grid; gap:var(--space-3); margin-inline:var(--space-2); }
 .leave-period-next-boundary .leave-annual-next-period { margin:0; padding:var(--space-3); border-top:0; }
-.leave-oms-period-recommendation { border-color:var(--feedback-success-border); background:var(--feedback-success-bg); }
+.leave-period-recommendation { border-color:var(--feedback-success-border); background:var(--feedback-success-bg); }

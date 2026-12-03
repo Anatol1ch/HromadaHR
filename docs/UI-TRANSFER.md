@@ -962,3 +962,7 @@ Reuse check remains read-only against HromadaAID SHA `364f547200ebd63f9a2fe6592f
 ## 9.12.17.6 — Уніфікація періодного обліку
 
 Повторно використані наявні InfoSection, Modal, DateField, BalanceEditor, ZeroBalanceToggle і дизайн-токени через спільну LeaveAccountingPeriodsSection. Стиль та компонування зведені до єдиного HR-патерну; предметне формування періодів залишено окремим. Раніше перевірений read-only SHA HromadaAID: 364f547200ebd63f9a2fe6592fae0768e77e9eb9; нового аналога для керування періодами не виявлено, тому новий код із HromadaAID не переносився.
+
+## 9.12.17.7 — Спільне полірування періодів
+
+Використано наявні HromadaHR `InfoSection`, `Alert`, `Modal`, `DateField`, Lucide icons і семантичні токени; нового коду з HromadaAID не переносили. Спільний `LeaveAccountingPeriodsSection` відображає інструменти та попередження про початковий облік перед таблицею. Підтвердження нового періоду повторно використовує спільну форму з авторитетними рекомендаціями для annual_main та OMS.
