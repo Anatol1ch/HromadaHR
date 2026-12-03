@@ -8,6 +8,7 @@ import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balanc
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import DataState from '../DataState'
+import AsyncActionButton from '../AsyncActionButton'
 import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Calculator, Check, Pencil, Plus, Undo2, X } from 'lucide-react'
 import type { LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
 import { formatDate, formatDateInput, parseDateInput } from '../../lib/dates'
@@ -386,16 +387,15 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       setRowError(undefined)
     }}>Скасувати редагування</button>}
     {!(annualMode === 'initial' && annualEditingAll) && <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(returnToParent)}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>}
-    {annualMode === 'initial' && annualEditingAll && <button type="submit" form={formId} className="primary-button" disabled={busy}>
-      <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти періоди'}
-    </button>}
-    {annualMode === 'new' && newPeriodStart && <button type="submit" form={formId} className="primary-button" disabled={busy || !selectedNewPeriod}>
-      <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Підтвердити період'}
-    </button>}
+    {annualMode === 'initial' && annualEditingAll && <AsyncActionButton type="submit" form={formId} className="primary-button"
+      pending={busy} icon={<Check size={16} aria-hidden="true"/>} label="Зберегти періоди" pendingLabel="Зберігаємо…" />}
+    {annualMode === 'new' && newPeriodStart && <AsyncActionButton type="submit" form={formId} className="primary-button"
+      disabled={!selectedNewPeriod} pending={busy} icon={<Check size={16} aria-hidden="true"/>} label="Підтвердити період" pendingLabel="Підтверджуємо…" />}
   </>
   const saveActions = annualMode ? annualActions : <>
     <button type="button" className="secondary-button" disabled={busy} onClick={() => close(returnToParent)}>{closeLabel}</button>
-    <button type="submit" form={formId} className="primary-button" disabled={busy}><Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : inline ? 'Зберегти періоди' : 'Зберегти'}</button>
+    <AsyncActionButton type="submit" form={formId} className="primary-button" pending={busy} icon={<Check size={16} aria-hidden="true"/>}
+      label={inline ? 'Зберегти періоди' : 'Зберегти'} pendingLabel="Зберігаємо…" />
   </>
   const footer = <div className="leave-dialog-footer">
       {error && <Alert variant="error">{error}</Alert>}
@@ -614,9 +614,8 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
             setRowError(undefined)
             onEditCancel?.()
           }, form.current, { message: 'Якщо скасувати редагування, усі незбережені зміни облікових періодів буде втрачено.', confirmLabel: 'Скасувати редагування' })}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
-          {(type !== 'children_social_additional' || rows.length > 0) && <button type="submit" className="primary-button" disabled={busy}>
-            <Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}
-          </button>}
+          {(type !== 'children_social_additional' || rows.length > 0) && <AsyncActionButton type="submit" className="primary-button" pending={busy}
+            icon={<Check size={16} aria-hidden="true"/>} label="Зберегти" pendingLabel="Зберігаємо…" />}
         </div>}
         {annualMode === 'initial' && !annualEditingAll && <button type="button" className="primary-button leave-annual-edit-all"
           disabled={busy} onClick={beginInitialBalanceEdit}><Pencil size={16} aria-hidden="true"/>Редагувати залишки</button>}

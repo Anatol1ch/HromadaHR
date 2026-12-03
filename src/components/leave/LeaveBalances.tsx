@@ -220,7 +220,7 @@ export default function LeaveBalances({ employeeId, hireDate, navigationGuard, e
         notifySystemToast('success', daysWritten ? 'Залишки збережено' : 'Дату набуття права збережено',
           daysWritten ? 'Підтверджені величини оновлено.' : 'Пропозиції періодів оновлено.')
       }} />}
-    {deleting && <ConfirmDialog title="Вилучити підтвердження?" confirmLabel="Вилучити" error={deleteError}
+    {deleting && <ConfirmDialog title="Вилучити підтвердження?" confirmLabel="Вилучити" busyLabel="Вилучаємо…" asyncFeedback error={deleteError}
       message={`Підтверджені дні за період ${periodLabel(deleting)} буде вилучено. Підтвердження можна внести повторно за чинними правилами.`}
       onCancel={() => setDeleting(null)} onConfirm={() => remove(deleting)} />}
   </section>

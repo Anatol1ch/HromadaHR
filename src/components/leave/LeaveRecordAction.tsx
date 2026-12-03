@@ -166,7 +166,7 @@ function CancelRegistration({ record, employeeName, navigationGuard, onClose, on
     } catch { await verify() }
     finally { pending.current = false; if (alive.current) setBusy(false) }
   }
-  return <ConfirmDialog title="Скасувати реєстрацію відпустки?" confirmLabel="Скасувати реєстрацію"
+  return <ConfirmDialog title="Скасувати реєстрацію відпустки?" confirmLabel="Скасувати реєстрацію" busyLabel="Скасовуємо…" asyncFeedback
     message={<div ref={owner} className="leave-layout">
       <p><strong>{employeeName}</strong> <HelpTip label="Що означає скасування" text="Реєстрація залишається в журналі. Списані за нею дні знову доступні. Скасування запису не скасовує виданий кадровий документ." /></p>
       <p>{leaveLabels[record.leaveType]} · {formatDate(record.startDate)}–{formatDate(record.endDate)} · {record.usedDays} днів</p>

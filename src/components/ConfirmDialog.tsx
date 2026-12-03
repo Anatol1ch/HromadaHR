@@ -2,6 +2,7 @@ import Alert from './Alert'
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AlertTriangle, Check, CircleCheck, Undo2, X } from 'lucide-react'
 import Modal from './Modal'
+import AsyncActionButton from './AsyncActionButton'
 import { finishCloseConfirmation, getCloseConfirmation, subscribeCloseConfirmation } from './closeConfirmation'
 
 type ConfirmDialogProps = {
@@ -15,6 +16,7 @@ type ConfirmDialogProps = {
   confirmIcon?: ReactNode
   cancelIcon?: ReactNode
   busyLabel?: string
+  asyncFeedback?: boolean
   confirmDisabled?: boolean
   error?: string
   layout?: 'summary' | 'footer'
@@ -22,7 +24,7 @@ type ConfirmDialogProps = {
   onCancel: () => void
 }
 
-export default function ConfirmDialog({ title, description, message, children, variant = 'danger', confirmLabel, cancelLabel = 'Скасувати', confirmIcon, cancelIcon, busyLabel = 'Виконуємо…', confirmDisabled = false, error, layout, onConfirm, onCancel }: ConfirmDialogProps) {
+export default function ConfirmDialog({ title, description, message, children, variant = 'danger', confirmLabel, cancelLabel = 'Скасувати', confirmIcon, cancelIcon, busyLabel = 'Виконуємо…', asyncFeedback = false, confirmDisabled = false, error, layout, onConfirm, onCancel }: ConfirmDialogProps) {
   const messageId = useId()
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
@@ -38,7 +40,13 @@ export default function ConfirmDialog({ title, description, message, children, v
   const HeaderIcon = variant === 'primary' ? CircleCheck : AlertTriangle
   const actions = <div className="confirm-dialog-actions">
     <button type="button" className="secondary-button" data-modal-autofocus disabled={busy} onClick={cancel}>{cancelIcon}{cancelLabel}</button>
-    <button type="button" className="confirm-dialog-confirm" disabled={busy || confirmDisabled} onClick={() => void confirmAction()}>{confirmIcon ?? <Check size={17} aria-hidden="true"/>}{busy ? busyLabel : confirmLabel}</button>
+    {asyncFeedback
+      ? <AsyncActionButton type="button" className="confirm-dialog-confirm" disabled={confirmDisabled} pending={busy}
+        icon={confirmIcon ?? <Check size={17} aria-hidden="true"/>} label={confirmLabel} pendingLabel={busyLabel}
+        onClick={() => void confirmAction()}/>
+      : <button type="button" className="confirm-dialog-confirm" disabled={busy || confirmDisabled} onClick={() => void confirmAction()}>
+        {confirmIcon ?? <Check size={17} aria-hidden="true"/>}{busy ? busyLabel : confirmLabel}
+      </button>}
   </div>
   return <Modal title={title} description={description} onClose={cancel} busy={busy}
     role={variant === 'primary' ? 'dialog' : 'alertdialog'} className={`confirm-dialog confirm-dialog-${variant}${layout ? ' confirm-dialog-with-footer' : ''}`}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { Check } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import type { EmployeeLeaveRight, LeaveType } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -7,6 +8,7 @@ import { personnelMessage } from '../../employees/model'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import { changedLeaveRights } from './rights-draft'
 import LeaveRightStatus from './LeaveRightStatus'
+import AsyncActionButton from '../AsyncActionButton'
 
 const rightStates = [
   { value: '', label: 'Не перевірено' },
@@ -103,7 +105,8 @@ export default function LeaveRights({ employeeId, leaveType, navigationGuard, on
         setError('')
         requestAnimationFrame(() => (compactStatus ? owner.current?.querySelector<HTMLElement>('.leave-right-status-button') : owner.current?.querySelector<HTMLInputElement>('input:checked'))?.focus())
       }}>Скасувати зміни</button>
-      <button type="submit" form={formId} className="primary-button" disabled={busy}>{busy ? 'Збереження…' : 'Зберегти право'}</button>
+      <AsyncActionButton type="submit" form={formId} className="primary-button" pending={busy}
+        icon={<Check size={16} aria-hidden="true"/>} label="Зберегти право" pendingLabel="Зберігаємо…" />
     </>, actions)}
   </form>
 }

@@ -507,6 +507,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     {confirm && <ConfirmDialog title={confirm.update ? 'Підтвердження змін' : 'Підтвердження відпустки'} variant="primary" layout="summary"
       description={confirm.update ? 'Перевірте оновлені відомості перед збереженням.' : 'Перевірте відомості перед реєстрацією.'}
       cancelLabel="Повернутися" confirmLabel={confirm.update ? 'Зберегти зміни' : 'Зареєструвати'}
+      busyLabel={confirm.update ? 'Зберігаємо…' : 'Реєструємо…'} asyncFeedback
       message={<LeaveConfirmationSummary {...confirm}/>}
       onCancel={() => setConfirm(null)} onConfirm={() => save(confirm)} />}
   </Modal>

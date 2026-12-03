@@ -30,6 +30,7 @@ import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balanc
 import DateField from '../DateField'
 import { formatDateInput, parseDateInput } from '../../lib/dates'
 import { omsServiceAccountingStart } from '../../../shared/service-leave-calculations'
+import AsyncActionButton from '../AsyncActionButton'
 
 const reviewReasons = {
   manual_conflict: 'Розрахунок стажу суперечить кадровому статусу. Звірте дані стажу та збережене рішення.',
@@ -324,9 +325,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
           setReviewError('')
           requestAnimationFrame(() => overview.current?.querySelector<HTMLElement>('[data-review-open]')?.focus())
         }}>Скасувати</button>
-        <button type="button" className="primary-button" disabled={reviewBusy} onClick={() => void confirmInitialBalanceReview()}>
-          {reviewBusy ? 'Збереження…' : 'Підтвердити повноту'}
-        </button>
+        <AsyncActionButton type="button" className="primary-button" pending={reviewBusy} icon={<Check size={16} aria-hidden="true"/>}
+          label="Підтвердити повноту" pendingLabel="Підтверджуємо…" onClick={() => void confirmInitialBalanceReview()}/>
       </>}
       {!reviewOpen && data && (periodic
         ? type === 'oms_service_additional'
@@ -358,8 +358,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
                 setReviewOpen(false)
                 requestAnimationFrame(() => initialReviewTrigger.current?.focus())
               }}>Скасувати</button>
-                <button type="button" className="primary-button" disabled={reviewBusy} onClick={() => void confirmInitialBalanceReview()}>
-                  {reviewBusy ? 'Збереження…' : 'Підтвердити повноту'}</button></div>
+                <AsyncActionButton type="button" className="primary-button" pending={reviewBusy} icon={<Check size={16} aria-hidden="true"/>}
+                  label="Підтвердити повноту" pendingLabel="Підтверджуємо…" onClick={() => void confirmInitialBalanceReview()}/></div>
             </div>}
             {reviewError && <Alert variant="error">{reviewError}</Alert>}
           </div>
@@ -468,7 +468,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
         onClose={() => { setOmsAcquiredDateEditing(false); setPeriodSettingsError('') }}
         footer={<div className="leave-manager-actions">
           <button type="button" className="secondary-button" disabled={omsAcquiredDateBusy} onClick={() => { setOmsAcquiredDateEditing(false); setPeriodSettingsError('') }}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
-          <button type="button" className="primary-button" disabled={omsAcquiredDateBusy || !omsPeriodSettingsDirty} onClick={() => void saveOmsAcquisitionDate()}><Check size={16} aria-hidden="true"/>{omsAcquiredDateBusy ? 'Збереження…' : 'Зберегти'}</button>
+          <AsyncActionButton type="button" className="primary-button" disabled={!omsPeriodSettingsDirty} pending={omsAcquiredDateBusy}
+            icon={<Check size={16} aria-hidden="true"/>} label="Зберегти" pendingLabel="Зберігаємо…" onClick={() => void saveOmsAcquisitionDate()}/>
         </div>}>
         <div className="leave-period-settings-body">
           <section className="leave-period-settings-section" aria-labelledby="leave-period-settings-heading">
@@ -559,7 +560,8 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
       {dirty && !editingPeriods ? <><button type="button" className="secondary-button" disabled={busy} onClick={() => confirmModalClose(dirty, cancelRight, overview.current, {
         message: 'Якщо скасувати редагування права на відпустку, усі незбережені зміни буде втрачено.', confirmLabel: 'Скасувати зміни',
       })}><Undo2 size={16} aria-hidden="true"/>Скасувати</button>
-        <button type="button" className="primary-button" disabled={busy} onClick={() => void saveRight()}><Check size={16} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти'}</button></>
+        <AsyncActionButton type="button" className="primary-button" pending={busy} icon={<Check size={16} aria-hidden="true"/>
+          } label="Зберегти" pendingLabel="Зберігаємо…" onClick={() => void saveRight()}/></>
         : <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(onClose)}><X size={16} aria-hidden="true"/>Закрити</button>}
     </div>}>
     {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div ref={overview} className="leave-annual-hub-content">

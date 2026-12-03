@@ -23,11 +23,16 @@ export default function usePersonnelControl(enabled:boolean) {
  useEffect(()=>{
   requests.activate()
   if(!enabled){setData(null);return()=>{requests.stop()}}
-  void refresh()
+  // The overview only feeds secondary reminders. Let the workspace paint and
+  // keep navigation responsive before issuing this initial read.
+  let timer: number | undefined
+  const frame = window.requestAnimationFrame(() => {
+   timer = window.setTimeout(() => { void refresh() }, 0)
+  })
   const unsubscribe=window.hromadaHR.personnelControl.onChanged(()=>void refresh())
   const checkDay=()=>{if(document.visibilityState!=='hidden'&&day.current!==todayIsoDate())void refresh()}
   window.addEventListener('focus',checkDay);document.addEventListener('visibilitychange',checkDay)
-  return()=>{requests.stop();unsubscribe();window.removeEventListener('focus',checkDay);document.removeEventListener('visibilitychange',checkDay)}
+  return()=>{window.cancelAnimationFrame(frame);if(timer!==undefined)window.clearTimeout(timer);requests.stop();unsubscribe();window.removeEventListener('focus',checkDay);document.removeEventListener('visibilitychange',checkDay)}
  },[enabled,refresh,requests])
  const mutate=async(input:ReminderStateInput)=>{
   if(!requests.beginMutation())return
