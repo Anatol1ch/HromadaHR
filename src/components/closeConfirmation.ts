@@ -1,4 +1,4 @@
-type CloseConfirmation = { close: () => void; owner: HTMLElement | null }
+type CloseConfirmation = { close: () => void; owner: HTMLElement | null; message?: string; confirmLabel?: string }
 
 let pending: CloseConfirmation | null = null
 const listeners = new Set<() => void>()
@@ -11,12 +11,14 @@ export function subscribeCloseConfirmation(listener: () => void) {
 }
 
 // Retain the existing callback contract: only an explicit confirmation runs close.
-export function confirmModalClose(dirty: boolean, close: () => void, owner?: HTMLElement | null) {
+export function confirmModalClose(dirty: boolean, close: () => void, owner?: HTMLElement | null,
+  copy?: { message: string; confirmLabel?: string }) {
   if (!dirty) { close(); return }
   if (pending) return
   pending = {
     close,
     owner: owner ?? (document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('.app-modal') : null),
+    ...copy,
   }
   notify()
 }

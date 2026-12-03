@@ -44,6 +44,7 @@
 .confirm-dialog .app-modal-header p { margin-top: 5px; }
 .confirm-dialog .app-modal-content { padding-top: var(--space-2); }
 .confirm-dialog-message { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6; }
+.confirm-dialog-unsaved-message { display:block; padding:var(--space-3) var(--space-4); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-panel); }
 .confirm-dialog-message p { margin: 9px 0 0; }
 .confirm-dialog-message strong { color: var(--color-text); overflow-wrap: break-word; }
 .confirm-dialog-detail { margin: 14px 0 0; color: var(--color-text-secondary); font-size: 13px; }

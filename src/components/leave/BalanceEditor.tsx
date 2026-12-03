@@ -19,7 +19,6 @@ import DictionaryTable from '../DictionaryTable'
 import Modal, { confirmModalClose } from '../Modal'
 import ValidatedInput from '../ValidatedInput'
 import LeaveAccountingTotalsRow from './LeaveAccountingTotalsRow'
-import ChildrenAddYearCallout from './ChildrenAddYearCallout'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import ServiceLeaveDate from './ServiceLeaveDate'
 import { sumConfirmedPeriodBalances, type LeaveAccountingTotals } from './summary'
@@ -506,11 +505,9 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     onCalendarYearModalOpened?.()
   }, [initiallyAddCalendarYear, onCalendarYearModalOpened])
   function closeCalendarYearModal() {
-    navigationGuard.current(() => {
-      setAddingYear(false)
-      setYearDraft(''); setYearDays(''); setYearError('')
-      onCalendarYearModalCancelled?.()
-    })
+    setAddingYear(false)
+    setYearDraft(''); setYearDays(''); setYearError('')
+    onCalendarYearModalCancelled?.()
   }
   function stageCalendarYear() {
     const period = childYears.find(item => item.periodStart === yearDraft)
@@ -610,10 +607,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
               icon={<CalendarDays size={type === 'children_social_additional' ? 17 : 16} aria-hidden="true"/>}
               message={type === 'children_social_additional' && childrenRightStatus === 'has_right' ? 'Облікові періоди відсутні' : 'Облікових періодів немає'}
               description={type === 'children_social_additional' && childrenRightStatus === 'has_right' ? 'Додайте календарний рік для початку обліку відпустки.' : undefined}/> : null}
-        {annualMode === 'initial' && inline && type === 'children_social_additional' && childYears.length > 0 && <ChildrenAddYearCallout disabled={busy} onClick={() => {
-          setYearDraft(''); setYearDays(''); setYearError(''); setAddingYear(true)
-        }}/>
-        }
         {annualMode === 'initial' && inline && annualEditingAll && <div className="leave-inline-edit-actions">
           <button type="button" className="secondary-button" disabled={busy} onClick={() => {
             setRows(initial.current)
@@ -655,7 +648,9 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     {addingYear && <Modal title="Додавання календарного року" headerIcon={<CalendarPlus size={18} aria-hidden="true"/>} size="compact" returnFocus={calendarYearReturnFocus}
       className="leave-child-year-modal" dirty={!!yearDraft || !!yearDays} onClose={closeCalendarYearModal}
       footer={<div className="leave-manager-actions">
-        <button type="button" className="secondary-button" onClick={() => confirmModalClose(!!yearDraft || !!yearDays, closeCalendarYearModal)}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>
+        <button type="button" className="secondary-button" onClick={() => confirmModalClose(!!yearDraft || !!yearDays, closeCalendarYearModal, undefined, {
+          message:'Якщо скасувати додавання календарного року зараз, введені дані не потраплять до чернетки.', confirmLabel:'Скасувати додавання',
+        })}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>
         <button type="button" className="primary-button" disabled={!yearDraft || !yearDays.trim()} onClick={stageCalendarYear}><Check size={16} aria-hidden="true"/>Додати період</button>
       </div>}>
       <div className="leave-annual-new-period leave-child-year-modal-content">

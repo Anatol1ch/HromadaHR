@@ -594,8 +594,12 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
       </InfoSection>}
       <LeaveAccountingPeriodsSection className="leave-annual-hub-section leave-annual-periods-section" editing={editingPeriods}
         controls={!editingPeriods && accountingPeriods.length>0 ? <ZeroBalanceToggle hidden={zero.targetHidden} disabled={zero.disabled} onClick={zero.toggle}/> : undefined}
-        nextPeriod={(nextProposal || (!editingPeriods && right === 'has_right' && initialCandidates.length > 0)) ? <>
-          {!editingPeriods && right === 'has_right' && initialCandidates.length > 0 && <ChildrenAddYearCallout onClick={() => { restoreReadModeAfterYearCancel.current = true; setOpenYearAfterEdit(true); setEditingPeriods(true) }}/>}
+        nextPeriod={(nextProposal || (right === 'has_right' && initialCandidates.length > 0)) ? <>
+          {right === 'has_right' && initialCandidates.length > 0 && <ChildrenAddYearCallout disabled={busy} onClick={() => {
+            restoreReadModeAfterYearCancel.current = !editingPeriods
+            setOpenYearAfterEdit(true)
+            setEditingPeriods(true)
+          }}/>}
           {nextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
           <div className="leave-annual-next-period-copy"><strong>Поточний календарний рік</strong><span>{formatDate(nextProposal.periodStart)}–{formatDate(nextProposal.periodEnd)} · {nextProposal.suggestedDays} к. дн.</span></div>
           <button type="button" className="secondary-button" disabled={periodsEditing||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</> : undefined}>
@@ -608,10 +612,12 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
             setOpenYearAfterEdit(false)
             setEditingPeriods(false)
           } }} onCalendarYearModalCancelled={() => {
-            if (!restoreReadModeAfterYearCancel.current) return
+            const returnToReadMode = restoreReadModeAfterYearCancel.current
             restoreReadModeAfterYearCancel.current = false
-            setPeriodsEditing(false)
-            setEditingPeriods(false)
+            if (returnToReadMode) {
+              setPeriodsEditing(false)
+              setEditingPeriods(false)
+            }
             requestAnimationFrame(() => setOpenYearAfterEdit(false))
           }} onCalendarYearModalStaged={() => {
             restoreReadModeAfterYearCancel.current = false
