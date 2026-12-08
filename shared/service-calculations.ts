@@ -21,8 +21,12 @@ function fromAnchorDuration(anchor:string,elapsedDays:number,on:string,mode:Serv
  const fail=(reason:CalculationReason):ServiceCalculation=>({status:'requires_review',current:null,calculatedOn:on,reason,accuracy:'unavailable',mode,accrues:false,creditedDays:null})
  const endpoint=addDays(anchor,elapsedDays)
  if(!endpoint)return fail('date_range')
- let months=0
- while(true) { const next=boundary(anchor,months+1); if(!next)return fail('date_range'); if(next>endpoint)break; months++ }
+ const [anchorYear,anchorMonth]=anchor.split('-').map(Number),[endYear,endMonth]=endpoint.split('-').map(Number)
+ let months=(endYear-anchorYear)*12+endMonth-anchorMonth
+ const candidate=boundary(anchor,months)
+ if(!candidate)return fail('date_range')
+ if(candidate>endpoint)months--
+ else if(!boundary(anchor,months+1))return fail('date_range')
  const monthStart=boundary(anchor,months)
  if(!monthStart)return fail('date_range')
  const totalMonths=BigInt(months),years=totalMonths/12n

@@ -10,6 +10,14 @@ test('missing service data, confirmed zero, continuous and snapshot sources are 
  assert.equal(calculateService({...snapshot,years:4,months:8,days:12},snapshot.asOfDate).accuracy,'confirmed')
  assert.deepEqual(calculateService({mode:'continuous',startDate:'2024-01-31'},'2024-01-31').current,duration(0,0,0))
  assert.deepEqual(calculateService({mode:'continuous',startDate:'2024-01-31'},'2024-02-29').current,duration(0,1,0))
+ for(const [startDate,on,expected] of [
+  ['2024-01-28','2024-02-28',duration(0,1,0)],['2024-01-29','2024-02-28',duration(0,0,30)],
+  ['2024-01-30','2024-02-28',duration(0,0,29)],['2024-01-30','2024-02-29',duration(0,1,0)],
+  ['2024-01-31','2024-02-28',duration(0,0,28)],['2024-01-31','2024-03-30',duration(0,1,30)],
+  ['2024-01-31','2024-03-31',duration(0,2,0)],['2020-02-29','2021-02-28',duration(1,0,0)],
+  ['2000-02-29','2100-02-28',duration(100,0,0)],
+ ]) assert.deepEqual(calculateService({mode:'continuous',startDate},on).current,expected)
+ assert.equal(calculateService({mode:'continuous',startDate:'9999-11-30'},'9999-12-31').reason,'date_range')
  assert.equal(calculateService({mode:'continuous',startDate:'2024-02-01'},'2024-01-31').reason,'before_baseline')
  assert.equal(calculateService({...snapshot,years:4,asOfDate:'2024-02-01'},'2024-01-31').reason,'before_baseline')
 })
