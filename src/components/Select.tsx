@@ -11,10 +11,11 @@ type Props = {
   onClear?: () => void; clearLabel?: string
   actionLabel?: string
   matchesSearch?: (option: SelectOption, query: string) => boolean
+  tabIndex?: number
 }
 
 /** Controlled values and native form validity are shared by searchable and short lists. */
-export default function Select({ label, value, options, onChange, placeholder = 'Оберіть значення', required = false, disabled = false, searchable, error, advanceOnSelect = true, onClear, clearLabel = 'Очистити вибір', actionLabel, matchesSearch }: Props) {
+export default function Select({ label, value, options, onChange, placeholder = 'Оберіть значення', required = false, disabled = false, searchable, error, advanceOnSelect = true, onClear, clearLabel = 'Очистити вибір', actionLabel, matchesSearch, tabIndex }: Props) {
   const id = useId()
   const root = useRef<HTMLSpanElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -146,10 +147,10 @@ export default function Select({ label, value, options, onChange, placeholder = 
   const listId = `${id}-list`
   const canClear = !!value && !!onClear && !disabled
   return <span ref={root} className={`app-select${invalid || error ? ' app-select-invalid' : ''}${canClear ? ' app-select-clearable' : ''}`}>
-    <button ref={trigger} id={id} type="button" className={actionLabel ? 'secondary-button app-select-action' : 'app-select-trigger'} role="combobox" aria-label={actionLabel ?? label} aria-valuetext={selected?.label ?? placeholder} title={actionLabel ? undefined : selected?.label} aria-expanded={open} aria-controls={open ? listId : undefined} aria-haspopup="listbox" aria-required={required} aria-invalid={invalid || !!error} aria-describedby={invalid || error ? `${id}-error` : undefined} aria-activedescendant={open && !canSearch && activeOption ? optionId(activeOption) : undefined} disabled={disabled} onClick={() => open ? close() : show()} onKeyDown={keyboard}>
+    <button ref={trigger} id={id} type="button" className={actionLabel ? 'secondary-button app-select-action' : 'app-select-trigger'} role="combobox" aria-label={actionLabel ?? label} aria-valuetext={selected?.label ?? placeholder} title={actionLabel ? undefined : selected?.label} aria-expanded={open} aria-controls={open ? listId : undefined} aria-haspopup="listbox" aria-required={required} aria-invalid={invalid || !!error} aria-describedby={invalid || error ? `${id}-error` : undefined} aria-activedescendant={open && !canSearch && activeOption ? optionId(activeOption) : undefined} disabled={disabled} tabIndex={tabIndex} onClick={() => open ? close() : show()} onKeyDown={keyboard}>
       {actionLabel && <Search size={16} aria-hidden="true"/>}<span className={!actionLabel && !selected ? 'app-select-placeholder' : undefined}>{actionLabel ?? selected?.label ?? placeholder}</span>{!actionLabel && !canClear && <ChevronDown size={17} aria-hidden="true"/>}
     </button>
-    {canClear && <span className="app-select-icon-group"><button type="button" className="app-select-clear-button" title={clearLabel} aria-label={clearLabel} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); clearSelection() }}><X size={15} aria-hidden="true"/></button><ChevronDown size={17} aria-hidden="true"/></span>}
+    {canClear && <span className="app-select-icon-group"><button type="button" className="app-select-clear-button" title={clearLabel} aria-label={clearLabel} tabIndex={tabIndex} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); clearSelection() }}><X size={15} aria-hidden="true"/></button><ChevronDown size={17} aria-hidden="true"/></span>}
     <input ref={validity} className="app-select-validity" tabIndex={-1} aria-hidden="true" value={selected?.value ?? ''} onChange={() => {}} required={required} disabled={disabled} onInvalid={(event) => { event.preventDefault(); setInvalid(true); trigger.current?.focus() }}/>
     {(invalid || error) && <span className="app-select-error" id={`${id}-error`} role="alert">{message}</span>}
     {open && !disabled && host && createPortal(<div ref={popup} data-keyboard-popup={id} className={actionLabel ? 'app-select-popup app-select-action-popup' : 'app-select-popup'} popover="manual" onKeyDown={keyboard} onClick={(event) => event.stopPropagation()}>

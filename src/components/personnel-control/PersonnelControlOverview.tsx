@@ -60,27 +60,41 @@ function overviewIssueTitle(issue: PersonnelIssue) {
 }
 
 function incompleteDetail(issue: PersonnelIssue) {
-  const details = (issue.metrics ?? []).filter(metric => metric.kind === 'incomplete').map(metric => {
-    if (metric.label === 'Поточний ранг' && metric.value === 'Не внесено') return 'поточний ранг'
-    if (metric.label === 'Підтверджена надбавка' && metric.value === 'Не внесена') return 'розмір надбавки'
+  const incompleteMetrics = (issue.metrics ?? []).filter(metric => metric.kind === 'incomplete')
+  const details = incompleteMetrics.map(metric => {
+    if (metric.label === 'Поточний ранг' && metric.value === 'Не внесено') return 'ранг'
+    if (metric.label === 'Підтверджена надбавка' && metric.value === 'Не внесена') return 'розмір встановленої надбавки'
     if (metric.label === 'Категорія посади' && metric.value === 'Не внесена') return 'категорію посади'
     if (metric.label === 'Дата призначення' && metric.value === 'Не внесена') return 'дату призначення'
-    if (metric.label === 'Походження рангу') return 'походження рангу та його документальну підставу'
-    return metric.label === 'Для прогнозу бракує' ? metric.value : `${metric.label.toLocaleLowerCase('uk')}: ${metric.value}`
+    if (metric.label === 'Походження рангу') return 'походження рангу'
+    return metric.label === 'Для прогнозу бракує' ? metric.value : metric.label.toLocaleLowerCase('uk')
   })
-  return `Внесіть підтверджені відомості у картці працівника${details.length ? `: ${[...new Set(details)].join('; ')}` : ''}.${issue.direction === 'allowance' && details.includes('розмір надбавки') ? ' Відсутність запису не означає 0%.' : ''}`
+  if (issue.direction === 'allowance' && details.includes('розмір встановленої надбавки')) return 'Внесіть розмір встановленої надбавки в картці працівника.'
+  if (incompleteMetrics.some(metric => metric.label === 'Для прогнозу бракує' && metric.value === 'Підтвердженого обліку стажу')) return 'Внесіть підтверджений облік стажу в картці працівника.'
+  if (incompleteMetrics.some(metric => metric.label === 'Для прогнозу бракує')) return 'Перевірте вихідні відомості стажу в картці працівника.'
+  if (!details.length) return 'Перевірте відомості в картці працівника.'
+  return `Заповніть у картці працівника: ${[...new Set(details)].join(', ')}.`
 }
 
 function overviewAlert(issue: PersonnelIssue) {
-  if (issue.category === 'data_incomplete') return { title: 'Кадрові відомості', text: incompleteDetail(issue) }
-  if (issue.direction === 'allowance') return {
-    title: 'Надбавка за вислугу',
-    text: `${issue.category === 'review_needed' ? 'Підтверджений показник відрізняється від розрахункового. ' : ''}Перевірте підстави для встановлення розрахункової надбавки. Автоматичний прогноз не змінює підтверджене кадрове рішення.`,
+  if (issue.category === 'data_incomplete') return { title: 'Бракує кадрових відомостей', text: incompleteDetail(issue) }
+  if (issue.direction === 'allowance') {
+    const text = issue.category === 'review_needed'
+      ? 'Встановлена надбавка відрізняється від розрахункової.'
+      : issue.category === 'upcoming'
+        ? 'Наближається дата досягнення наступного порогу стажу.'
+        : 'Досягнуто чергового розрахункового порогу стажу. Перевірте розмір надбавки.'
+    return { title: 'Надбавка за вислугу', text }
   }
-  if (issue.direction === 'rank') return { title: 'Присвоєння чергового рангу', text: 'Перевірте результати роботи та інші підстави для присвоєння чергового рангу. Це лише можливість і не означає автоматичного чи безумовного присвоєння.' }
+  if (issue.direction === 'rank') return {
+    title: 'Черговий ранг',
+    text: issue.category === 'upcoming' ? 'Наближається розрахунковий строк присвоєння чергового рангу.' : 'Настав розрахунковий строк присвоєння чергового рангу.',
+  }
+  if (issue.category === 'upcoming') return { title: 'Додаткова відпустка', text: 'Наближається дата збільшення розрахункової тривалості додаткової відпустки.' }
+  if (issue.category === 'due') return { title: 'Додаткова відпустка', text: 'Досягнуто порогу додаткової відпустки. Перевірте право та її тривалість.' }
   return {
-    title: 'Додаткова відпустка за стаж ОМС',
-    text: `Звірте право на додаткову відпустку та її нормативну тривалість.${issue.category === 'review_needed' ? ' Виявлена розбіжність потребує перевірки підстав і не є висновком про помилку.' : ''} Нормативна тривалість не є залишком невикористаної відпустки.`,
+    title: 'Додаткова відпустка',
+    text: 'Перевірте право на додаткову відпустку та її тривалість.',
   }
 }
 
@@ -251,7 +265,7 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const alertVariant = issue.category === 'due' ? 'error' : issue.category === 'review_needed' || issue.category === 'data_incomplete' ? 'warning' : 'info'
   const issueTitle = overviewIssueTitle(issue)
   const alertCopy = overviewAlert(issue)
-  const alertText = `${alertCopy.text}${issue.state === 'reviewed' ? ' Перегляд нагадування не підтверджує оформлення кадрового рішення.' : ''}${hasSnoozeDate && issue.snoozedUntil ? ` Нагадування відкладено до ${formatDate(issue.snoozedUntil)}.` : ''}`
+  const alertText = `${alertCopy.text}${hasSnoozeDate && issue.snoozedUntil ? ` Відкладено до ${formatDate(issue.snoozedUntil)}.` : ''}`
 
   return <div className={`control-record tone-${tone}`} role="presentation" data-expanded={expanded}>
     <div className="control-table-row" role="row" data-expanded={expanded} onClick={event => {
@@ -364,18 +378,18 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
       <section className="dashboard-panel employee-registry-tools control-overview-registry" aria-label="Реєстр кадрових питань">
         <div className="control-overview-controls" aria-label="Пошук і фільтри кадрових питань">
         <div className="control-state-tabs" role="tablist" aria-label="Стан нагадувань" onKeyDown={navigateTabs}>
-          {(Object.keys(stateLabels) as ReminderState[]).map(value => { const Icon = stateIcons[value]; return <button key={value} type="button" id={`${tabId}-${value}`} role="tab" aria-controls={panelId} aria-selected={state === value} tabIndex={state === value ? 0 : -1} className={`control-state-tab${state === value ? ' is-selected' : ''}`} onClick={() => setState(value)}><Icon size={16} aria-hidden="true"/><span>{stateLabels[value]}</span>{stateCounts[value] > 0 && <span className="control-state-count">{stateCounts[value]}</span>}</button> })}
+          {(Object.keys(stateLabels) as ReminderState[]).map(value => { const Icon = stateIcons[value]; return <button key={value} type="button" id={`${tabId}-${value}`} role="tab" aria-controls={panelId} aria-selected={state === value} tabIndex={-1} className={`control-state-tab${state === value ? ' is-selected' : ''}`} onClick={() => setState(value)}><Icon size={16} aria-hidden="true"/><span>{stateLabels[value]}</span>{stateCounts[value] > 0 && <span className="control-state-count">{stateCounts[value]}</span>}</button> })}
         </div>
         <div className="aid-toolbar registry-tools-toolbar control-overview-toolbar">
-          <SearchField value={query} onChange={setQuery} label="Пошук кадрових питань за ПІБ" placeholder="Прізвище, ім’я або по батькові"/>
+          <SearchField value={query} onChange={setQuery} label="Пошук кадрових питань за ПІБ" placeholder="Прізвище, ім’я або по батькові" tabIndex={-1}/>
           <button type="button" className={`secondary-button aid-filter-toggle${filtersOpen ? ' expanded' : ''}`} aria-expanded={filtersOpen} aria-controls={`${panelId}-filters`} onClick={() => setFiltersOpen(value => !value)} tabIndex={-1}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри{(Number(!!direction) + Number(!!category)) > 0 && <span className="aid-filter-count" aria-label={`Застосовано фільтрів: ${Number(!!direction) + Number(!!category)}`}>{Number(!!direction) + Number(!!category)}</span>}</button>
           {hasActiveFilters && <button type="button" className="secondary-button aid-filter-reset" onClick={clearFilters} tabIndex={-1}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>}
           <button type="button" className="secondary-button control-refresh" aria-label="Оновити кадрові питання" title="Оновити кадрові питання" tabIndex={-1} disabled={model.busy} onClick={() => void model.refresh()}><RefreshCw size={17} aria-hidden="true"/><span>Оновити</span></button>
         </div>
         <RegistryFilterPanel id={`${panelId}-filters`} open={filtersOpen} animated>
           <div className="aid-filter-grid registry-filter-grid control-filter-grid">
-            <div className="employee-field"><span>Напрям</span><Select label="Фільтр за напрямом кадрового питання" value={direction} onChange={value => setDirection(value as ControlDirection | '')} options={directionOptions} advanceOnSelect={false}/></div>
-            <div className="employee-field"><span>Категорія</span><Select label="Фільтр за категорією кадрового питання" value={category} onChange={selectCategory} options={categoryOptions} advanceOnSelect={false}/></div>
+            <div className="employee-field"><span>Напрям</span><Select label="Фільтр за напрямом кадрового питання" value={direction} onChange={value => setDirection(value as ControlDirection | '')} options={directionOptions} advanceOnSelect={false} tabIndex={-1}/></div>
+            <div className="employee-field"><span>Категорія</span><Select label="Фільтр за категорією кадрового питання" value={category} onChange={selectCategory} options={categoryOptions} advanceOnSelect={false} tabIndex={-1}/></div>
           </div>
         </RegistryFilterPanel>
         </div>
