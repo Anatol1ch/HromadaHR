@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { Award, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, Umbrella } from 'lucide-react'
+import { Award, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, History, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, TrendingUp, Umbrella } from 'lucide-react'
 import type { PersonnelIssue, PersonnelIssueMetricKind, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
 import type { PersonnelControlModel } from './usePersonnelControl'
 import Select from '../Select'
@@ -39,7 +39,23 @@ const directions: Record<ControlDirection, { icon: typeof Award; label: string }
 const stateLabels = { active: 'Актуальні', snoozed: 'Відкладені', reviewed: 'Переглянуті' } as const
 type ReminderState = keyof typeof stateLabels
 const stateIcons = { active: Inbox, snoozed: Clock3, reviewed: CheckCheck } as const
-const metricIcons = { confirmed: Check, calculated: Calculator, forecast: CalendarDays, incomplete: CircleAlert } as const
+function metricIcon(issue: PersonnelIssue, label: string, kind: PersonnelIssueMetricKind) {
+  if (label.startsWith('Поріг стажу')) return History
+  if (label.includes('дата')) return CalendarDays
+  if (issue.direction === 'rank' && label === 'Поточний ранг') return Award
+  if (issue.direction === 'rank' && label === 'Можливий наступний ранг') return TrendingUp
+  if (issue.direction === 'service_leave' && label.includes('тривалість')) return Umbrella
+  if (kind === 'calculated') return Calculator
+  if (issue.direction === 'allowance' && label.includes('надбавка')) return BadgePercent
+  if (kind === 'confirmed') return Check
+  return kind === 'incomplete' ? CircleAlert : CalendarClock
+}
+
+function metricValue(issue: PersonnelIssue, label: string, value: string) {
+  if (issue.direction === 'rank' && (label === 'Поточний ранг' || label === 'Можливий наступний ранг')) return value.replace(/^№\s*/, '')
+  if (issue.direction === 'service_leave' && label.includes('тривалість')) return value.replace(/ к\. дн\.$/, ' днів')
+  return value
+}
 
 export function IssueSummary({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
   return <><div className="control-issue-heading"><strong>{issue.title}</strong><span>{summaryCategoryLabels[issue.category]}</span></div>
@@ -117,9 +133,13 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const sourceMetrics = issue.metrics ?? []
   const confirmedMetrics = sourceMetrics.filter(metric => metric.kind === 'confirmed')
   const visibleMetrics = sourceMetrics.filter(metric => !(metric.kind === 'calculated' && confirmedMetrics.length === 1 && metric.value === confirmedMetrics[0].value))
+  const nextThresholdMetrics = issue.direction === 'service_leave'
+    ? visibleMetrics.filter(metric => metric.kind === 'forecast' && metric.label.startsWith('Поріг відпустки · ') && metric.relatedDate && metric.relatedDate !== issue.date)
+    : []
+  const nextThresholdSet = new Set(nextThresholdMetrics)
   const linkedDates = new Set(visibleMetrics.flatMap(metric => metric.relatedDate ? [metric.relatedDate] : []))
   const detailMetrics = [
-    ...visibleMetrics.flatMap((metric, index) => {
+    ...visibleMetrics.filter(metric => !nextThresholdSet.has(metric)).flatMap((metric, index) => {
       const allowanceThresholdPrefix = 'Поріг надбавки · '
       const leaveThresholdPrefix = 'Поріг відпустки · '
       const thresholdPrefix = metric.label.startsWith(allowanceThresholdPrefix)
@@ -127,15 +147,17 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
         : metric.label.startsWith(leaveThresholdPrefix) ? leaveThresholdPrefix : undefined
       if (metric.kind === 'forecast' && thresholdPrefix && metric.relatedDate) {
         const threshold = metric.label.slice(thresholdPrefix.length)
-        const duplicatesCalculatedValue = sourceMetrics.some(candidate => candidate.kind === 'calculated' && candidate.value === metric.value)
+        const duplicatesExistingValue = sourceMetrics.some(candidate => (candidate.kind === 'calculated' || candidate.kind === 'confirmed') && candidate.value === metric.value)
         return [
-          { label: 'Поріг стажу', value: duplicatesCalculatedValue ? threshold : `${threshold} · ${metric.value}`, kind: metric.kind, key: `metric-${index}` },
+          { label: issue.direction === 'service_leave' && !duplicatesExistingValue ? 'Поріг стажу · календарні дні' : 'Поріг стажу', value: duplicatesExistingValue ? threshold : `${threshold} · ${metric.value.replace(/ к\. дн\.$/, ' днів')}`, kind: metric.kind, key: `metric-${index}` },
           { label: 'Орієнтовна дата порогу', value: formatDate(metric.relatedDate), kind: 'forecast' as const, key: `metric-date-${index}` },
         ]
       }
       const { relatedDate, ...displayMetric } = metric
+      const label = issue.direction === 'service_leave' && displayMetric.label.includes('тривалість')
+        ? `${displayMetric.label} (календарні дні)` : displayMetric.label
       return [
-        { ...displayMetric, key: `metric-${index}` },
+        { ...displayMetric, label, key: `metric-${index}` },
         ...(relatedDate ? [{ label: 'Орієнтовна дата', value: formatDate(relatedDate), kind: 'forecast' as const, key: `metric-date-${index}` }] : []),
       ]
     }),
@@ -144,6 +166,11 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   ]
   const alertVariant = issue.category === 'due' ? 'error' : issue.category === 'review_needed' || issue.category === 'data_incomplete' ? 'warning' : 'info'
   const explanation = issue.explanation.replace('Поріг і відповідну орієнтовну дату наведено в показниках.', '').trim()
+  const nextThresholdSummary = nextThresholdMetrics.map(metric => {
+    const threshold = metric.label.slice('Поріг відпустки · '.length)
+    const days = metric.value.replace(/ к\. дн\.$/, ' днів')
+    return `${threshold} · ${days} — орієнтовно ${formatDate(metric.relatedDate!)}`
+  })
 
   return <div className={`control-record tone-${tone}`} role="presentation" data-expanded={expanded}>
     <div className="control-table-row" role="row" data-expanded={expanded} onClick={event => {
@@ -176,10 +203,11 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
               {explanation && <span>{explanation}</span>}
               {issue.state === 'reviewed' && <span>Перегляд не підтверджує оформлення кадрового рішення.</span>}
             </Alert>
-            {detailMetrics.length > 0 && <dl className="control-details-metrics" aria-label="Кадрові показники">
-              {detailMetrics.map(metric => { const MetricIcon = metricIcons[metric.kind as PersonnelIssueMetricKind]; return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
-                <span className="control-detail-metric-icon"><MetricIcon size={23} aria-hidden="true"/></span><dt>{metric.label}</dt><dd>{metric.value}</dd>
+            {detailMetrics.some(metric => metric.kind !== 'incomplete') && <dl className="control-details-metrics" aria-label="Кадрові показники">
+              {detailMetrics.map(metric => { const MetricIcon = metricIcon(issue, metric.label, metric.kind as PersonnelIssueMetricKind); return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
+                <span className="control-detail-metric-icon"><MetricIcon size={20} aria-hidden="true"/></span><dt>{metric.label}</dt><dd>{metricValue(issue, metric.label, metric.value)}</dd>
               </div> })}
+              {nextThresholdSummary.map((summary, index) => <div className="control-next-threshold" key={`next-threshold-${index}`}><CalendarClock size={18} aria-hidden="true"/><span><strong>Наступний поріг · календарні дні:</strong> {summary}</span></div>)}
             </dl>}
           </div>
         </div>
