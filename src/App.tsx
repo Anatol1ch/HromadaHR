@@ -174,10 +174,10 @@ export default function App() {
     <div className="main-area">
       <header className="topbar">
         <div className="topbar-inner">
-          <button type="button" className="employee-profile-return topbar-sidebar-toggle" aria-label={sidebarToggleLabel}
+          <button type="button" className="topbar-icon-button topbar-sidebar-toggle" aria-label={sidebarToggleLabel}
             title={sidebarToggleLabel} aria-pressed={preferredCompact}
             onClick={() => setPreferredCompact(value => !value)}>
-            {preferredCompact ? <PanelLeftOpen size={24} strokeWidth={2} aria-hidden="true"/> : <PanelLeftClose size={24} strokeWidth={2} aria-hidden="true"/>}
+            {preferredCompact ? <PanelLeftOpen size={20} strokeWidth={2} aria-hidden="true"/> : <PanelLeftClose size={20} strokeWidth={2} aria-hidden="true"/>}
           </button>
           <span className="employee-profile-return-separator" aria-hidden="true" />
           <nav className="crumb" aria-label="Навігаційні крихти">

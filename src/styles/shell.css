@@ -21,6 +21,12 @@
 .sidebar > * { flex-shrink: 0; }
 .sidebar-header { min-width:0; height:65px; flex:none; }
 .brand { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; column-gap:8px; width:100%; height:65px; min-width:0; transition:grid-template-columns 220ms cubic-bezier(.4, 0, .2, 1),column-gap 220ms cubic-bezier(.4, 0, .2, 1); }
+.topbar-icon-button { position:relative; display:grid; place-items:center; width:var(--control-height); height:var(--control-height); min-height:var(--control-height); padding:0; border:0; border-radius:var(--radius-control); background:transparent; color:var(--accent); cursor:pointer; transition:background-color var(--motion-duration-fast),color var(--motion-duration-fast); }
+.topbar-icon-button:hover { background:var(--accent-soft); color:var(--accent-hover); }
+.topbar-icon-button:active { background:var(--surface-selected); color:var(--accent-hover); }
+.topbar-icon-button:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
+.topbar-icon-button[aria-expanded="true"] { background:var(--accent-soft); color:var(--accent-hover); }
+.topbar-icon-button svg { display:block; width:20px; height:20px; }
 .topbar-sidebar-toggle { justify-self:start; }
 .brand-mark { display:grid; grid-column:1; place-items:center; justify-self:center; width:42px; height:42px; background:var(--accent); color:var(--surface-card); border-radius:var(--radius-card); }
 .brand-copy { min-width:0; max-width:180px; overflow:hidden; opacity:1; transition:max-width 220ms cubic-bezier(.4, 0, .2, 1),opacity 160ms ease; }
@@ -149,6 +155,7 @@
 @media (prefers-reduced-motion:reduce) {
   .sidebar,.main-area,.brand,.nav-item,.brand-copy,.nav-item > span,
   .sidebar-compact .brand-copy,.sidebar-compact .nav-item > span { transition:none; }
+  .topbar-icon-button { transition:none; }
 }
 
 /* Banner and footer composition from AID App.tsx/styles.css; HR identity uses theme tokens. */
