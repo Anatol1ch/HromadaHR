@@ -115,11 +115,13 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const CategoryIcon = category?.icon ?? FileQuestion
   const statusLabel = issue.state === 'active' ? categoryLabels[issue.category] : stateLabels[issue.state]
   const hasSnoozeDate = issue.state === 'snoozed' && !!issue.snoozedUntil
+  const linkedDates = new Set((issue.metrics ?? []).flatMap(metric => metric.relatedDate ? [metric.relatedDate] : []))
   const detailMetrics = [
     ...(issue.metrics ?? []).map((metric, index) => ({ ...metric, key: `metric-${index}` })),
-    ...issue.dates.map((date, index) => ({ label: 'Прогнозна дата', value: formatDate(date.date), kind: 'forecast' as const, key: `date-${date.source}-${date.date}-${index}` })),
+    ...issue.dates.filter(date => !linkedDates.has(date.date)).map((date, index) => ({ label: 'Орієнтовна дата перевірки', value: formatDate(date.date), kind: 'forecast' as const, key: `date-${date.source}-${date.date}-${index}` })),
     ...(hasSnoozeDate && issue.snoozedUntil ? [{ label: 'Відкладено до', value: formatDate(issue.snoozedUntil), kind: 'incomplete' as const, key: 'snoozed-until' }] : []),
   ]
+  const alertVariant = issue.category === 'due' ? 'error' : issue.category === 'review_needed' || issue.category === 'data_incomplete' ? 'warning' : 'info'
 
   return <Fragment>
     <tr className={`control-table-row tone-${tone}`} data-expanded={expanded} onClick={event => {
@@ -149,14 +151,14 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
           <div className="control-details-surface">
             {detailMetrics.length > 0 && <dl className="control-details-metrics" aria-label="Кадрові показники">
               {detailMetrics.map(metric => { const MetricIcon = metricIcons[metric.kind as PersonnelIssueMetricKind]; return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
-                <MetricIcon size={17} aria-hidden="true"/><dt>{metric.label}</dt><dd>{metric.value}</dd>
+                <MetricIcon size={17} aria-hidden="true"/><dt>{metric.label}</dt><dd>{metric.value}</dd>{'relatedDate' in metric && metric.relatedDate && <small>Орієнтовно: {formatDate(metric.relatedDate)}</small>}
               </div> })}
             </dl>}
-            <div className="control-details-explanation">
-              <h3><CategoryIcon size={17} aria-hidden="true"/>Підстава для перевірки</h3>
-              <p>{issue.explanation}</p>
-              {issue.state === 'reviewed' && <p className="control-issue-state-note">Перегляд не підтверджує оформлення кадрового рішення.</p>}
-            </div>
+            {(issue.explanation || issue.state === 'reviewed') && <Alert variant={alertVariant} role="status" className="control-details-alert" icon={<CategoryIcon className="ui-alert-icon" size={18} aria-hidden="true"/>}>
+              <strong>{issue.title}</strong>
+              {issue.explanation && <span>{issue.explanation}</span>}
+              {issue.state === 'reviewed' && <span>Перегляд не підтверджує оформлення кадрового рішення.</span>}
+            </Alert>}
           </div>
         </div>
       </td>

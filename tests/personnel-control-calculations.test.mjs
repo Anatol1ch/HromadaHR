@@ -24,14 +24,16 @@ test('allowance control ignores legacy manual dates and uses projected threshold
  assert.deepEqual(control(rows,'allowance').dates,[{source:'projection',date:'2026-01-02'}])
 
  const projected=items(facts,'2026-01-01',366)
- assert.deepEqual(control(projected,'allowance').metrics,[
+ const allowanceIssue=control(projected,'allowance')
+ assert.deepEqual(allowanceIssue.metrics,[
   {label:'Підтверджена надбавка',value:'10%',kind:'confirmed'},
   {label:'Розрахункова надбавка',value:'10%',kind:'calculated'},
-  {label:'Наступний поріг',value:'понад 5 років · 15%',kind:'forecast'},
+  {label:'Поріг надбавки · понад 5 років',value:'15%',kind:'forecast',relatedDate:allowanceIssue.dates[0].date},
  ])
- assert.deepEqual(control(projected,'rank').metrics,[
+ const rankIssue=control(projected,'rank')
+ assert.deepEqual(rankIssue.metrics,[
   {label:'Поточний ранг',value:'№ 15',kind:'confirmed'},
-  {label:'Можливий наступний ранг',value:'№ 14',kind:'forecast'},
+  {label:'Можливий наступний ранг',value:'№ 14',kind:'forecast',relatedDate:rankIssue.dates[0].date},
  ])
  const leaveFacts={...facts,serviceAccounting:{mode:'snapshot',years:10,months:0,days:0,asOfDate:'2027-01-01'},
   leave:{acquiredOn:null,rightStatus:'has_right',periods:[{id:'period',employeeId:'e',leaveType:'oms_service_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',confirmedDays:4,referenceEntitlementDays:null,status:'confirmed'}]}}
@@ -40,7 +42,9 @@ test('allowance control ignores legacy manual dates and uses projected threshold
   {label:'Підтверджена тривалість',value:'4 к. дн.',kind:'confirmed'},
   {label:'Розрахункова тривалість',value:'5 к. дн.',kind:'calculated'},
  ])
- assert.equal(leaveIssue.metrics[2].kind,'forecast')
+ assert.deepEqual(leaveIssue.metrics[2],{
+  label:'Поріг відпустки · понад 11 років',value:'7 к. дн.',kind:'forecast',relatedDate:leaveIssue.dates[0].date,
+ })
 })
 
 

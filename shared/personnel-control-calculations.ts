@@ -54,18 +54,18 @@ export function buildPersonnelIssues(f:ControlFacts,on:string,horizon:number):Dr
  const allowanceMetrics:PersonnelIssueMetric[]=[]
  if(f.allowance?.status==='confirmed')allowanceMetrics.push({label:'Підтверджена надбавка',value:`${f.allowance.percentage}%`,kind:'confirmed'})
  if(service.status==='calculated'&&service.percentage!==null)allowanceMetrics.push({label:'Розрахункова надбавка',value:`${service.percentage}%`,kind:'calculated'})
- if(service.nextThreshold)allowanceMetrics.push({label:'Наступний поріг',value:`понад ${service.nextThreshold.years} років · ${service.nextThreshold.percentage}%`,kind:'forecast'})
  const allowanceEvent=service.status==='calculated'?thresholdEvent(f.serviceAccounting,on,through,date=>projectService(f.serviceAccounting,date,e.employeeType,f.allowance),threshold=>f.allowance?.status==='confirmed'&&f.allowance.percentage>=(threshold as {percentage:number}).percentage):[]
+ for(const event of allowanceEvent){const threshold=event.threshold as {years:number;percentage:number};allowanceMetrics.push({label:`Поріг надбавки · понад ${threshold.years} років`,value:`${threshold.percentage}%`,kind:'forecast',relatedDate:event.date})}
  const allowanceDates:PersonnelIssue['dates']=allowanceEvent.map(event=>({source:'projection',date:event.date}))
  const different=service.comparison==='different'
  if(different||allowanceDates.length)add('allowance','control','Перевірити надбавку за вислугу',
-  [different?'Підтверджений показник відрізняється від розрахункового. Перевірте підстави для зміни.':'Перевірте кадрові підстави та умови застосування надбавки.',allowanceEvent.length?'Наступний поріг і його орієнтовну дату наведено в показниках.':'','Автоматичний прогноз не змінює підтверджене кадрове рішення.'].filter(Boolean).join(' '),
+  [different?'Підтверджений показник відрізняється від розрахункового. Перевірте підстави для зміни.':'Перевірте кадрові підстави та умови застосування надбавки.',allowanceEvent.length?'Поріг і відповідну орієнтовну дату наведено в показниках.':'','Автоматичний прогноз не змінює підтверджене кадрове рішення.'].filter(Boolean).join(' '),
   different?'review_needed':allowanceDates.some(d=>d.date<=on)?'due':'upcoming',allowanceDates,'service',[f.serviceAccounting,f.allowance,allowanceEvent],allowanceMetrics)
  const rankDates:PersonnelIssue['dates']=[]
  if(rank.status==='projected'&&rank.reviewOn&&rank.reviewOn<=through)rankDates.push({source:'projection',date:rank.reviewOn})
  const rankMetrics:PersonnelIssueMetric[]=[]
  if(f.rank&&f.rank.origin!=='unknown'&&f.rank.origin!=='other')rankMetrics.push({label:'Поточний ранг',value:`№ ${f.rank.rank}`,kind:'confirmed'})
- if(rank.status==='projected'&&rank.nextRank!==null)rankMetrics.push({label:'Можливий наступний ранг',value:`№ ${rank.nextRank}`,kind:'forecast'})
+ if(rank.status==='projected'&&rank.nextRank!==null)rankMetrics.push({label:'Можливий наступний ранг',value:`№ ${rank.nextRank}`,kind:'forecast',...(rankDates[0]?.date?{relatedDate:rankDates[0].date}:{})})
  if(!f.rank)rankMetrics.push({label:'Поточний ранг',value:'Не внесено',kind:'incomplete'})
  if(!e.positionCategory)rankMetrics.push({label:'Категорія посади',value:'Не внесена',kind:'incomplete'})
  if(!e.positionStartedOn)rankMetrics.push({label:'Дата призначення',value:'Не внесена',kind:'incomplete'})
@@ -80,9 +80,9 @@ export function buildPersonnelIssues(f:ControlFacts,on:string,horizon:number):Dr
  const leaveMetrics:PersonnelIssueMetric[]=[]
  for(const period of leave.currentPeriods)if(period.accountingBasis==='confirmed_entitlement')leaveMetrics.push({label:'Підтверджена тривалість',value:`${period.confirmedDays} к. дн.`,kind:'confirmed'})
  if(leave.status==='calculated'&&leave.recommendedDays!==null)leaveMetrics.push({label:'Розрахункова тривалість',value:`${leave.recommendedDays} к. дн.`,kind:'calculated'})
- if(leave.nextThreshold)leaveMetrics.push({label:'Наступний поріг',value:`понад ${leave.nextThreshold.years} років · ${leave.nextThreshold.days} к. дн.`,kind:'forecast'})
+ for(const event of leaveEvent){const threshold=event.threshold as {years:number;days:number};leaveMetrics.push({label:`Поріг відпустки · понад ${threshold.years} років`,value:`${threshold.days} к. дн.`,kind:'forecast',relatedDate:event.date})}
  if(rightDiff||periodDiff||leaveDates.length)add('service_leave','control','Перевірити додаткову відпустку за стаж ОМС',
-  [leaveEvent.length?'Наступний поріг і його орієнтовну дату наведено в показниках.':'',rightDiff?'Звірте розрахунок із підтвердженим статусом права.':'',periodDiff?'Підтверджені дні нового поточного періоду відрізняються від розрахункової тривалості. Це привід перевірити підстави, а не висновок про помилку.':'','Нормативна тривалість не є залишком. Особливі обставини й право потребують кадрової перевірки; дата орієнтовна.'].filter(Boolean).join(' '),
+  [leaveEvent.length?'Поріг і відповідну орієнтовну дату наведено в показниках.':'',rightDiff?'Звірте розрахунок із підтвердженим статусом права.':'',periodDiff?'Підтверджені дні нового поточного періоду відрізняються від розрахункової тривалості. Це привід перевірити підстави, а не висновок про помилку.':'','Нормативна тривалість не є залишком. Особливі обставини й право потребують кадрової перевірки; дата орієнтовна.'].filter(Boolean).join(' '),
   rightDiff||periodDiff?'review_needed':leaveDates.some(d=>d.date<=on)?'due':'upcoming',leaveDates,'leave',[f.serviceAccounting,f.leave.acquiredOn,f.leave.rightStatus,leave.currentPeriods,leaveEvent],leaveMetrics)
  if(!f.serviceAccounting||service.status==='requires_review')add('allowance','baseline','Уточнити опорний стаж','Для обґрунтованого прогнозу внесіть або перевірте підтверджений стаж і вихідні відомості.','data_incomplete',[],'service',f.serviceAccounting,[{label:'Для прогнозу бракує',value:!f.serviceAccounting?'Підтвердженого обліку стажу':'Перевірених вихідних відомостей стажу',kind:'incomplete'}])
  else if(!f.allowance)add('allowance','missing','Уточнити підтверджену надбавку','Поточний показник надбавки не внесено. Відсутність запису не означає 0%.','data_incomplete',[],'service',[f.serviceAccounting,f.allowance],[...allowanceMetrics,{label:'Підтверджена надбавка',value:'Не внесена',kind:'incomplete'}])

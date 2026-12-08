@@ -7,7 +7,7 @@ export type EmployeeCardTab='general'|'leave'|'service'|'rank'
 export interface EmployeeNavigationIntent {employeeId:string;tab:EmployeeCardTab;requestId:number}
 export interface ControlSettings {horizonDays:WarningHorizon}
 export type PersonnelIssueMetricKind='confirmed'|'calculated'|'forecast'|'incomplete'
-export interface PersonnelIssueMetric {label:string;value:string;kind:PersonnelIssueMetricKind}
+export interface PersonnelIssueMetric {label:string;value:string;kind:PersonnelIssueMetricKind;relatedDate?:string}
 export interface PersonnelIssue {
  id:string;employeeId:string;employeeName:string;direction:ControlDirection;category:ControlCategory
  title:string;explanation:string;date:string|null;tab:EmployeeCardTab

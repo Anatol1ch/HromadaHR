@@ -3,7 +3,7 @@ import { warningHorizons } from '../../shared/personnel-control.js'
 import { calendarDate,id } from '../personnel/schemas.js'
 export const settings=z.strictObject({horizonDays:z.union(warningHorizons.map(n=>z.literal(n)))})
 const identity={id:z.string().min(1).max(180),fingerprint:z.string().regex(/^[a-f0-9]{64}$/)}
-const metric=z.strictObject({label:z.string().min(1).max(80),value:z.string().min(1).max(160),kind:z.enum(['confirmed','calculated','forecast','incomplete'])})
+const metric=z.strictObject({label:z.string().min(1).max(80),value:z.string().min(1).max(160),kind:z.enum(['confirmed','calculated','forecast','incomplete']),relatedDate:calendarDate.optional()})
 export const stateInput=z.union([
  z.strictObject({...identity,state:z.enum(['active','reviewed'])}),
  z.strictObject({...identity,state:z.literal('snoozed'),days:z.union([z.literal(1),z.literal(7),z.literal(30)])}),
