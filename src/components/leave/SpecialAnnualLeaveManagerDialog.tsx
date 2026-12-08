@@ -92,7 +92,7 @@ export default function SpecialAnnualLeaveManagerDialog({ type, employeeId, data
   }
 
   return <Modal title={leaveWorkspaceLabels[type]} headerIcon={<LeaveTypeIcon type={type}/>}
-    size="compact" className="leave-design-dialog leave-management-dialog leave-annual-hub"
+    size="compact" className="leave-design-dialog leave-management-dialog leave-type-manager-modal leave-annual-hub"
     returnFocus={returnFocus} dirty={dirty} busy={busy} onClose={onClose}
     footer={<div className="leave-manager-actions">
       {dirty ? <>

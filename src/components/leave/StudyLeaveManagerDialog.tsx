@@ -66,7 +66,7 @@ export default function StudyLeaveManagerDialog({ employeeId, data, today, navig
   }
 
   return <Modal title="Навчальна відпустка" headerIcon={<LeaveTypeIcon type="study_leave"/>}
-    size="compact" className="leave-design-dialog leave-management-dialog leave-study-hub"
+    size="compact" className="leave-design-dialog leave-management-dialog leave-type-manager-modal leave-study-hub"
     returnFocus={returnFocus} dirty={dirty} busy={busy} onClose={onClose}
     footer={<div className="leave-manager-actions">
       {dirty ? <>

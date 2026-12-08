@@ -152,7 +152,7 @@
 .leave-historical-periods > summary { width:max-content; max-width:100%; padding:var(--space-2) 0; color:var(--accent-hover); font-size:13px; font-weight:600; cursor:pointer; }
 .leave-historical-periods > summary:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; border-radius:var(--radius-control); }
 .leave-management-dialog { width:min(48rem,100%); min-width:0; }
-.leave-annual-hub.leave-management-dialog { width:min(64rem,calc(100vw - 2rem)); }
+.leave-type-manager-modal { width:min(64rem,calc(100vw - 2rem)); min-width:0; }
 .leave-annual-main-actions { width:100%; justify-content:flex-end; }
 .leave-management-dialog .app-modal-content { container:leave-manager / inline-size; min-width:0; overflow:auto; }
 .leave-annual-scenario-modal.leave-editor-modal .app-modal-content { overflow-y:auto; overflow-x:hidden; }

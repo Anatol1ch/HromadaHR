@@ -211,7 +211,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
 
     return <>
       <Modal title="Щорічна основна" headerIcon={<LeaveTypeIcon type="annual_main"/>}
-      size="large" className="leave-design-dialog leave-management-dialog leave-annual-hub" returnFocus={returnFocus}
+      size="large" className="leave-design-dialog leave-management-dialog leave-type-manager-modal leave-annual-hub" returnFocus={returnFocus}
       busy={reviewBusy} onClose={() => navigationGuard.current(onClose)}
       footer={<div className="leave-manager-actions leave-annual-main-actions"><div className="leave-manager-form-actions" ref={setActions}/><button type="button" className="secondary-button" onClick={() => navigationGuard.current(onClose)}><X size={16} aria-hidden="true"/>Закрити</button></div>}>
       {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div className="leave-annual-hub-content">
@@ -321,7 +321,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
 
   return <>
   <Modal title={leaveWorkspaceLabels[type]} description={type === 'oms_service_additional' ? undefined : employeeName} headerIcon={<LeaveTypeIcon type={type}/>} size={type === 'oms_service_additional' ? 'large' : 'wide'}
-    className={`leave-design-dialog leave-management-dialog${type === 'oms_service_additional' ? ' leave-annual-hub' : ''}`} returnFocus={returnFocus} busy={reviewBusy}
+    className={`leave-design-dialog leave-management-dialog leave-type-manager-modal${type === 'oms_service_additional' ? ' leave-annual-hub' : ''}`} returnFocus={returnFocus} busy={reviewBusy}
     onClose={() => navigationGuard.current(() => {
       if (partialPeriodSave.current) onChanged()
       onClose()
@@ -562,7 +562,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   }
   function cancelRight() { setStatus(savedStatus); setDuration(savedDuration); setError('') }
   return <Modal title="Додаткова відпустка на дітей" headerIcon={<LeaveTypeIcon type={type}/>}
-    size="large" className="leave-design-dialog leave-management-dialog leave-annual-hub leave-children-hub"
+    size="large" className="leave-design-dialog leave-management-dialog leave-type-manager-modal leave-annual-hub leave-children-hub"
     returnFocus={returnFocus} busy={busy}
     onClose={() => navigationGuard.current(onClose)}
     footer={<div className="leave-manager-actions"><div className="leave-manager-form-actions" ref={setActions}/>
