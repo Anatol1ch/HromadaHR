@@ -14,6 +14,8 @@ export default function AsyncActionButton({ icon, label, pending, pendingLabel, 
     disabled={disabled || pending} aria-busy={pending || undefined}>
     <span className="async-action-button-icon">{pending ? <LoaderCircle className="formation-spinner" aria-hidden="true"/> : icon}</span>
     <span className="async-action-button-label" aria-live="polite">{pending ? pendingLabel : label}</span>
-    <span className="async-action-button-reserve" aria-hidden="true">{label}{pendingLabel}</span>
+    <span className="async-action-button-reserve" aria-hidden="true">
+      <span>{label}</span><span>{pendingLabel}</span>
+    </span>
   </button>
 }
