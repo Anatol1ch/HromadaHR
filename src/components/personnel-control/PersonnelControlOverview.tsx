@@ -103,11 +103,12 @@ function durationValue(value: string) { return value.replace(/ к\. дн\.$/, ' 
 function DetailSide({ title, value, icon: Icon, note, noteIcon: NoteIcon, date, className = '' }: {
   title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string; className?: string
 }) {
-  return <div className={`control-detail-side${className ? ` ${className}` : ''}`}>
+  const detailClasses = [className, note || NoteIcon ? 'has-note' : '', date ? 'has-date' : ''].filter(Boolean).join(' ')
+  return <div className={`control-detail-side${detailClasses ? ` ${detailClasses}` : ''}`}>
     <span className="control-detail-metric-icon"><Icon size={20} aria-hidden="true"/></span>
     <strong className={`control-detail-side-value${value === 'Не внесено' ? ' is-missing' : ''}`}>{value}</strong>
     <span className="control-detail-side-title">{title}</span>
-    <span className="control-detail-side-note">{NoteIcon && <NoteIcon size={15} aria-hidden="true"/>}{note ?? <span aria-hidden="true">&nbsp;</span>}</span>
+    {(note || NoteIcon) && <span className="control-detail-side-note">{NoteIcon && <NoteIcon size={15} aria-hidden="true"/>}{note}</span>}
     {date && <span className="control-detail-side-date"><CalendarDays size={16} aria-hidden="true"/>{formatDate(date)}</span>}
   </div>
 }
@@ -245,7 +246,7 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
     const thresholdText = currentThreshold?.label.slice('Поріг відпустки · '.length)
     let currentNote = thresholdText ? `${thresholdText.charAt(0).toUpperCase()}${thresholdText.slice(1)} стажу` : undefined
     if (currentThreshold && calculatedLeave && currentThreshold.value !== calculatedLeave.value) currentNote = `${currentNote} · порогова тривалість ${durationValue(currentThreshold.value)}`
-    if (calculatedLeave) leftSide = { title: 'Поточний розрахунок', value: durationValue(calculatedLeave.value), icon: Umbrella, note: currentNote, noteIcon: currentThreshold ? History : undefined, date: currentThreshold?.relatedDate, className: 'is-leave-side' }
+    if (calculatedLeave) leftSide = { title: currentThreshold ? 'Поточний розрахунок' : 'Розрахункова тривалість', value: durationValue(calculatedLeave.value), icon: Umbrella, note: currentNote, noteIcon: currentThreshold ? History : undefined, date: currentThreshold?.relatedDate, className: currentThreshold ? 'is-leave-side' : 'is-leave-side is-leave-single' }
     else if (currentThreshold) leftSide = { title: 'Поточний поріг', value: durationValue(currentThreshold.value), icon: Umbrella, note: currentNote, noteIcon: History, date: currentThreshold.relatedDate, className: 'is-leave-side' }
     else if (confirmedLeave[0]) leftSide = { title: 'Підтверджена тривалість', value: durationValue(confirmedLeave[0].value), icon: Umbrella, note: 'Календарні дні', className: 'is-leave-side' }
     for (const metric of nextThresholds) {
@@ -305,7 +306,6 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
                 {dateSide && <><span className="control-detail-separator"/><DetailDate value={dateSide}/></>}
               </div>
               {extraDetails.length > 0 && <div className="control-detail-facts">{extraDetails.map((detail, index) => <span key={`${index}-${detail}`}>{detail}</span>)}</div>}
-              {issue.direction === 'service_leave' && <div className="control-detail-footer">Нормативна тривалість у календарних днях. Дати орієнтовні.</div>}
             </div>}
           </div>
         </div>
