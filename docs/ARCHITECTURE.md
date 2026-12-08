@@ -814,3 +814,7 @@ annual_main і oms_service_additional використовують спільн�
 ## Спільний бінарний Switch
 
 `src/components/Switch.tsx` є єдиним UI-контролом двійкового switch-стану, а `SwitchField.tsx` задає повний еталонний блок (іконка, підпис, контейнер і контрол). Предметні дії лишаються в EmployeeForm, редакторах рангу/надбавки та обліку періодів служби. Обидва компоненти контрольовані; `SwitchField` використовує нативний checkbox `role="switch"` з доступною назвою. Звичайні checkbox, segmented controls і кнопки стану сюди не належать.
+
+## Особова картка іншого персоналу
+
+`profileSections(type)` є джерелом доступного tablist: посадові особи ОМС бачать general/service/rank/leave, `staff` — лише general/leave. `profileSection` є спільною нормалізацією вхідного та активного ключа й повертає `general`, якщо розділ недоступний.

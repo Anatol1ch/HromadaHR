@@ -8,7 +8,7 @@ export const employeeProfileSections:readonly {id:EmployeeCardTab;label:string}[
  {id:'leave',label:'Відпустки'},
 ]
 export function profileSections(type:EmployeeType) {
- return employeeProfileSections.filter(section=>type==='official'||section.id!=='rank')
+ return employeeProfileSections.filter(section=>type==='official'||!['service','rank'].includes(section.id))
 }
 export function profileSection(section:EmployeeCardTab,type:EmployeeType):EmployeeCardTab {
  return profileSections(type).some(item=>item.id===section)?section:'general'
