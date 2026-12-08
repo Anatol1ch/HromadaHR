@@ -119,7 +119,26 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const visibleMetrics = sourceMetrics.filter(metric => !(metric.kind === 'calculated' && confirmedMetrics.length === 1 && metric.value === confirmedMetrics[0].value))
   const linkedDates = new Set(visibleMetrics.flatMap(metric => metric.relatedDate ? [metric.relatedDate] : []))
   const detailMetrics = [
-    ...visibleMetrics.map((metric, index) => ({ ...metric, key: `metric-${index}` })),
+    ...visibleMetrics.flatMap((metric, index) => {
+      const allowanceThresholdPrefix = 'Поріг надбавки · '
+      const leaveThresholdPrefix = 'Поріг відпустки · '
+      const thresholdPrefix = metric.label.startsWith(allowanceThresholdPrefix)
+        ? allowanceThresholdPrefix
+        : metric.label.startsWith(leaveThresholdPrefix) ? leaveThresholdPrefix : undefined
+      if (metric.kind === 'forecast' && thresholdPrefix && metric.relatedDate) {
+        const threshold = metric.label.slice(thresholdPrefix.length)
+        const duplicatesCalculatedValue = sourceMetrics.some(candidate => candidate.kind === 'calculated' && candidate.value === metric.value)
+        return [
+          { label: 'Поріг стажу', value: duplicatesCalculatedValue ? threshold : `${threshold} · ${metric.value}`, kind: metric.kind, key: `metric-${index}` },
+          { label: 'Орієнтовна дата порогу', value: formatDate(metric.relatedDate), kind: 'forecast' as const, key: `metric-date-${index}` },
+        ]
+      }
+      const { relatedDate, ...displayMetric } = metric
+      return [
+        { ...displayMetric, key: `metric-${index}` },
+        ...(relatedDate ? [{ label: 'Орієнтовна дата', value: formatDate(relatedDate), kind: 'forecast' as const, key: `metric-date-${index}` }] : []),
+      ]
+    }),
     ...issue.dates.filter(date => !linkedDates.has(date.date)).map((date, index) => ({ label: 'Орієнтовна дата перевірки', value: formatDate(date.date), kind: 'forecast' as const, key: `date-${date.source}-${date.date}-${index}` })),
     ...(hasSnoozeDate && issue.snoozedUntil ? [{ label: 'Відкладено до', value: formatDate(issue.snoozedUntil), kind: 'incomplete' as const, key: 'snoozed-until' }] : []),
   ]
@@ -159,7 +178,7 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
             </Alert>
             {detailMetrics.length > 0 && <dl className="control-details-metrics" aria-label="Кадрові показники">
               {detailMetrics.map(metric => { const MetricIcon = metricIcons[metric.kind as PersonnelIssueMetricKind]; return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
-                <MetricIcon size={19} aria-hidden="true"/><dt>{metric.label}</dt><dd>{metric.value}</dd>{'relatedDate' in metric && metric.relatedDate && <small>Орієнтовно: {formatDate(metric.relatedDate)}</small>}
+                <span className="control-detail-metric-icon"><MetricIcon size={23} aria-hidden="true"/></span><dt>{metric.label}</dt><dd>{metric.value}</dd>
               </div> })}
             </dl>}
           </div>
