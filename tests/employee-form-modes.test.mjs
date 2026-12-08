@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { employeeErrorsForMode, employeeValuesForMode } from '../src/employees/model.ts'
+import { employeeValuesForMode } from '../src/employees/model.ts'
 
 const original = {
   lastName: 'Іваненко', firstName: 'Іван', middleName: '', birthDate: '1980-01-02', employeeType: 'official',
@@ -31,11 +31,4 @@ test('employee form modes merge only their section and preserve hidden employee 
   assert.equal(employment.departmentId, draft.departmentId)
 
   assert.deepEqual(employeeValuesForMode(original, draft, 'all'), draft)
-})
-
-test('employee form modes expose validation errors only for visible fields', () => {
-  const errors = { firstName: 'personal', hireDate: 'employment', positionId: 'employment' }
-  assert.deepEqual(employeeErrorsForMode(errors, 'personal'), { firstName: 'personal' })
-  assert.deepEqual(employeeErrorsForMode(errors, 'employment'), { hireDate: 'employment', positionId: 'employment' })
-  assert.equal(employeeErrorsForMode(errors, 'all'), errors)
 })

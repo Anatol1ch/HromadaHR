@@ -11,7 +11,7 @@ import { PersonnelService } from '../dist-electron/electron/personnel/service.js
 import { SeniorityRanksService } from '../dist-electron/electron/seniority-ranks/service.js'
 import { registerIpcHandlers } from '../dist-electron/electron/ipc.js'
 import { ipcChannels } from '../dist-electron/shared/ipc.js'
-import { snapshotDraft,snapshotErrors,snapshotInput,serviceDurationLabel } from '../src/components/seniority-ranks/service-accounting-model.ts'
+import { snapshotDraft,snapshotErrors,snapshotInput } from '../src/components/seniority-ranks/service-accounting-model.ts'
 const snapshot={mode:'snapshot',years:0,months:0,days:0,asOfDate:'2020-02-29'}
 const code=c=>e=>e.code===c
 async function fixture(t,migrationCount=13) {
@@ -64,9 +64,8 @@ test('service accounting rejects invalid dates, overlap, multiple open periods a
  assert.throws(()=>db.prepare("INSERT INTO employee_service_periods(id,employee_id,start_date,end_date) VALUES (?,?,?,NULL)").run(randomUUID(),e.id,'2020-01-01'),/invalid service period/)
  integrity(db)
 })
-test('snapshot draft model has no legacy switch or basis and keeps Ukrainian duration labels',()=>{
+test('snapshot draft validates and converts confirmed service calendar data',()=>{
  const draft=snapshotDraft(null);assert.deepEqual(snapshotInput({...draft,years:'4',months:'8',days:'12',asOfDate:'29.02.2020'}),{mode:'snapshot',years:4,months:8,days:12,asOfDate:'2020-02-29'})
- assert.equal(serviceDurationLabel({years:4,months:8,days:12}),'4 роки 8 місяців 12 днів')
  assert.ok(snapshotErrors(draft).years);assert.ok(snapshotErrors({...draft,years:'1e2'}).years)
  assert.ok(snapshotErrors({...draft,asOfDate:'01.01.2099'}).asOfDate)
 })

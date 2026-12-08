@@ -7,7 +7,6 @@ import { leaveAttentionPresentation } from '../src/components/leave/presentation
 import { changedLeaveRights, effectiveLeaveRightStatus } from '../src/components/leave/rights-draft.ts'
 import { leaveWorkspaceLabels, rightLabels } from '../src/components/leave/presentation.ts'
 import { leaveTypes } from '../shared/leave.ts'
-import { readFileSync } from 'node:fs'
 test('overview period accounting combines confirmed days and does not present partial remaining as total', () => {
   const proposals = [
     { leaveType: 'annual_main', periodStart: '2025-01-01' },
@@ -150,8 +149,6 @@ test('overview does not infer entitlement from balances or the initial-period re
   assert.equal(leaveOverviewMetrics(initial)[0]?.value, '8 / 2')
   assert.equal(leaveOverviewMetrics(confirmed)[0]?.value, '8 / 2')
 
-  const schema = readFileSync(new URL('../electron/storage/migrations.ts', import.meta.url), 'utf8')
-  assert.match(schema, /CHECK \(accounting_basis = 'initial_balance' OR reference_entitlement_days IS NULL\)/)
 })
 
 

@@ -50,7 +50,9 @@ test('v20→v21 keeps manifest 1–20 and historical linked documents; STRICT, F
  const root=mkdtempSync(join(tmpdir(),'hr-numbering-')),file=join(root,'old.db');let c=await openStorageSafely(file,migrations.slice(0,20))
  const old=c.database,storage={getDatabase:()=>old},p=new PersonnelService(storage,()=>false),l=new LeaveService(storage,()=>false)
  const person=p.createEmployee({departmentId:p.createDepartment({name:'Тест'}).id,positionId:p.createPosition({name:'Тест'}).id,lastName:'Приклад',firstName:'Умовний',middleName:null,birthDate:null,employeeType:'staff',hireDate:'2020-01-01',positionStartedOn:null,positionCategory:null})
- l.saveRights(person.id,[{leaveType:'annual_main',status:'has_right'}]);l.savePeriods(person.id,[{leaveType:'annual_main',periodStart:'2020-01-01',periodEnd:'2020-12-31',accountingBasis:'initial_balance',confirmedDays:30,referenceEntitlementDays:null}])
+ // This fixture intentionally stops at v20, before the v27 duration_days column exists.
+ old.prepare("INSERT INTO employee_leave_rights(employee_id,leave_type,status,checked_at) VALUES (?,'annual_main','has_right',?)").run(person.id,new Date().toISOString())
+ l.savePeriods(person.id,[{leaveType:'annual_main',periodStart:'2020-01-01',periodEnd:'2020-12-31',accountingBasis:'initial_balance',confirmedDays:30,referenceEntitlementDays:null}])
  const r=l.registerLeave({requestId:randomUUID(),employeeId:person.id,leaveType:'annual_main',startDate:'2027-01-01',endDate:'2027-01-01',usedDays:1,orderNumber:'0015-К',orderDate:'2026-11-12',durationExplanation:null,allocations:[{periodId:l.getBalances(person.id)[0].id,days:1}]})
  const input=docInput([person.id]),{requestId,...value}=input,id=randomUUID(),now=new Date().toISOString(),fp=createHash('sha256').update(JSON.stringify({...value,employeeIds:[...value.employeeIds].sort()})).digest('hex')
  old.prepare('INSERT INTO personnel_documents VALUES (?,?,?,?,?,?,?,?,0,?,?,?,?)').run(id,value.kind,null,value.number,'0015-к',value.issuedOn,value.title,null,now,now,requestId,fp)

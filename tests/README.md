@@ -1,5 +1,13 @@
 # Автоматичні перевірки після функціонального завершення
 
+## Аудит і політика 9.13.1
+
+На вихідному коміті `23d043ff1cef55aefd9d9b7b09d5f3533e4e3b4d` повний `pnpm test` виконав **311 сценаріїв: 310 успішних, 1 збій**, після чого також мав запустити Electron Main storage smoke. Збій у `document-numbering.test.mjs` був помилкою fixture: тест залишав SQLite на v20, але для початкового права викликав поточний `LeaveService.saveRights`, що читає/пише `duration_days`, додану лише міграцією v27. У production сервіс доступний після повного startup-migration. Fixture тепер створює історичний рядок за реальною схемою v20; production, міграції та їх checksum не змінені. Повний прогін до оптимізації після виправлення: **311/311 пройшли**, Electron storage smoke успішний.
+
+Аудит підтвердив, що більшість сценаріїв покриває окремі гарантії транзакцій, міграцій/checksum, конкурентних записів, захисного копіювання/відновлення, FIFO/allocations, номерів документів і кадрових розрахунків. Щоб не втратити ці незалежні гарантії, ціль 70–99 не досягнута: потрібне вилучення понад двох третин перевірок, що суперечить обов'язковому покриттю цього етапу. Найближчий безпечний набір — повний набір після вилучення 5 сценаріїв низького ризику/презентації (точний підсумок після фінального прогону наведено нижче). Це рішення не є межею для майбутнього обґрунтованого тесту.
+
+Фізично вилучено source/CSS-перевірку розкладки таблиці, три некритичні тести локальної переваги бічної панелі та сценарій відображення помилок лише видимих полів форми. Календарну матрицю лишено, оскільки вона захищає граничні роки й коректність календарних дат. Разом вилучено 5 Node test scenarios; прибрано дубль source-regex для вже перевіреного SQLite CHECK та окрему перевірку тексту тривалості стажу. Migration regression-тест лишився й тепер засіває історичну базу коректно.
+
 SQLite v26 (current; 9.12.13): backup-protected migration adds explicit initial-balance completeness per employee and periodic leave type, with SQL triggers invalidating it on initial-period insert/update/delete. Leave tests cover the transactional invalidation, no fabricated zero-period, derived attention suppression and typed IPC contract. SQLite v25 (9.12.9) added full-duration guards for new special leave records and preserves existing records. Earlier migration coverage remains: seniority tests cover v22→v23 allowance cleanup and v23→v24 rank cleanup, preserving active facts, legacy origins and unrelated records while removing retired fields. Rank projection/control tests verify assignment-based scheduling and no manual date source. `service-baseline` verifies v21→v22 service-data migration policy and unrelated-data retention. `service-calculations`, `service-leave-calculations`, `personnel-control-calculations` cover service modes, calendar boundaries, accrual and projections. `pnpm test` also runs the Electron storage smoke.
 
 Користувач підтвердив основні функціональні сценарії 16.11.2026. Етап 8 завершено. Наступна фаза — окреме погоджене вікно UI/UX за раз. Тести захищають ризики, не замінюють узгодження вікна й не створюють нового комплексного приймання.
@@ -21,20 +29,21 @@ Manifest у run-tests.mjs має містити кожний наявний *.te
 
 ## Вісім модулів і критичні гарантії
 
-| Модуль | Файлів | Гарантії / збережені тести |
-|---|---:|---|
-| infrastructure | 5 | storage/remove-notes: STRICT, FK, ledger/checksum, захисні міграції; ipc: sender/frame/URL, strict args/results, preload allowlist, безпечні помилки; startup: один Main lifecycle, ready/error/close; zoom: guarded persistence |
-| backup | 6 | backup/catalog/history/reliability/paired/open-folder: WAL snapshots, publication failures, mutex/retry/rotation, immutable restore source, захисна копія, rollback/recovery, токени/шляхи, безпечна незалежна діагностика |
-| personnel | 3 | personnel/dictionaries/current-appointment: CRUD/nullable, migrations/FK, in-use/appointment guards, атомарний порядок/revisions, відсутність побічних кадрових мутацій |
-| seniority | 8 | seniority-ranks/model, service-baseline/accounting-form/calculations, rank-projection/ipc, profile-indicators: пороги/календарі, 0/missing/not_applicable, усі джерела стажу та чернетки редактора, спеціальні ранги, readonly прогнози, focused read failure/stale async, чинні Main save/clear |
-| leaves | 12 | leave/ipc/rights/registration/corrections/special: періоди/нуль/право, тривалість, explicit FIFO/manual allocation, overspend/overlap, транзакції, idempotency, edit/cancel/revision; service-leave: strict thresholds/readonly; draft/confirmation/presentation/usage: partial-write retry, stale allocation, employee isolation, фактичні річні суми |
-| documents | 5 | documents-core: idempotency/references/revisions/rollback; numbering: annual claims, 2 worker connections, rollback/delete no reuse/backup restore; leave-links: same worker/requisites, immutable identity/FK, cancel/unlink/revision; documents-ui/links-ui: transport uncertainty, pending gate, immutable payload, legacy links без truncation, read verification |
-| control | 2 | personnel-control/calculations: projected allowance and rank review/deduplication, read-only, fingerprint/due phase, snooze/review/persistence/restore, stale responses й duplicate mutation gate |
-| ui | 5 | ui-foundation/contracts: валідна дата до IPC, leap/range/stale ISO, узгодження client/Main validation; shared layered close guards, cancellation/owner/busy/unload; employee forms, sidebar preference; annual scenario table cells retain native table display |
+| Модуль | Файлів | Сценаріїв | Гарантії / збережене покриття |
+|---|---:|---:|---|
+| infrastructure | 5 | 41 | Storage/remove-notes: STRICT, FK, ledger/checksum, захисні міграції; IPC sender/frame/URL та строгі контракти; startup lifecycle; zoom persistence. |
+| backup | 6 | 41 | WAL snapshots, paired folders, publication failures, mutex/retry/rotation, immutable restore source, protective copy, rollback/recovery, path/token constraints. |
+| personnel | 3 | 11 | CRUD, nullable fields, migrations/FK, in-use та appointment guards, atomic order/revisions, без побічних кадрових мутацій. |
+| seniority | 8 | 40 | Service modes і calendar thresholds, 0/missing/not_applicable, drafts, rank projections, read-only forecasts, Main save/clear та stale-read protection. |
+| leaves | 12 | 122 | Права, періоди, FIFO/manual allocations, overspend/overlap, транзакції/idempotency, edit/cancel/revision, service projections, drafts/confirmation, ізоляція працівника й річні підсумки. |
+| documents | 5 | 28 | CRUD/revisions/rollback, annual number claims, concurrency, leave links/FK, uncertain transport і duplicate mutation guards. |
+| control | 2 | 11 | Allowance/rank review, due-phase/deduplication, read-only facts, persistence/restore, stale responses і mutation gate. |
+| ui | 3 | 12 | Date-to-IPC boundaries, leap/range/stale ISO, client/Main validation, layered close guards, збереження прихованих кадрових полів. |
+| **Усього** | **44** | **306** | **Без пропусків; повний прогін також виконує Electron storage smoke.** |
 
 Кожний модуль фізично залишає предметні fixtures поруч із поточними тестами. Зберігаємо окремі SQLite/міграційні файли, бо вони перевіряють різні опубліковані checksum та ризики. Не зливаємо їх у непрозорий мегатест заради цифри.
 
-## Реальне скорочення 8.2
+## Історичне скорочення 8.2
 
 Початкова точна кількість: **52 *.test.mjs / 287 виконаних сценаріїв + Electron smoke** (helpers/fixtures/runner/smoke не враховані як test-файли). Після: **42 *.test.mjs / 234 сценарії + незмінний smoke**. Видалено **53 сценарії (18,5%)**, test-файлів на 10 менше. Перенесення збережених ризикових кейсів не рахуємо як видалення.
 
