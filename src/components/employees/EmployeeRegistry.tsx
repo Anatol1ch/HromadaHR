@@ -6,6 +6,7 @@ import type { RegistryDirectories, RegistryState } from '../../employees/registr
 import Alert from '../Alert'
 import SearchField from '../SearchField'
 import Select from '../Select'
+import RegistryFilterPanel from '../RegistryFilterPanel'
 import EmployeeGroupTable from './EmployeeGroupTable'
 import type { EmployeeActions } from './EmployeeGroupTable'
 
@@ -31,7 +32,7 @@ export default function EmployeeRegistry({ employees, loading, error, state, dir
   return <section className="employee-registry" aria-labelledby="employees-title">
     <div className="page-heading employee-heading"><h1 id="employees-title" tabIndex={-1}>Працівники</h1></div>
     <section className="dashboard-panel aid-registry-panel employee-registry-tools" aria-label="Пошук і фільтри працівників">
-      <div className="aid-toolbar">
+      <div className="aid-toolbar registry-tools-toolbar">
         <SearchField value={state.query} onChange={query => onState({ query })} label="Пошук за ПІБ" placeholder="Прізвище, ім’я або по батькові"/>
         <button type="button" className={`secondary-button aid-filter-toggle${state.filtersOpen ? ' expanded' : ''}`} aria-expanded={state.filtersOpen}
           aria-controls={panelId} onClick={() => onState({ filtersOpen: !state.filtersOpen })}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри
@@ -40,7 +41,8 @@ export default function EmployeeRegistry({ employees, loading, error, state, dir
         <button type="button" className="secondary-button aid-filter-reset" disabled={!filtered} onClick={onClear}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>
         <button type="button" className="primary-button" disabled={loading} onClick={onCreate}><Plus size={18} aria-hidden="true"/>Додати працівника</button>
       </div>
-      <div id={panelId} className="aid-filter-panel" hidden={!state.filtersOpen}><div className="aid-filter-grid">
+      <RegistryFilterPanel id={panelId} open={state.filtersOpen} animated>
+      <div className="aid-filter-grid registry-filter-grid">
         <div className="employee-field"><span>Підрозділ</span><Select label="Фільтр за підрозділом" value={state.departmentId} onChange={departmentId => onState({ departmentId })}
           options={registryOptions(directories?.department ?? [], 'department', state.departmentId)} disabled={!directories} advanceOnSelect={false}/></div>
         <div className="employee-field"><span>Посада</span><Select label="Фільтр за посадою" value={state.positionId} onChange={positionId => onState({ positionId })}
@@ -48,7 +50,7 @@ export default function EmployeeRegistry({ employees, loading, error, state, dir
         <div className="employee-field"><span>Тип працівника</span><Select label="Фільтр за типом працівника" value={state.employeeType}
           onChange={value => onState({ employeeType: value as EmployeeType | '' })} advanceOnSelect={false}
           options={[{ value: '', label: 'Усі' }, { value: 'official', label: 'Посадові особи ОМС' }, { value: 'staff', label: 'Інші працівники' }]}/></div>
-      </div></div>
+      </div></RegistryFilterPanel>
     </section>
     {error && <Alert variant="error" action={<button type="button" onClick={onRetry}>Повторити завантаження</button>}>{error}</Alert>}
     {orderError && <Alert variant="error" action={<button type="button" onClick={missingOrder ? onRetry : onRetryDirectories}>Повторити завантаження довідників</button>}>{orderError}</Alert>}
