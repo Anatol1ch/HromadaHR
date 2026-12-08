@@ -359,3 +359,8 @@ HromadaAID read-only повторно звірено за remote HEAD `364f54720
 - Джерело: `Anatol1ch/HromadaAID`, read-only snapshot `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; цільово оглянуто `src/components/Modal.tsx`, `src/components/DataState.tsx` та дерево `src/components`.
 - Аналог: загальні Modal/DataState патерни вже присутні у HromadaHR; компонента керування подієвою щорічною відпусткою у перевіреному дереві немає.
 - Рішення: повторно використати схвалений HromadaHR `StudyLeaveManagerDialog` та спільні статус/InfoSection/AsyncActionButton; предметні правила і права лишаються в чинних HR API/helpers. Код AID не переносився; джерело лишилося незміненим.
+### 9.12.21 — менеджер додаткової відпустки ЧАЕС
+
+- Джерело: read-only `Anatol1ch/HromadaAID`, перевірений SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; цільовий огляд попереднього етапу охопив `src/components/Modal.tsx`, `src/components/DataState.tsx` і дерево компонентів.
+- Висновок: у перевірених джерелах немає компонента обліку подієвої річної відпустки чи відповідного HR-флоу. UI ЧАЕС адаптує погоджене внутрішнє вікно УБД і чинні HromadaHR Modal/status/async компоненти; код AID не копіювався.
+- Стан: перевірку зафіксовано; AID залишається незміненим.

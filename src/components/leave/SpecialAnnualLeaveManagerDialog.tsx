@@ -20,6 +20,21 @@ import Alert from '../Alert'
 
 type CalendarSpecialLeave = 'veteran_special_leave' | 'chernobyl_special_leave'
 
+const specialLeaveCopy: Record<CalendarSpecialLeave, { helpLabel: string; helpText: string; noRight: string; unknown: string }> = {
+  veteran_special_leave: {
+    helpLabel: 'Облік додаткової відпустки за календарний рік',
+    helpText: 'Відпустка надається за календарний рік. Невикористані дні не накопичуються та не переносяться на наступний рік',
+    noRight: 'Працівник не має підтвердженого права на відпустку для УБД та інших категорій',
+    unknown: 'Визначте наявність права на додаткову відпустку для УБД та інших категорій',
+  },
+  chernobyl_special_leave: {
+    helpLabel: 'Облік додаткової відпустки для постраждалих унаслідок Чорнобильської катастрофи',
+    helpText: 'Відпустка надається за календарний рік. Невикористані дні не накопичуються та не переносяться на наступний рік',
+    noRight: 'Працівник не має підтвердженого права на додаткову відпустку для постраждалих унаслідок Чорнобильської катастрофи',
+    unknown: 'Визначте наявність права на додаткову відпустку для постраждалих унаслідок Чорнобильської катастрофи',
+  },
+}
+
 /** Shared calendar-year status and metrics dialog for special annual leave types. */
 export default function SpecialAnnualLeaveManagerDialog({ type, employeeId, data, today, navigationGuard, returnFocus, onChanged, onClose }: {
   type: CalendarSpecialLeave
@@ -52,6 +67,7 @@ export default function SpecialAnnualLeaveManagerDialog({ type, employeeId, data
     : availability?.kind === 'used' ? 0 : null
   const statusLabel = status === 'has_right' ? 'Право підтверджено'
     : status === 'no_right' ? 'Права немає' : 'Право не перевірено'
+  const copy = specialLeaveCopy[type]
   async function saveRight() {
     if (pending.current || !dirty || busy) return
     pending.current = true
@@ -94,7 +110,7 @@ export default function SpecialAnnualLeaveManagerDialog({ type, employeeId, data
         {error && <Alert variant="error">{error}</Alert>}
       </InfoSection>
       <InfoSection className="leave-annual-hub-section" title="Облік днів" icon={<CalendarDays size={17} aria-hidden="true"/>}
-        help={<HelpTip label="Облік додаткової відпустки за календарний рік" text="Відпустка надається за календарний рік. Невикористані дні не накопичуються та не переносяться на наступний рік"/>}
+        help={<HelpTip label={copy.helpLabel} text={copy.helpText}/>}
         action={<span className="leave-right-status is-accounting-year">{year} рік</span>}>
         {showMetrics && usage
           ? <dl className="leave-annual-hub-metrics">
@@ -104,7 +120,7 @@ export default function SpecialAnnualLeaveManagerDialog({ type, employeeId, data
           </dl>
           : <DataState kind="planned" compact className="leave-oms-empty-state" icon={<CalendarX size={17} aria-hidden="true"/>}
             message={status === 'no_right' ? 'Право на відпустку відсутнє' : 'Право на відпустку не перевірено'}
-            description={status === 'no_right' ? 'Працівник не має підтвердженого права на відпустку для УБД та інших категорій' : 'Визначте наявність права на додаткову відпустку для УБД та інших категорій'}/>}
+            description={status === 'no_right' ? copy.noRight : copy.unknown}/>}
       </InfoSection>
     </div>}
   </Modal>

@@ -300,7 +300,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
   if (type === 'study_leave') return <StudyLeaveManagerDialog employeeId={employeeId} data={data} today={today}
     navigationGuard={navigationGuard} returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
 
-  if (type === 'veteran_special_leave') return <SpecialAnnualLeaveManagerDialog type={type} employeeId={employeeId} data={data} today={today}
+  if (type === 'veteran_special_leave' || type === 'chernobyl_special_leave') return <SpecialAnnualLeaveManagerDialog type={type} employeeId={employeeId} data={data} today={today}
     navigationGuard={navigationGuard} returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
 
   async function confirmInitialBalanceReview() {

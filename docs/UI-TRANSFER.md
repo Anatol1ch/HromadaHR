@@ -992,3 +992,6 @@ Reuse check remains read-only against HromadaAID SHA `364f547200ebd63f9a2fe6592f
 ### 9.12.20 — спеціальна додаткова відпустка
 
 Для `veteran_special_leave` повторно використані схвалені HromadaHR `Modal`, `LeaveRightSegmentedControl`, `LeaveRightStatus`, `InfoSection`, `HelpTip`, `DataState` і `AsyncActionButton` з того самого сімейства компонентів, що й навчальна відпустка. Новий варіант геометрії не вводився. AID read-only огляд за SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`: спільні `Modal`/`DataState` існують, спеціалізованого leave UI у перевіреному дереві немає. Використовується HR палітра/токени та HR облікові helpers.
+### 9.12.21 — спільне вікно спеціальних відпусток
+
+`SpecialAnnualLeaveManagerDialog` обслуговує УБД та ЧАЕС через існуючі `LeaveRightSegmentedControl`, `LeaveRightStatus`, `InfoSection`, `HelpTip`, `DataState` і `AsyncActionButton`. Міняються тип відпустки, відповідні іконка/назва, норматив і контекстні тексти; геометрія та стилі лишаються погодженими. Річний badge повторно використовує `.leave-right-status.is-accounting-year`. Не створено нових загальних стилів чи логіки накопичення.
