@@ -1014,6 +1014,8 @@ Read-only перевірено HromadaAID `src/AidRegistry.tsx` і `src/styles.c
 
 Еталон — перемикач синхронізації дат у `src/components/employees/EmployeeForm.tsx`, з попередніми HR-стилями `.employee-date-sync-toggle` у `src/styles/employees.css`. Їх винесено без зміни геометрії в `src/components/Switch.tsx` та `.ui-switch` у `src/styles/components.css`: 40×24 px, 16 px білий повзунок із відступом 3 px, border/background за токенами, focus-visible і reduced motion. Чотири місця використання: синхронізація дат працівника, підстановка hire date для рангу, підстановка hire date для надбавки, поточний період служби. Винятки не замінювалися: звичайні checkbox підтвердження, segmented права/тривалості, ARIA tablist, кнопки та Eye zero-balance control з іншою семантикою.
 
+Підетап 9.13.3.1 поширив на всі чотири поля повний зовнішній блок еталона через `src/components/SwitchField.tsx`/`.switch-field` у `src/styles/components.css`. Колишні `.employee-date-sync-panel`, `.seniority-date-option` і `.service-accounting-current` стилі/розмітка прибрані; тематичні іконки — Link2, CalendarCheck, CalendarDays і CalendarClock. AID-контрол не копіювався: його несумісний зовнішній вигляд та обрана HR-візуальна вимога записані у `HROMADAAID_REUSE.md`.
+
 HromadaAID перевірено read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`: `src/SettingsPage.tsx` і `src/styles.css` містять `settings-switch` 42×24 px із 18 px повзунком та зеленою палітрою. Цей аналог підтверджує стандартну switch-семантику, але не є обраним візуальним еталоном; за прямою вимогою застосовано фактичну HR геометрію 40×24 і власні HR токени. AID не змінювався.
 ## Етап 9.13.2.2 — відновлення панелей реєстру
 

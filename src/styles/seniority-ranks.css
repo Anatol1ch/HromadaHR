@@ -140,7 +140,6 @@
   .service-forecast-cards { grid-template-columns:minmax(0,1fr); }
   .service-forecast-transition { grid-column:1; }
 }
-.seniority-date-option { display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-1); font-size: 13px; color: var(--color-text-label); }
 .allowance-hire-date-option, .rank-hire-date-option { box-sizing: border-box; width: 100%; padding-block: var(--space-2); border-top: 1px solid var(--border-surface); }
 
 .seniority-footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -150,7 +149,6 @@
 .seniority-document { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--border-surface); font-size: 13px; overflow-wrap: anywhere; }
 .seniority-document > span:first-child { color: var(--color-text-muted); }
 .seniority-document > span:last-child { min-width: 0; }
-.seniority-date-option small { display: block; margin-top: var(--space-1); color: var(--color-text-muted); font-size: 12px; }
 .seniority-date-help { display: grid; justify-items: start; gap: var(--space-2); }
 .seniority-date-help .secondary-button { font-size: 12px; height: auto; min-height: var(--control-height-compact); white-space: normal; }
 
@@ -210,7 +208,6 @@
 .service-period-header > strong { min-width: 0; color: var(--color-text); font-size: 13px; font-weight: 650; }
 .service-period-remove { flex: none; width: var(--control-height-compact); height: var(--control-height-compact); color: var(--color-text-error); }
 .service-period-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.service-accounting-current { display: flex; align-items: center; gap: var(--space-2); min-height: 30px; color: var(--color-text-label); font-size: 13px; }
 .service-period-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); min-width: 0; }
 .service-period-actions .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 0; min-height: var(--control-height-compact); height: auto; padding: var(--space-2) var(--space-3); white-space: normal; text-align: center; }
 .service-period-actions .secondary-button span { min-width: 0; }

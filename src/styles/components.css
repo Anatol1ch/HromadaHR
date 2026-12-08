@@ -7,6 +7,11 @@
 .ui-switch:focus-visible { outline:2px solid var(--border-focus); outline-offset:3px; }
 .ui-switch:disabled { opacity:.55; cursor:default; }
 @media (prefers-reduced-motion:reduce) { .ui-switch,.ui-switch::before { transition:none; } }
+.switch-field { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; min-width:0; min-height:52px; margin-top:12px; padding:10px 14px; border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-panel); color:var(--color-text-control); cursor:pointer; }
+.switch-field-copy { display:flex; align-items:center; gap:10px; min-width:0; font-size:13px; font-weight:550; line-height:1.4; }
+.switch-field-icon { display:grid; flex:none; place-items:center; color:var(--accent); }
+.switch-field-label { min-width:0; overflow-wrap:anywhere; }
+.switch-field:has(.ui-switch:disabled) { background:var(--surface-disabled); color:var(--color-text-disabled); cursor:default; }
 
 .icon-button { border: 0; background: transparent; color: var(--color-text-secondary); position: relative; padding: 5px; display: grid; place-items: center; }
 .icon-button svg { width: 21px; height: 21px; }

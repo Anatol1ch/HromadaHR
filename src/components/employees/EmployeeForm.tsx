@@ -4,7 +4,7 @@ import type { NavigationGuard } from './useUnsavedChanges'
 import DateField from '../DateField'
 import ValidatedInput from '../ValidatedInput'
 import Select from '../Select'
-import Switch from '../Switch'
+import SwitchField from '../SwitchField'
 import { formatDateInput, parseDateInput, todayIsoDate } from '../../lib/dates'
 import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -165,10 +165,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
             {textField('hireDate', 'Дата прийняття', true)}
             {textField('positionStartedOn', 'На поточній посаді з')}
           </div>
-          {!employee && <label className="employee-date-sync-panel">
-            <span className="employee-date-sync-copy"><Link2 size={17} aria-hidden="true"/><span>Дата призначення на поточну посаду збігається з датою прийняття</span></span>
-            <Switch checked={syncPositionDate} aria-label="Дата призначення на поточну посаду збігається з датою прийняття" disabled={busy} onChange={togglePositionDateSync}/>
-          </label>}
+          {!employee && <SwitchField icon={<Link2 size={17}/>} label="Дата призначення на поточну посаду збігається з датою прийняття" checked={syncPositionDate} disabled={busy} onChange={togglePositionDateSync}/>}
         </fieldset>
         {contextChanged&&<Alert variant="warning">Посаду або підрозділ змінено. Попередні відомості призначення скинуто. Внесіть перевірені дату й категорію або залиште їх невідомими.</Alert>}
         {contextChanged&&<label className="employee-hint"><input type="checkbox" checked={appointmentReviewed} disabled={busy} onChange={event=>setAppointmentReviewed(event.target.checked)}/> Підтверджую перевірку відомостей поточного призначення</label>}

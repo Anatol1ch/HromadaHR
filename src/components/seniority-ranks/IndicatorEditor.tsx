@@ -8,9 +8,9 @@ import Alert from '../Alert'
 import ConfirmDialog from '../ConfirmDialog'
 import Modal from '../Modal'
 import ValidatedInput from '../ValidatedInput'
-import Switch from '../Switch'
+import SwitchField from '../SwitchField'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
-import { Check, X, Trash2, Percent, BadgePercent, FileText, Award } from 'lucide-react'
+import { Check, X, Trash2, Percent, BadgePercent, FileText, Award, CalendarCheck, CalendarDays } from 'lucide-react'
 import { uncertainIndicatorResult } from './profile-indicators'
 import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import { notifySystemToast } from '../SystemToastHost'
@@ -109,18 +109,12 @@ export default function IndicatorEditor({ kind, row, navigationGuard, onClose, o
         {select('origin','Походження рангу',[...(Object.hasOwn(legacyRankOriginLabels,draft.origin)?[{value:draft.origin,label:`${legacyRankOriginLabels[draft.origin]} — потрібно переглянути`}]:[]),...Object.entries(rankOriginLabels).map(([value,label])=>({value,label}))],true)}
        </>}
       </div></fieldset>
-      {kind==='rank'&&<div className="seniority-date-option rank-hire-date-option">
-       <Switch checked={useHireDate} aria-labelledby={id+'-rank-hire-label'} aria-describedby={id+'-rank-hire-hint'} disabled={busy||!allowanceHireDate} onChange={next=>{setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,assignedOn:allowanceHireDate}));setErrors(current=>({...current,assignedOn:undefined}));setDates(current=>({...current,assignedOn:parseDateInput(allowanceHireDate)??''}))}}}/>
-       <div><span id={id+'-rank-hire-label'}>Підставити дату прийняття як дату присвоєння рангу</span><span className="visually-hidden" id={id+'-rank-hire-hint'}>Перемикач лише заповнює поле; зв’язок між датами не зберігається.</span></div>
-      </div>}
+      {kind==='rank'&&<SwitchField icon={<CalendarCheck size={17}/>} label="Підставити дату прийняття як дату присвоєння рангу" checked={useHireDate} disabled={busy||!allowanceHireDate} description="Перемикач лише заповнює поле; зв’язок між датами не зберігається." descriptionId={id+'-rank-hire-hint'} onChange={next=>{setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,assignedOn:allowanceHireDate}));setErrors(current=>({...current,assignedOn:undefined}));setDates(current=>({...current,assignedOn:parseDateInput(allowanceHireDate)??''}))}}}/>}
       {kind==='rank'&&Object.hasOwn(legacyRankOriginLabels,draft.origin)&&<Alert variant="warning">Збережене походження «{legacyRankOriginLabels[draft.origin]}» потребує перегляду. Виберіть актуальний варіант перед збереженням; запис не перекласифіковано.</Alert>}
       {kind==='rank'&&(draft.origin==='oms_retained'||draft.origin==='civil_service_equivalence')&&<div className="employee-form-grid rank-origin-grid">
        {date('reviewAnchorOn','Опорна дата для контрольного строку')}
       </div>}
-      {kind==='allowance'&&applicable&&<div className="seniority-date-option allowance-hire-date-option">
-       <Switch checked={useHireDate} aria-labelledby={id+'-hire-date-label'} aria-describedby={id+'-hire-date-hint'} disabled={busy||!allowanceHireDate} onChange={next=>{setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,effectiveOn:allowanceHireDate}));setErrors(current=>({...current,effectiveOn:undefined}));setDates(current=>({...current,effectiveOn:parseDateInput(allowanceHireDate)??''}))}}}/>
-       <div><span id={id+'-hire-date-label'}>Підставити дату прийняття як початок дії надбавки</span><span className="visually-hidden" id={id+'-hire-date-hint'}>Перемикач лише заповнює поле; зв’язок між датами не зберігається.</span></div>
-      </div>}
+      {kind==='allowance'&&applicable&&<SwitchField icon={<CalendarDays size={17}/>} label="Підставити дату прийняття як початок дії надбавки" checked={useHireDate} disabled={busy||!allowanceHireDate} description="Перемикач лише заповнює поле; зв’язок між датами не зберігається." descriptionId={id+'-hire-date-hint'} onChange={next=>{setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,effectiveOn:allowanceHireDate}));setErrors(current=>({...current,effectiveOn:undefined}));setDates(current=>({...current,effectiveOn:parseDateInput(allowanceHireDate)??''}))}}}/>}
      </InfoSection>
      <InfoSection title="Документальна підстава" icon={<FileText size={18}/>}><fieldset className="recipient-fieldset" disabled={busy}><div className="employee-form-grid allowance-document-fields">
       {select('documentType','Тип документа',documentTypeOptions(draft.documentType))}{text('documentNumber','Номер документа',100)}{date('documentDate','Дата документа')}
