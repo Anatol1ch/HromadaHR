@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { Award, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, History, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, TrendingUp, Umbrella } from 'lucide-react'
-import type { PersonnelIssue, PersonnelIssueMetricKind, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
+import { Award, ArrowRight, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, History, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, TrendingUp, Umbrella } from 'lucide-react'
+import type { PersonnelIssue, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
 import type { PersonnelControlModel } from './usePersonnelControl'
 import Select from '../Select'
 import SearchField from '../SearchField'
@@ -17,16 +17,16 @@ export const directionLabels: Record<ControlDirection, string> = {
 }
 
 const categoryLabels: Record<ControlCategory, string> = {
-  due: 'Настав строк', review_needed: 'Потребує звірки', upcoming: 'Наближається перевірка', data_incomplete: 'Неповні відомості',
+  due: 'Час перевірити', review_needed: 'Потребує уточнення', upcoming: 'Незабаром', data_incomplete: 'Неповні відомості',
 }
 const summaryCategoryLabels: Record<ControlCategory, string> = {
   due: 'Настав строк перевірки', review_needed: 'Потребує звірки', upcoming: 'Наближається перевірка', data_incomplete: 'Неповні дані',
 }
 
 const categories: { value: ControlCategory; title: string; icon: typeof CircleAlert; tone: string }[] = [
-  { value: 'due', title: 'Настав строк', icon: CircleAlert, tone: 'due' },
-  { value: 'review_needed', title: 'Потребує звірки', icon: Eye, tone: 'review' },
-  { value: 'upcoming', title: 'Наближається перевірка', icon: CalendarClock, tone: 'upcoming' },
+  { value: 'due', title: 'Час перевірити', icon: CircleAlert, tone: 'due' },
+  { value: 'review_needed', title: 'Потребує уточнення', icon: Eye, tone: 'review' },
+  { value: 'upcoming', title: 'Незабаром', icon: CalendarClock, tone: 'upcoming' },
   { value: 'data_incomplete', title: 'Неповні відомості', icon: FileQuestion, tone: 'incomplete' },
 ]
 
@@ -39,23 +39,73 @@ const directions: Record<ControlDirection, { icon: typeof Award; label: string }
 const stateLabels = { active: 'Актуальні', snoozed: 'Відкладені', reviewed: 'Переглянуті' } as const
 type ReminderState = keyof typeof stateLabels
 const stateIcons = { active: Inbox, snoozed: Clock3, reviewed: CheckCheck } as const
-function metricIcon(issue: PersonnelIssue, label: string, kind: PersonnelIssueMetricKind) {
-  if (label.startsWith('Поріг стажу')) return History
-  if (label.includes('дата')) return CalendarDays
-  if (issue.direction === 'rank' && label === 'Поточний ранг') return Award
-  if (issue.direction === 'rank' && label === 'Можливий наступний ранг') return TrendingUp
-  if (issue.direction === 'service_leave' && label.includes('тривалість')) return Umbrella
-  if (kind === 'calculated') return Calculator
-  if (issue.direction === 'allowance' && label.includes('надбавка')) return BadgePercent
-  if (kind === 'confirmed') return Check
-  return kind === 'incomplete' ? CircleAlert : CalendarClock
-}
-
 function metricValue(issue: PersonnelIssue, label: string, value: string) {
   if (issue.direction === 'rank' && (label === 'Поточний ранг' || label === 'Можливий наступний ранг')) return value.replace(/^№\s*/, '')
   if (issue.direction === 'service_leave' && label.includes('тривалість')) return value.replace(/ к\. дн\.$/, ' днів')
   return value
 }
+
+function overviewIssueTitle(issue: PersonnelIssue) {
+  if (issue.category === 'data_incomplete') {
+    const missing = issue.metrics?.find(metric => metric.kind === 'incomplete')
+    if (missing?.label === 'Поточний ранг' && missing.value === 'Не внесено') return 'Не внесено поточний ранг'
+    if (missing?.label === 'Підтверджена надбавка' && missing.value === 'Не внесена') return 'Не внесено розмір надбавки'
+    if (issue.direction === 'allowance' && issue.title === 'Уточнити опорний стаж') return 'Уточнити облік стажу'
+    return issue.direction === 'rank' ? 'Уточнити відомості про ранг' : 'Уточнити кадрові відомості'
+  }
+  if (issue.direction === 'allowance') return 'Надбавка за вислугу років'
+  if (issue.direction === 'service_leave') return 'Додаткова відпустка за стаж ОМС'
+  if (issue.title.startsWith('Перевірити можливість присвоєння ')) return issue.title.replace('Перевірити можливість присвоєння ', 'Можливе присвоєння ')
+  return 'Відомості про ранг'
+}
+
+function incompleteDetail(issue: PersonnelIssue) {
+  const details = (issue.metrics ?? []).filter(metric => metric.kind === 'incomplete').map(metric => {
+    if (metric.label === 'Поточний ранг' && metric.value === 'Не внесено') return 'поточний ранг'
+    if (metric.label === 'Підтверджена надбавка' && metric.value === 'Не внесена') return 'розмір надбавки'
+    if (metric.label === 'Категорія посади' && metric.value === 'Не внесена') return 'категорію посади'
+    if (metric.label === 'Дата призначення' && metric.value === 'Не внесена') return 'дату призначення'
+    if (metric.label === 'Походження рангу') return 'походження рангу та його документальну підставу'
+    return metric.label === 'Для прогнозу бракує' ? metric.value : `${metric.label.toLocaleLowerCase('uk')}: ${metric.value}`
+  })
+  return `Внесіть підтверджені відомості у картці працівника${details.length ? `: ${[...new Set(details)].join('; ')}` : ''}.${issue.direction === 'allowance' && details.includes('розмір надбавки') ? ' Відсутність запису не означає 0%.' : ''}`
+}
+
+function overviewAlert(issue: PersonnelIssue) {
+  if (issue.category === 'data_incomplete') return { title: 'Кадрові відомості', text: incompleteDetail(issue) }
+  if (issue.direction === 'allowance') return {
+    title: 'Надбавка за вислугу',
+    text: `${issue.category === 'review_needed' ? 'Підтверджений показник відрізняється від розрахункового. ' : ''}Перевірте підстави для встановлення розрахункової надбавки. Автоматичний прогноз не змінює підтверджене кадрове рішення.`,
+  }
+  if (issue.direction === 'rank') return { title: 'Присвоєння чергового рангу', text: 'Перевірте результати роботи та інші підстави для присвоєння чергового рангу. Це лише можливість і не означає автоматичного чи безумовного присвоєння.' }
+  return {
+    title: 'Додаткова відпустка за стаж ОМС',
+    text: `Звірте право на додаткову відпустку та її нормативну тривалість.${issue.category === 'review_needed' ? ' Виявлена розбіжність потребує перевірки підстав і не є висновком про помилку.' : ''} Нормативна тривалість не є залишком невикористаної відпустки; прогнозна дата орієнтовна.`,
+  }
+}
+
+function durationValue(value: string) { return value.replace(/ к\. дн\.$/, ' днів') }
+
+function DetailSide({ title, value, icon: Icon, note, noteIcon: NoteIcon, date, className = '' }: {
+  title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string; className?: string
+}) {
+  return <div className={`control-detail-side${className ? ` ${className}` : ''}`}>
+    <strong className="control-detail-side-title">{title}</strong>
+    <div className="control-detail-side-value"><span className="control-detail-metric-icon"><Icon size={20} aria-hidden="true"/></span><span>{value}</span></div>
+    {note && <span className="control-detail-side-note">{NoteIcon && <NoteIcon size={15} aria-hidden="true"/>}{note}</span>}
+    {date && <span className="control-detail-side-date"><CalendarDays size={16} aria-hidden="true"/>{formatDate(date)}</span>}
+  </div>
+}
+
+function DetailDate({ value }: { value: string }) {
+  return <div className="control-detail-date"><strong>Орієнтовна дата</strong><span><CalendarDays size={20} aria-hidden="true"/>{formatDate(value)}</span></div>
+}
+
+function DetailArrow() {
+  return <span className="control-detail-arrow" aria-hidden="true"><ArrowRight size={18}/></span>
+}
+
+type DetailSideData = { title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string }
 
 export function IssueSummary({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
   return <><div className="control-issue-heading"><strong>{issue.title}</strong><span>{summaryCategoryLabels[issue.category]}</span></div>
@@ -131,46 +181,76 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const statusLabel = issue.state === 'active' ? categoryLabels[issue.category] : stateLabels[issue.state]
   const hasSnoozeDate = issue.state === 'snoozed' && !!issue.snoozedUntil
   const sourceMetrics = issue.metrics ?? []
-  const confirmedMetrics = sourceMetrics.filter(metric => metric.kind === 'confirmed')
-  const visibleMetrics = sourceMetrics.filter(metric => !(metric.kind === 'calculated' && confirmedMetrics.length === 1 && metric.value === confirmedMetrics[0].value))
-  const nextThresholdMetrics = issue.direction === 'service_leave'
-    ? visibleMetrics.filter(metric => metric.kind === 'forecast' && metric.label.startsWith('Поріг відпустки · ') && metric.relatedDate && metric.relatedDate !== issue.date)
-    : []
-  const nextThresholdSet = new Set(nextThresholdMetrics)
-  const linkedDates = new Set(visibleMetrics.flatMap(metric => metric.relatedDate ? [metric.relatedDate] : []))
-  const detailMetrics = [
-    ...visibleMetrics.filter(metric => !nextThresholdSet.has(metric)).flatMap((metric, index) => {
-      const allowanceThresholdPrefix = 'Поріг надбавки · '
-      const leaveThresholdPrefix = 'Поріг відпустки · '
-      const thresholdPrefix = metric.label.startsWith(allowanceThresholdPrefix)
-        ? allowanceThresholdPrefix
-        : metric.label.startsWith(leaveThresholdPrefix) ? leaveThresholdPrefix : undefined
-      if (metric.kind === 'forecast' && thresholdPrefix && metric.relatedDate) {
-        const threshold = metric.label.slice(thresholdPrefix.length)
-        const duplicatesExistingValue = sourceMetrics.some(candidate => (candidate.kind === 'calculated' || candidate.kind === 'confirmed') && candidate.value === metric.value)
-        return [
-          { label: issue.direction === 'service_leave' && !duplicatesExistingValue ? 'Поріг стажу · календарні дні' : 'Поріг стажу', value: duplicatesExistingValue ? threshold : `${threshold} · ${metric.value.replace(/ к\. дн\.$/, ' днів')}`, kind: metric.kind, key: `metric-${index}` },
-          { label: 'Орієнтовна дата порогу', value: formatDate(metric.relatedDate), kind: 'forecast' as const, key: `metric-date-${index}` },
-        ]
+  const confirmed = sourceMetrics.filter(metric => metric.kind === 'confirmed')
+  const calculated = sourceMetrics.filter(metric => metric.kind === 'calculated')
+  const incomplete = sourceMetrics.filter(metric => metric.kind === 'incomplete')
+  const hasUsefulMetrics = sourceMetrics.some(metric => metric.kind !== 'incomplete')
+  let leftSide: DetailSideData | undefined
+  let rightSide: DetailSideData | undefined
+  let dateSide: string | undefined
+  const extraDetails: string[] = []
+
+  if (issue.direction === 'allowance') {
+    const currentMetric = confirmed.find(metric => metric.label === 'Підтверджена надбавка')
+    const calculatedMetric = calculated.find(metric => metric.label === 'Розрахункова надбавка')
+    const missingCurrent = incomplete.find(metric => metric.label === 'Підтверджена надбавка')
+    const thresholds = sourceMetrics.filter(metric => metric.kind === 'forecast' && metric.label.startsWith('Поріг надбавки · '))
+    const currentThreshold = thresholds.find(metric => metric.relatedDate === issue.date) ?? thresholds[0]
+    const otherThresholds = thresholds.filter(metric => metric !== currentThreshold)
+    const thresholdText = currentThreshold?.label.slice('Поріг надбавки · '.length)
+    const thresholdRateDiffers = !!currentThreshold && currentThreshold.value !== calculatedMetric?.value
+    const calcNote = thresholdText ? `${thresholdText.charAt(0).toUpperCase()}${thresholdText.slice(1)} стажу${thresholdRateDiffers ? ` · поріг ${currentThreshold.value}` : ''}` : undefined
+    if (currentMetric && calculatedMetric && currentMetric.value === calculatedMetric.value) {
+      leftSide = { title: 'Встановлена й розрахункова надбавка', value: currentMetric.value, icon: BadgePercent, note: calcNote }
+    } else {
+      if (currentMetric || missingCurrent || calculatedMetric) leftSide = {
+        title: 'Встановлена надбавка', value: currentMetric?.value ?? 'Не внесено', icon: BadgePercent, note: !calculatedMetric ? calcNote : undefined,
       }
-      const { relatedDate, ...displayMetric } = metric
-      const label = issue.direction === 'service_leave' && displayMetric.label.includes('тривалість')
-        ? `${displayMetric.label} (календарні дні)` : displayMetric.label
-      return [
-        { ...displayMetric, label, key: `metric-${index}` },
-        ...(relatedDate ? [{ label: 'Орієнтовна дата', value: formatDate(relatedDate), kind: 'forecast' as const, key: `metric-date-${index}` }] : []),
-      ]
-    }),
-    ...issue.dates.filter(date => !linkedDates.has(date.date)).map((date, index) => ({ label: 'Орієнтовна дата перевірки', value: formatDate(date.date), kind: 'forecast' as const, key: `date-${date.source}-${date.date}-${index}` })),
-    ...(hasSnoozeDate && issue.snoozedUntil ? [{ label: 'Відкладено до', value: formatDate(issue.snoozedUntil), kind: 'incomplete' as const, key: 'snoozed-until' }] : []),
-  ]
+      if (calculatedMetric) rightSide = { title: 'Розрахункова надбавка', value: calculatedMetric.value, icon: Calculator, note: calcNote }
+    }
+    if (!leftSide && !rightSide && currentThreshold) leftSide = { title: 'Порогова надбавка', value: currentThreshold.value, icon: BadgePercent, note: calcNote }
+    dateSide = currentThreshold?.relatedDate ?? issue.date ?? undefined
+    for (const metric of otherThresholds) {
+      const threshold = metric.label.slice('Поріг надбавки · '.length)
+      extraDetails.push(`Наступний поріг: ${threshold} стажу · ${metric.value} — орієнтовно ${formatDate(metric.relatedDate!)}`)
+    }
+  } else if (issue.direction === 'rank') {
+    const currentRank = confirmed.find(metric => metric.label === 'Поточний ранг')
+    const nextRank = sourceMetrics.find(metric => metric.kind === 'forecast' && metric.label === 'Можливий наступний ранг')
+    if (currentRank) leftSide = { title: 'Внесений ранг', value: metricValue(issue, currentRank.label, currentRank.value), icon: Award }
+    if (nextRank) rightSide = { title: 'Черговий ранг · можливий', value: metricValue(issue, nextRank.label, nextRank.value), icon: TrendingUp, note: 'Потребує перевірки підстав' }
+    if (!leftSide && rightSide) { leftSide = rightSide; rightSide = undefined }
+    dateSide = nextRank?.relatedDate ?? issue.date ?? undefined
+  } else {
+    const calculatedLeave = calculated.find(metric => metric.label === 'Розрахункова тривалість')
+    const confirmedLeave = confirmed.filter(metric => metric.label === 'Підтверджена тривалість')
+    const thresholds = sourceMetrics.filter(metric => metric.kind === 'forecast' && metric.label.startsWith('Поріг відпустки · '))
+    const currentThreshold = thresholds.find(metric => metric.relatedDate === issue.date) ?? thresholds[0]
+    const nextThresholds = thresholds.filter(metric => metric !== currentThreshold)
+    const thresholdText = currentThreshold?.label.slice('Поріг відпустки · '.length)
+    let currentNote = thresholdText ? `${thresholdText.charAt(0).toUpperCase()}${thresholdText.slice(1)} стажу` : undefined
+    if (currentThreshold && calculatedLeave && currentThreshold.value !== calculatedLeave.value) currentNote = `${currentNote} · порогова тривалість ${durationValue(currentThreshold.value)}`
+    if (calculatedLeave) leftSide = { title: 'Поточний розрахунок', value: durationValue(calculatedLeave.value), icon: Umbrella, note: currentNote, noteIcon: currentThreshold ? History : undefined, date: currentThreshold?.relatedDate }
+    else if (currentThreshold) leftSide = { title: 'Поточний поріг', value: durationValue(currentThreshold.value), icon: Umbrella, note: currentNote, noteIcon: History, date: currentThreshold.relatedDate }
+    else if (confirmedLeave[0]) leftSide = { title: 'Підтверджена тривалість', value: durationValue(confirmedLeave[0].value), icon: Umbrella, note: 'Календарні дні' }
+    for (const metric of nextThresholds) {
+      const threshold = metric.label.slice('Поріг відпустки · '.length)
+      const side: DetailSideData = { title: 'Наступний поріг', value: durationValue(metric.value), icon: Umbrella, note: `${threshold.charAt(0).toUpperCase()}${threshold.slice(1)} стажу`, noteIcon: History, date: metric.relatedDate }
+      if (!rightSide) rightSide = side
+      else extraDetails.push(`${side.title}: ${side.note} · ${side.value} — орієнтовно ${formatDate(side.date!)}`)
+    }
+    for (const metric of (calculatedLeave || currentThreshold ? confirmedLeave : confirmedLeave.slice(1))) extraDetails.push(`Підтверджена тривалість: ${durationValue(metric.value)} (календарні дні)`)
+  }
+  if (incomplete.length && hasUsefulMetrics) {
+    for (const metric of incomplete) {
+      const label = metric.label === 'Підтверджена надбавка' ? 'Надбавку' : metric.label
+      if (metric.label !== 'Поточний ранг' && metric.label !== 'Розрахункова тривалість' && !(metric.label === 'Підтверджена надбавка' && metric.value === 'Не внесена')) extraDetails.push(`${label}: ${metric.value}`)
+    }
+  }
   const alertVariant = issue.category === 'due' ? 'error' : issue.category === 'review_needed' || issue.category === 'data_incomplete' ? 'warning' : 'info'
-  const explanation = issue.explanation.replace('Поріг і відповідну орієнтовну дату наведено в показниках.', '').trim()
-  const nextThresholdSummary = nextThresholdMetrics.map(metric => {
-    const threshold = metric.label.slice('Поріг відпустки · '.length)
-    const days = metric.value.replace(/ к\. дн\.$/, ' днів')
-    return `${threshold} · ${days} — орієнтовно ${formatDate(metric.relatedDate!)}`
-  })
+  const issueTitle = overviewIssueTitle(issue)
+  const alertCopy = overviewAlert(issue)
+  const alertText = `${alertCopy.text}${issue.state === 'reviewed' ? ' Перегляд нагадування не підтверджує оформлення кадрового рішення.' : ''}${hasSnoozeDate && issue.snoozedUntil ? ` Нагадування відкладено до ${formatDate(issue.snoozedUntil)}.` : ''}`
 
   return <div className={`control-record tone-${tone}`} role="presentation" data-expanded={expanded}>
     <div className="control-table-row" role="row" data-expanded={expanded} onClick={event => {
@@ -180,9 +260,9 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
     }}>
       <div role="cell" data-label="ПІБ"><EmployeeLink issue={issue} onOpen={onOpen}/></div>
       <div role="cell" data-label="Категорія" className="control-table-centered"><span className="control-table-direction"><span className={`control-direction-icon tone-${tone}`}><DirectionIcon size={16} aria-hidden="true"/></span><span>{directions[issue.direction].label}</span></span></div>
-      <div role="cell" data-label="Предмет перевірки"><span className="control-table-question">{issue.title}</span></div>
+      <div role="cell" data-label="Кадрове питання"><span className="control-table-question">{issueTitle}</span></div>
       <div role="cell" data-label="Статус" className="control-table-centered"><span className={`control-issue-badge control-badge-${tone}`}><span className="control-badge-mark" aria-hidden="true"/>{statusLabel}</span>{issue.state !== 'active' && <span className="control-status-reason">{categoryLabels[issue.category]}</span>}</div>
-      <div role="cell" data-label="Прогноз" className="control-table-centered control-table-date">{issue.date ? formatDate(issue.date) : <span aria-label="Немає прогнозної дати">—</span>}</div>
+      <div role="cell" data-label="Орієнтовна дата" className="control-table-centered control-table-date">{issue.date ? formatDate(issue.date) : <span aria-label="Немає прогнозної дати">—</span>}</div>
       <div role="cell" data-label="Дії" className="control-table-centered control-table-actions">
         <div className="registry-row-actions">
         <button type="button" className="table-action control-table-action" aria-label={`Відкрити картку: ${issue.employeeName}`} title="Відкрити картку" tabIndex={-1} onClick={() => onOpen(issue)}><Eye size={17} aria-hidden="true"/></button>
@@ -199,16 +279,18 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
         <div id={detailsId} className="control-details-collapse" inert={!expanded}>
           <div className="control-details-surface">
             <Alert variant={alertVariant} role="status" className="control-details-alert" icon={<CategoryIcon className="ui-alert-icon" size={18} aria-hidden="true"/>}>
-              <strong>{issue.title}</strong>
-              {explanation && <span>{explanation}</span>}
-              {issue.state === 'reviewed' && <span>Перегляд не підтверджує оформлення кадрового рішення.</span>}
+              <strong>{alertCopy.title}</strong>
+              <span>{alertText}</span>
             </Alert>
-            {detailMetrics.some(metric => metric.kind !== 'incomplete') && <dl className="control-details-metrics" aria-label="Кадрові показники">
-              {detailMetrics.map(metric => { const MetricIcon = metricIcon(issue, metric.label, metric.kind as PersonnelIssueMetricKind); return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
-                <span className="control-detail-metric-icon"><MetricIcon size={20} aria-hidden="true"/></span><dt>{metric.label}</dt><dd>{metricValue(issue, metric.label, metric.value)}</dd>
-              </div> })}
-              {nextThresholdSummary.map((summary, index) => <div className="control-next-threshold" key={`next-threshold-${index}`}><CalendarClock size={18} aria-hidden="true"/><span><strong>Наступний поріг · календарні дні:</strong> {summary}</span></div>)}
-            </dl>}
+            {hasUsefulMetrics && (leftSide || rightSide) && <div className="control-details-metrics" aria-label="Кадрові показники">
+              <div className={`control-detail-comparison${dateSide ? ' has-date' : ''}`}>
+                {leftSide && <DetailSide {...leftSide}/>}
+                {leftSide && rightSide && <DetailArrow/>}
+                {rightSide && <DetailSide {...rightSide}/>}
+                {dateSide && <DetailDate value={dateSide}/>}
+              </div>
+              {extraDetails.length > 0 && <div className="control-detail-facts">{extraDetails.map((detail, index) => <span key={`${index}-${detail}`}>{detail}</span>)}</div>}
+            </div>}
           </div>
         </div>
       </div>
@@ -299,7 +381,7 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
           <div className="dictionary-table-wrap control-table-wrap" role="region" aria-label={`${stateLabels[state]} кадрові питання`} tabIndex={-1}>
             <div className="control-table" role="table" aria-label={`${stateLabels[state]} кадрові питання`}>
               <div className="control-table-head" role="rowgroup"><div className="control-table-header-row" role="row">
-                {['ПІБ', 'Категорія', 'Предмет перевірки', 'Статус', 'Прогноз', 'Дії'].map((label, index) => <div key={label} role="columnheader" className={index === 1 || index === 3 || index === 4 || index === 5 ? 'control-table-centered' : ''}>{label}</div>)}
+                {['ПІБ', 'Категорія', 'Кадрове питання', 'Статус', 'Орієнтовна дата', 'Дії'].map((label, index) => <div key={label} role="columnheader" className={index === 1 || index === 3 || index === 4 || index === 5 ? 'control-table-centered' : ''}>{label}</div>)}
               </div></div>
               <div className="control-table-body" role="rowgroup">
                 {items.length > 0 ? items.map(issue => <IssueRows key={issue.id} issue={issue} busy={model.busy} mutate={model.mutate} onOpen={onOpen} onMutationDone={focusStateTab}/>)
