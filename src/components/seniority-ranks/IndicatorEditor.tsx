@@ -8,6 +8,7 @@ import Alert from '../Alert'
 import ConfirmDialog from '../ConfirmDialog'
 import Modal from '../Modal'
 import ValidatedInput from '../ValidatedInput'
+import Switch from '../Switch'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import { Check, X, Trash2, Percent, BadgePercent, FileText, Award } from 'lucide-react'
 import { uncertainIndicatorResult } from './profile-indicators'
@@ -109,7 +110,7 @@ export default function IndicatorEditor({ kind, row, navigationGuard, onClose, o
        </>}
       </div></fieldset>
       {kind==='rank'&&<div className="seniority-date-option rank-hire-date-option">
-       <button type="button" className="seniority-switch" role="switch" aria-checked={useHireDate} aria-labelledby={id+'-rank-hire-label'} aria-describedby={id+'-rank-hire-hint'} disabled={busy||!allowanceHireDate} onClick={()=>{const next=!useHireDate;setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,assignedOn:allowanceHireDate}));setErrors(current=>({...current,assignedOn:undefined}));setDates(current=>({...current,assignedOn:parseDateInput(allowanceHireDate)??''}))}}}><span aria-hidden="true"/></button>
+       <Switch checked={useHireDate} aria-labelledby={id+'-rank-hire-label'} aria-describedby={id+'-rank-hire-hint'} disabled={busy||!allowanceHireDate} onChange={next=>{setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,assignedOn:allowanceHireDate}));setErrors(current=>({...current,assignedOn:undefined}));setDates(current=>({...current,assignedOn:parseDateInput(allowanceHireDate)??''}))}}}/>
        <div><span id={id+'-rank-hire-label'}>Підставити дату прийняття як дату присвоєння рангу</span><span className="visually-hidden" id={id+'-rank-hire-hint'}>Перемикач лише заповнює поле; зв’язок між датами не зберігається.</span></div>
       </div>}
       {kind==='rank'&&Object.hasOwn(legacyRankOriginLabels,draft.origin)&&<Alert variant="warning">Збережене походження «{legacyRankOriginLabels[draft.origin]}» потребує перегляду. Виберіть актуальний варіант перед збереженням; запис не перекласифіковано.</Alert>}
@@ -117,7 +118,7 @@ export default function IndicatorEditor({ kind, row, navigationGuard, onClose, o
        {date('reviewAnchorOn','Опорна дата для контрольного строку')}
       </div>}
       {kind==='allowance'&&applicable&&<div className="seniority-date-option allowance-hire-date-option">
-       <button type="button" className="seniority-switch" role="switch" aria-checked={useHireDate} aria-labelledby={id+'-hire-date-label'} aria-describedby={id+'-hire-date-hint'} disabled={busy||!allowanceHireDate} onClick={()=>{const next=!useHireDate;setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,effectiveOn:allowanceHireDate}));setErrors(current=>({...current,effectiveOn:undefined}));setDates(current=>({...current,effectiveOn:parseDateInput(allowanceHireDate)??''}))}}}><span aria-hidden="true"/></button>
+       <Switch checked={useHireDate} aria-labelledby={id+'-hire-date-label'} aria-describedby={id+'-hire-date-hint'} disabled={busy||!allowanceHireDate} onChange={next=>{setUseHireDate(next);if(next&&allowanceHireDate){setDraft(current=>({...current,effectiveOn:allowanceHireDate}));setErrors(current=>({...current,effectiveOn:undefined}));setDates(current=>({...current,effectiveOn:parseDateInput(allowanceHireDate)??''}))}}}/>
        <div><span id={id+'-hire-date-label'}>Підставити дату прийняття як початок дії надбавки</span><span className="visually-hidden" id={id+'-hire-date-hint'}>Перемикач лише заповнює поле; зв’язок між датами не зберігається.</span></div>
       </div>}
      </InfoSection>

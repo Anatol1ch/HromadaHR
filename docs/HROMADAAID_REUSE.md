@@ -365,3 +365,10 @@ HromadaAID read-only повторно звірено за remote HEAD `364f54720
 - Джерело: read-only `Anatol1ch/HromadaAID`, перевірений SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; цільовий огляд попереднього етапу охопив `src/components/Modal.tsx`, `src/components/DataState.tsx` і дерево компонентів.
 - Висновок: у перевірених джерелах немає компонента обліку подієвої річної відпустки чи відповідного HR-флоу. UI ЧАЕС адаптує погоджене внутрішнє вікно УБД і чинні HromadaHR Modal/status/async компоненти; код AID не копіювався.
 - Стан: перевірку зафіксовано; AID залишається незміненим.
+
+### 9.13.3 — уніфікація бінарного Switch
+
+- Джерело: `Anatol1ch/HromadaAID`, read-only SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; цільово перевірено `src/SettingsPage.tsx` і `src/styles.css` (`settings-switch`).
+- Аналог: контрольований `button[role="switch"]`, 42×24 px, 18 px повзунок, зелений активний колір і reduced-motion правило.
+- Рішення: не переносити зовнішній вигляд через явний погоджений HR еталон у `EmployeeForm.tsx` (40×24 px та фірмові сиреневі токени). Спільний HR компонент повторно використовує його геометрію, додаючи native checkbox semantics та обов'язкову accessible name. HromadaAID залишився незміненим.
+- Стан: read-only перевірку виконано; аналог і свідоме відхилення задокументовано.

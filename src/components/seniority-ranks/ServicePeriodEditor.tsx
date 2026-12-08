@@ -1,5 +1,6 @@
 import { CalendarCheck, Plus, Trash2 } from 'lucide-react'
 import DateField from '../DateField'
+import Switch from '../Switch'
 import { formatDateInput } from '../../lib/dates'
 import type { ServiceAccountingDraftErrors, ServicePeriodDraft } from './service-accounting-form'
 
@@ -29,7 +30,7 @@ export default function ServicePeriodEditor({ rows, errors, today, hireDate, bus
           <div className="recipient-field employee-field"><label htmlFor={`service-period-${row.id}-start`}>Початок періоду *</label><DateField id={`service-period-${row.id}-start`} value={row.startDate} initialDraft={row.startDraft} max={today} required disabled={busy} error={fieldErrors.startDate} onDraftChange={text => update(row.id, value => ({ ...value, startDraft: text }))} onChange={iso => update(row.id, value => ({ ...value, startDate: iso, startDraft: formatDateInput(iso) }))}/></div>
           <div className="recipient-field employee-field"><label htmlFor={`service-period-${row.id}-end`}>Завершення періоду{row.current ? ' (дотепер)' : ' *'}</label><DateField id={`service-period-${row.id}-end`} value={row.endDate} initialDraft={row.endDraft} max={today} required={!row.current} disabled={busy || row.current} error={fieldErrors.endDate} onDraftChange={text => update(row.id, value => ({ ...value, endDraft: text }))} onChange={iso => update(row.id, value => ({ ...value, endDate: iso, endDraft: formatDateInput(iso) }))}/></div>
         </div>
-        <div className="service-accounting-current"><button type="button" className="seniority-switch" role="switch" aria-checked={row.current} aria-labelledby={`service-period-${row.id}-current-label`} disabled={busy} onClick={() => update(row.id, value => ({ ...value, current: !value.current }))}><span aria-hidden="true"/></button><span id={`service-period-${row.id}-current-label`}>Поточний період служби</span></div>
+        <div className="service-accounting-current"><Switch checked={row.current} aria-labelledby={`service-period-${row.id}-current-label`} disabled={busy} onChange={current => update(row.id, value => ({ ...value, current }))}/><span id={`service-period-${row.id}-current-label`}>Поточний період служби</span></div>
       </fieldset>
     })}
     <div className="service-period-actions">

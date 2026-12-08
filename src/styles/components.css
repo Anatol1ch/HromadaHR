@@ -1,4 +1,12 @@
 /* Adapted from HromadaAID 33eca10733caaf73b1a99e75a24ff35e706a0afb src/styles.css. See docs/UI-TRANSFER.md. */
+/* Shared HromadaHR binary switch, matching the approved employee-form control. */
+.ui-switch { appearance:none; display:inline-grid; place-items:center start; flex:none; width:40px; height:24px; min-height:24px; margin:0; padding:0; border:1px solid var(--border-standard); border-radius:999px; background:var(--surface-disabled); cursor:pointer; transition:background-color var(--motion-duration-fast),border-color var(--motion-duration-fast); }
+.ui-switch::before { content:''; width:16px; height:16px; margin:3px; border-radius:50%; background:var(--surface-card); transition:transform var(--motion-duration-fast); }
+.ui-switch:checked { border-color:var(--accent); background:var(--accent); }
+.ui-switch:checked::before { transform:translateX(16px); }
+.ui-switch:focus-visible { outline:2px solid var(--border-focus); outline-offset:3px; }
+.ui-switch:disabled { opacity:.55; cursor:default; }
+@media (prefers-reduced-motion:reduce) { .ui-switch,.ui-switch::before { transition:none; } }
 
 .icon-button { border: 0; background: transparent; color: var(--color-text-secondary); position: relative; padding: 5px; display: grid; place-items: center; }
 .icon-button svg { width: 21px; height: 21px; }

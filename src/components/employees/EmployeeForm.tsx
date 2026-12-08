@@ -4,6 +4,7 @@ import type { NavigationGuard } from './useUnsavedChanges'
 import DateField from '../DateField'
 import ValidatedInput from '../ValidatedInput'
 import Select from '../Select'
+import Switch from '../Switch'
 import { formatDateInput, parseDateInput, todayIsoDate } from '../../lib/dates'
 import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -166,7 +167,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
           </div>
           {!employee && <label className="employee-date-sync-panel">
             <span className="employee-date-sync-copy"><Link2 size={17} aria-hidden="true"/><span>Дата призначення на поточну посаду збігається з датою прийняття</span></span>
-            <input className="employee-date-sync-toggle" type="checkbox" checked={syncPositionDate} disabled={busy} onChange={event => togglePositionDateSync(event.target.checked)}/>
+            <Switch checked={syncPositionDate} aria-label="Дата призначення на поточну посаду збігається з датою прийняття" disabled={busy} onChange={togglePositionDateSync}/>
           </label>}
         </fieldset>
         {contextChanged&&<Alert variant="warning">Посаду або підрозділ змінено. Попередні відомості призначення скинуто. Внесіть перевірені дату й категорію або залиште їх невідомими.</Alert>}
