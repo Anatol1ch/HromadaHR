@@ -1,4 +1,4 @@
-import { Calendar, CalendarDays, CalendarX, Check, ShieldCheck, Undo2, X } from 'lucide-react'
+import { CalendarDays, CalendarX, Check, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import type { LeaveRightInput } from '../../../shared/leave'
 import type { NavigationGuard } from '../employees/useUnsavedChanges'
@@ -95,7 +95,7 @@ export default function SpecialAnnualLeaveManagerDialog({ type, employeeId, data
       </InfoSection>
       <InfoSection className="leave-annual-hub-section" title="Облік днів" icon={<CalendarDays size={17} aria-hidden="true"/>}
         help={<HelpTip label="Облік додаткової відпустки за календарний рік" text="Відпустка надається за календарний рік. Невикористані дні не накопичуються та не переносяться на наступний рік"/>}
-        action={<span className="leave-right-status is-unknown"><Calendar size={14} aria-hidden="true"/>{year} рік</span>}>
+        action={<span className="leave-right-status is-accounting-year">{year} рік</span>}>
         {showMetrics && usage
           ? <dl className="leave-annual-hub-metrics">
             <SpecialLeaveMetric label="Передбачено" value={normativeDays} unit="к. дн."/>

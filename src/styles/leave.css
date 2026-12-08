@@ -170,6 +170,7 @@
 .leave-right-status svg { flex:none; }
 .leave-right-status.is-has_right { color:var(--feedback-success-text); background:var(--feedback-success-bg); }
 .leave-right-status.is-no_right { color:var(--feedback-warning-text); background:var(--feedback-warning-bg); }
+.leave-right-status.is-accounting-year { color:var(--accent-hover); background:var(--accent-soft); white-space:nowrap; }
 .app-select-action-popup .app-select-option > span { min-width:0; overflow-wrap:anywhere; }
 .leave-layout .leave-period-table { table-layout:fixed; min-width:40rem; }
 .leave-layout .leave-period-table .leave-days-column { text-align:center; }
