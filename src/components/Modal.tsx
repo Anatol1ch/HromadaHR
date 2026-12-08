@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { activeKeyboardScope, focusableElements, isAvailable, primaryFields } from '../lib/keyboardNavigation'
 import { X } from 'lucide-react'
@@ -27,6 +27,23 @@ type ModalProps = {
 let modalSequence = 0
 const openModalStack: number[] = []
 let initialBodyOverflow = ''
+
+function retainModalFooterActions(node: ReactNode): ReactNode {
+  return Children.map(node, child => {
+    if (!isValidElement(child)) return child
+    const props = child.props as { children?: ReactNode; tabIndex?: number; pending?: boolean; pendingLabel?: string; label?: string }
+    const children = props.children == null ? props.children : retainModalFooterActions(props.children)
+    const actionButton = child.type === 'button'
+      || (typeof child.type === 'function' && 'pending' in props && 'pendingLabel' in props && 'label' in props)
+    if (actionButton) return cloneElement(child as ReactElement<{ tabIndex?: number; children?: ReactNode }>, {
+      tabIndex: 0,
+      ...(children !== props.children ? { children } : {}),
+    })
+    return children !== props.children
+      ? cloneElement(child as ReactElement<{ children?: ReactNode }>, { children })
+      : child
+  })
+}
 
 export default function Modal({ title, description, children, footer, onClose, dirty = false, size = 'compact', labelledBy, role = 'dialog', className = '', describedBy, headerIcon, busy = false, dismissible = true, returnFocus }: ModalProps) {
   const id = useId()
@@ -106,9 +123,9 @@ export default function Modal({ title, description, children, footer, onClose, d
 
   return createPortal(<div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { event.stopPropagation(); requestClose() } }}>
     <section ref={dialogRef} onFocusCapture={event => { if (event.target !== event.currentTarget) lastFieldRef.current = event.target as HTMLElement }} className={`app-modal app-modal-${size}${className ? ` ${className}` : ''}`} role={role} aria-modal="true" aria-busy={busy || undefined} aria-labelledby={titleId} aria-describedby={[description ? descriptionId : '', describedBy].filter(Boolean).join(' ') || undefined} tabIndex={-1}>
-      <header className="app-modal-header"><div>{headerIcon && <span className="app-modal-header-icon">{headerIcon}</span>}<h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div>{dismissible && <button type="button" className="icon-button" aria-label="Закрити вікно" disabled={busy} onClick={requestClose}><X size={19}/></button>}</header>
+      <header className="app-modal-header"><div>{headerIcon && <span className="app-modal-header-icon">{headerIcon}</span>}<h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div>{dismissible && <button type="button" className="icon-button" aria-label="Закрити вікно" disabled={busy} onClick={requestClose} tabIndex={-1}><X size={19}/></button>}</header>
       <div className="app-modal-content">{children}</div>
-      {footer && <footer className="app-modal-footer">{footer}</footer>}
+      {footer && <footer className="app-modal-footer">{retainModalFooterActions(footer)}</footer>}
     </section>
   </div>, document.body)
 }

@@ -45,6 +45,6 @@ export default function BackupHistory() {
         <td><span title={event.code ?? undefined} className={`backup-event-result ${event.result}`}>{event.result === 'success' ? 'Успішно' : event.result === 'partial' ? 'Частково' : event.result === 'cancelled' ? 'Скасовано' : 'Помилка'}</span></td>
       </tr>)}
     </DictionaryTable>}
-    {rows.length > 5 && <button type="button" className="secondary-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? 'Згорнути' : `Показати всі (${rows.length})`}</button>}
+    {rows.length > 5 && <button type="button" className="secondary-button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} tabIndex={-1}>{expanded ? 'Згорнути' : `Показати всі (${rows.length})`}</button>}
   </section>
 }

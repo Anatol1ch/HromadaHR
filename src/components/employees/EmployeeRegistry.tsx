@@ -34,11 +34,11 @@ export default function EmployeeRegistry({ employees, loading, error, state, dir
       <div className="aid-toolbar">
         <SearchField value={state.query} onChange={query => onState({ query })} label="Пошук за ПІБ" placeholder="Прізвище, ім’я або по батькові"/>
         <button type="button" className={`secondary-button aid-filter-toggle${state.filtersOpen ? ' expanded' : ''}`} aria-expanded={state.filtersOpen}
-          aria-controls={panelId} onClick={() => onState({ filtersOpen: !state.filtersOpen })}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри
+          aria-controls={panelId} onClick={() => onState({ filtersOpen: !state.filtersOpen })} tabIndex={-1}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри
           {activeFilters > 0 && <span className="aid-filter-count" aria-label={`Застосовано фільтрів: ${activeFilters}`}>{activeFilters}</span>}
         </button>
-        <button type="button" className="secondary-button aid-filter-reset" disabled={!filtered} onClick={onClear}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>
-        <button type="button" className="primary-button" disabled={loading} onClick={onCreate}><Plus size={18} aria-hidden="true"/>Додати працівника</button>
+        <button type="button" className="secondary-button aid-filter-reset" disabled={!filtered} onClick={onClear} tabIndex={-1}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>
+        <button type="button" className="primary-button" disabled={loading} onClick={onCreate} tabIndex={-1}><Plus size={18} aria-hidden="true"/>Додати працівника</button>
       </div>
       <div id={panelId} className="aid-filter-panel" hidden={!state.filtersOpen}><div className="aid-filter-grid">
         <div className="employee-field"><span>Підрозділ</span><Select label="Фільтр за підрозділом" value={state.departmentId} onChange={departmentId => onState({ departmentId })}
@@ -50,8 +50,8 @@ export default function EmployeeRegistry({ employees, loading, error, state, dir
           options={[{ value: '', label: 'Усі' }, { value: 'official', label: 'Посадові особи ОМС' }, { value: 'staff', label: 'Інші працівники' }]}/></div>
       </div></div>
     </section>
-    {error && <Alert variant="error" action={<button type="button" onClick={onRetry}>Повторити завантаження</button>}>{error}</Alert>}
-    {orderError && <Alert variant="error" action={<button type="button" onClick={missingOrder ? onRetry : onRetryDirectories}>Повторити завантаження довідників</button>}>{orderError}</Alert>}
+    {error && <Alert variant="error" action={<button type="button" onClick={onRetry} tabIndex={-1}>Повторити завантаження</button>}>{error}</Alert>}
+    {orderError && <Alert variant="error" action={<button type="button" onClick={missingOrder ? onRetry : onRetryDirectories} tabIndex={-1}>Повторити завантаження довідників</button>}>{orderError}</Alert>}
     <EmployeeGroupTable groups={tableError ? [] : groups ?? []} loading={tableLoading}
       error={tableError} filtered={filtered} {...actions}/>
     {!tableLoading && !tableError && <section className="employee-registry-summary" aria-label="Підсумок реєстру">

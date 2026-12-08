@@ -50,7 +50,7 @@ export default function RegistrationBalanceEditor({ employeeId, employeeName, ty
 
   return <Modal title={'Залишки – ' + leaveLabels[type]} description={employeeName} onClose={() => onReturn(false)}
     footer={<button type="button" className="secondary-button" onClick={() => onReturn(false)}>Повернутися до оформлення</button>}>
-    {error ? <Alert variant="error" action={<button type="button" onClick={() => { setError(''); setRetry(value => value + 1) }}>Повторити</button>}>{error}</Alert>
+    {error ? <Alert variant="error" action={<button type="button" onClick={() => { setError(''); setRetry(value => value + 1) }} tabIndex={-1}>Повторити</button>}>{error}</Alert>
       : <DataState kind="loading" message="Завантаження залишків…"/>}
   </Modal>
 }

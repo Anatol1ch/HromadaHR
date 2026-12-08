@@ -73,12 +73,12 @@ export default function LeaveDocumentsJournal({ navigationGuard, active }: { nav
   }
 
   return <div ref={heading} tabIndex={-1} className="leave-workspace">
-    {history.error && <Alert variant="error" action={<button type="button" onClick={history.retry}>Повторити</button>}>{history.error}</Alert>}
+    {history.error && <Alert variant="error" action={<button type="button" onClick={history.retry} tabIndex={-1}>Повторити</button>}>{history.error}</Alert>}
     {history.loading && <DataState kind="loading" compact message="Завантаження журналу…"/>}
     <LeaveJournal active={active} records={history.records} employeeRows={people} navigationGuard={navigationGuard} history={history} context={context}
       onChanged={refresh} onRegister={register} onResume={() => setContext(null)}/>
     {active && creating && (!currentEmployees?.data ? <Modal title="Зареєструвати відпустку" onClose={closeRegistration} returnFocus={opener.current}>
-      {currentEmployees?.error ? <Alert variant="error" action={<button type="button" onClick={reloadEmployees}>Повторити</button>}>{currentEmployees.error}</Alert>
+      {currentEmployees?.error ? <Alert variant="error" action={<button type="button" onClick={reloadEmployees} tabIndex={-1}>Повторити</button>}>{currentEmployees.error}</Alert>
         : <DataState kind="loading" message="Завантаження актуального переліку працівників…"/>}
     </Modal> : <LeaveRegistrationForm key={selected || 'new'} employeeId={person?.id ?? ''} employeeName={person ? fullName(person) : undefined}
       hireDate={person?.hireDate ?? '0001-01-01'} initialType="annual_main" navigationGuard={navigationGuard} history={history} returnFocus={opener.current}

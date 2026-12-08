@@ -68,7 +68,7 @@ export default function LeaveAccountingTable({ data, throughDate, today, attenti
           <td><Metric {...metrics.remaining}/></td>
           <td><button type="button" className="secondary-button leave-balance-detail-button"
             aria-label={`Керувати: ${leaveWorkspaceLabels[type]}`}
-            onClick={event => onManage(type, event.currentTarget)}><Settings2 size={15} aria-hidden="true"/>Керувати</button></td>
+            onClick={event => onManage(type, event.currentTarget)} tabIndex={-1}><Settings2 size={15} aria-hidden="true"/>Керувати</button></td>
         </tr>
       })}
     </DictionaryTable>

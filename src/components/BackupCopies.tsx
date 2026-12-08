@@ -37,14 +37,14 @@ export default function BackupCopies({ busy, revision, onSelect, onChoose }: {
   }, [revision, refresh])
   return <section className="backup-copies-panel">
     <nav className="settings-section-nav" aria-label="Резервні копії та операції">
-      <button type="button" className={`settings-section-current ${tab === 'copies' ? 'is-selected' : ''}`} aria-pressed={tab === 'copies'} onClick={() => setTab('copies')}>Наявні копії</button>
-      <button type="button" className={`settings-section-current ${tab === 'operations' ? 'is-selected' : ''}`} aria-pressed={tab === 'operations'} onClick={() => setTab('operations')}>Операції</button>
+      <button type="button" className={`settings-section-current ${tab === 'copies' ? 'is-selected' : ''}`} aria-pressed={tab === 'copies'} onClick={() => setTab('copies')} tabIndex={-1}>Наявні копії</button>
+      <button type="button" className={`settings-section-current ${tab === 'operations' ? 'is-selected' : ''}`} aria-pressed={tab === 'operations'} onClick={() => setTab('operations')} tabIndex={-1}>Операції</button>
     </nav>
     <div hidden={tab !== 'copies'}>
       <section className="dashboard-panel backup-history" aria-labelledby="backup-copies-title" aria-busy={loading}>
         <div className="backup-history-heading"><h3 id="backup-copies-title">Наявні копії</h3><div className="backup-toolbar">
-          <button type="button" className="secondary-button" disabled={busy || loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} aria-hidden="true"/>Оновити</button>
-          <button type="button" className="secondary-button" disabled={busy} onClick={onChoose}><FolderOpen size={16} aria-hidden="true"/>Вибрати файл…</button>
+          <button type="button" className="secondary-button" disabled={busy || loading} onClick={() => setRefresh(value => value + 1)} tabIndex={-1}><RefreshCw size={16} aria-hidden="true"/>Оновити</button>
+          <button type="button" className="secondary-button" disabled={busy} onClick={onChoose} tabIndex={-1}><FolderOpen size={16} aria-hidden="true"/>Вибрати файл…</button>
         </div></div>
         <p className="backup-history-empty">Копії з активних тек. Повна перевірка виконується перед відновленням.</p>
         {error && <Alert variant="error">{error}</Alert>}
@@ -54,7 +54,7 @@ export default function BackupCopies({ busy, revision, onSelect, onChoose }: {
         {data && !data.copies.length && !loading && !error && <p className="backup-history-empty">Наявних копій у доступних активних теках немає.</p>}
         {!!data?.copies.length && <DictionaryTable label="Наявні резервні копії" className="backup-history-table"
           columns={[{ label: 'Дата й час', width: '30%' }, { label: 'Тип', width: '22%' }, { label: 'Зберігання', width: '25%' }, { label: 'Дії', width: '23%' }]}>
-          {data.copies.map(copy => <tr key={copy.id}><td><time dateTime={copy.time}>{formatDateTime(copy.time)}</time></td><td>{copy.kind === 'auto' ? 'Автоматична' : 'Ручна'}</td><td>{copy.available ? `${copy.locations.length} із 2` : 'Недоступна'}</td><td><button type="button" className="secondary-button" disabled={busy || loading || !copy.available} onClick={() => onSelect(copy.id)}><RotateCcw size={16} aria-hidden="true"/>Відновити</button></td></tr>)}
+          {data.copies.map(copy => <tr key={copy.id}><td><time dateTime={copy.time}>{formatDateTime(copy.time)}</time></td><td>{copy.kind === 'auto' ? 'Автоматична' : 'Ручна'}</td><td>{copy.available ? `${copy.locations.length} із 2` : 'Недоступна'}</td><td><button type="button" className="secondary-button" disabled={busy || loading || !copy.available} onClick={() => onSelect(copy.id)} tabIndex={-1}><RotateCcw size={16} aria-hidden="true"/>Відновити</button></td></tr>)}
         </DictionaryTable>}
       </section>
     </div>

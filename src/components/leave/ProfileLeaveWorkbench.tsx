@@ -179,13 +179,13 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   return <div className="profile-leave-workbench">
     <header className="profile-leave-toolbar">
       <h3 ref={heading} tabIndex={-1}><Wallet size={20} aria-hidden="true"/>Відпустки</h3>
-      <button type="button" className="primary-button" disabled={creating} onClick={register}>
+      <button type="button" className="primary-button" disabled={creating} onClick={register} tabIndex={-1}>
         <Plus size={17} aria-hidden="true"/>Зареєструвати відпустку
       </button>
     </header>
 
     {current?.error
-      ? <Alert variant="error" action={<button type="button" onClick={refresh}>Повторити</button>}>{current.error}</Alert>
+      ? <Alert variant="error" action={<button type="button" onClick={refresh} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>
       : !data ? <LeaveWorkspaceSkeleton historyRegion={historyRegion}/> : <>
         <LeavePeriodAttentionNotice loading={!current} error={current?.attentionError} items={attentionItems}
           onOpen={openAttention} onRetry={refresh}/>
@@ -257,7 +257,7 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
   onOpen: (item: LeavePeriodAttentionItem, opener: HTMLElement) => void; onRetry: () => void
 }) {
   if (loading) return null
-  if (error) return <Alert variant="info" action={<button type="button" onClick={onRetry}>Повторити</button>}>
+  if (error) return <Alert variant="info" action={<button type="button" onClick={onRetry} tabIndex={-1}>Повторити</button>}>
     Не вдалося перевірити дії, потрібні для обліку відпусток. {error}
   </Alert>
   if (!items.length) return null
@@ -274,7 +274,7 @@ function LeavePeriodAttentionNotice({ loading, error, items, onOpen, onRetry }: 
         <span className="leave-attention-cell leave-attention-leave-type" role="cell"><LeaveTypeIcon type={item.leaveType}/><strong>{leaveWorkspaceLabels[item.leaveType]}</strong></span>
         <span className="leave-attention-cell leave-attention-task" role="cell"><span><CircleAlert size={15} aria-hidden="true"/><strong>{presentation.task}</strong></span></span>
         <span className="leave-attention-cell leave-attention-detail" role="cell">{presentation.detail}</span>
-        <span className="leave-attention-cell leave-attention-action-cell" role="cell"><button type="button" className="secondary-button leave-balance-detail-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)}>
+        <span className="leave-attention-cell leave-attention-action-cell" role="cell"><button type="button" className="secondary-button leave-balance-detail-button leave-attention-action" onClick={event => onOpen(item, event.currentTarget)} tabIndex={-1}>
           <ClipboardCheck size={15} aria-hidden="true"/>{presentation.action}
         </button></span>
       </div>

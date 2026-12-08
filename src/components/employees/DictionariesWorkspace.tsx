@@ -22,7 +22,7 @@ export default function DictionariesWorkspace({ navigationGuard }: { navigationG
     <header className="page-heading"><div><h1>Довідники</h1></div></header>
     <nav className="settings-section-nav" role="tablist" aria-label="Довідники" onKeyDown={navigateTabs}>
       {(['department', 'position', 'series'] as const).map(value => <button key={value} type="button" role="tab" id={tabId + value}
-        aria-controls={tabId + value + '-panel'} aria-selected={kind === value} tabIndex={kind === value ? 0 : -1}
+        aria-controls={tabId + value + '-panel'} aria-selected={kind === value} tabIndex={-1}
         className={'settings-section-current' + (kind === value ? ' is-selected' : '')}
         onClick={() => { if (kind !== value) navigationGuard.current(() => setKind(value)) }}>{tabs[value]}</button>)}
     </nav>
@@ -105,10 +105,10 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
     <header className="employee-group-heading">
       <h2>{tabs[kind]}</h2>
       <button ref={addButton} type="button" className="primary-button" disabled={locked || !snapshot}
-        onClick={() => { setError(''); setEditor('create') }}><Plus size={17} aria-hidden="true"/>{addLabel}</button>
+        onClick={() => { setError(''); setEditor('create') }} tabIndex={-1}><Plus size={17} aria-hidden="true"/>{addLabel}</button>
     </header>
     {error && <Alert variant="error">{error}</Alert>}
-    {loadError && <Alert variant="error" action={<button type="button" onClick={() => void reload()}>Повторити завантаження</button>}>{loadError}</Alert>}
+    {loadError && <Alert variant="error" action={<button type="button" onClick={() => void reload()} tabIndex={-1}>Повторити завантаження</button>}>{loadError}</Alert>}
     <p className="leave-muted" role="status">{busy ? 'Збереження…' : loading ? 'Завантаження…' : ''}</p>
     {loading && !snapshot ? <DataState kind="loading" compact message="Завантаження довідника…"/>
       : snapshot && <DictionaryTable label={tabs[kind]} className="personnel-dictionary-table" loading={loading || busy}
@@ -131,13 +131,13 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
               event.preventDefault(); event.stopPropagation()
               const target = ids[index + (event.key === 'ArrowUp' ? -1 : 1)]
               if (target && !event.repeat) move(entry.id, target)
-            }}><GripVertical size={18} aria-hidden="true"/></button></td>
+            }} tabIndex={-1}><GripVertical size={18} aria-hidden="true"/></button></td>
           <td className="dictionary-entry-name">{entry.name}</td><td>{entry.employeeCount}</td>
           <td><div className="registry-row-actions">
             <button type="button" className="table-action" aria-label={'Перейменувати ' + entry.name} title="Перейменувати"
-              disabled={locked} onClick={() => { setError(''); setEditor(entry) }}><Pencil size={16} aria-hidden="true"/></button>
+              disabled={locked} onClick={() => { setError(''); setEditor(entry) }} tabIndex={-1}><Pencil size={16} aria-hidden="true"/></button>
             <button type="button" className="table-action" aria-label={'Видалити ' + entry.name} title="Видалити"
-              disabled={locked} onClick={() => { setError(''); setDeleteError(''); setDeleting(entry) }}><Trash2 size={16} aria-hidden="true"/></button>
+              disabled={locked} onClick={() => { setError(''); setDeleteError(''); setDeleting(entry) }} tabIndex={-1}><Trash2 size={16} aria-hidden="true"/></button>
           </div></td>
         </tr>)}
       </DictionaryTable>}

@@ -2,7 +2,7 @@
 
 ## Поточне уточнення 9.13.2 — клавіатура
 
-Попередні рядки й чеклісти нижче описують початковий стан перенесення, а не чинну поведінку. HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` read-only перевірено для `src/components/KeyboardNavigation.tsx`, `src/lib/keyboardNavigation.ts` і `src/lib/tabNavigation.ts`; у source була та сама глобальна Enter/Ctrl+Enter/highlight модель. За новим рішенням HR прибрав root boundary і listeners, Ctrl+Enter та `data-keyboard-active`; залишив form-local Enter, popup keyboard flow, ARIA tablist navigation, Modal focus guarantees і `:focus-visible`. HromadaAID не змінювався.
+Попередні рядки й чеклісти нижче описують початковий стан перенесення, а не чинну поведінку. HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` read-only перевірено для `src/components/KeyboardNavigation.tsx`, `src/lib/keyboardNavigation.ts` і `src/lib/tabNavigation.ts`; у source була та сама глобальна Enter/Ctrl+Enter/highlight модель. За рішенням 9.13.2 HR прибрав root boundary і listeners, Ctrl+Enter та `data-keyboard-active`; залишив form-local Enter, popup keyboard flow, ARIA tablist navigation, Modal focus guarantees і `:focus-visible`. Уточнення 9.13.2.1 додатково обмежило Tab-порядок через явні `tabIndex=-1` на звичайній навігації та загальних зовнішніх діях. Поля, складені контроли, дії форм/footers та safe confirmation actions лишаються tab stops. HromadaAID не змінювався.
 
 ## Етап 9.13 — іконкові кнопки верхньої панелі
 

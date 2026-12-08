@@ -42,7 +42,7 @@ function NavigationItem({ section, active, onNavigate }: {
   return <button type="button" className={`nav-item${active === section.id ? ' active' : ''}`}
     aria-label={section.label} title={section.label}
     aria-current={active === section.id ? 'page' : undefined}
-    onClick={() => onNavigate(section.id)}>
+    onClick={() => onNavigate(section.id)} tabIndex={-1}>
     <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
     <span>{section.label}</span>
   </button>
@@ -64,7 +64,7 @@ function HomePage({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
         { id: 'employees', title: 'Працівники', text: 'Реєстр та особові картки', icon: UsersRound },
         { id: 'documents', title: 'Документи', text: 'Кадрові документи та журнал відпусток', icon: FileText },
       ] as const).map(({ id, title, text, icon: Icon }) => <button type="button" key={id}
-        aria-label={title} onClick={() => onNavigate(id)}>
+        aria-label={title} onClick={() => onNavigate(id)} tabIndex={-1}>
         <span className="workspace-action-icon"><Icon size={23} aria-hidden="true"/></span><span><strong>{title}</strong><small>{text}</small></span><ArrowUpRight size={19} aria-hidden="true"/>
       </button>)}
     </nav>
@@ -146,7 +146,7 @@ export default function App() {
   if (storage.state !== 'ready') return <RecoveryScreen status={storage} />
 
   return <div className={`app-shell${compactSidebar ? ' sidebar-compact' : ''}`}>
-    <a className="skip-link" href="#workspace-content">Перейти до вмісту</a>
+    <a className="skip-link" href="#workspace-content" tabIndex={-1}>Перейти до вмісту</a>
     <aside className="sidebar" aria-label="Бічна панель HromadaHR">
       <div className="sidebar-header">
         <div className="brand">
@@ -163,7 +163,7 @@ export default function App() {
       <div className="sidebar-spacer" aria-hidden="true" />
       <div className="sidebar-bottom">
         <button type="button" className="nav-item" aria-label="Допомога та підтримка"
-          title="Допомога та підтримка" onClick={() => setHelpOpen(true)}>
+          title="Допомога та підтримка" onClick={() => setHelpOpen(true)} tabIndex={-1}>
           <CircleHelp size={20} strokeWidth={1.8} aria-hidden="true"/><span>Допомога та підтримка</span>
         </button>
         <nav className="sidebar-system-nav" aria-label="Системні налаштування">
@@ -176,16 +176,16 @@ export default function App() {
         <div className="topbar-inner">
           <button type="button" className="topbar-icon-button topbar-sidebar-toggle" aria-label={sidebarToggleLabel}
             title={sidebarToggleLabel} aria-pressed={preferredCompact}
-            onClick={() => setPreferredCompact(value => !value)}>
+            onClick={() => setPreferredCompact(value => !value)} tabIndex={-1}>
             {preferredCompact ? <PanelLeftOpen size={20} strokeWidth={2} aria-hidden="true"/> : <PanelLeftClose size={20} strokeWidth={2} aria-hidden="true"/>}
           </button>
           <span className="employee-profile-return-separator" aria-hidden="true" />
           <nav className="crumb" aria-label="Навігаційні крихти">
             <ol>
               <li>{active === 'home' ? <span>Робочий простір</span> :
-                <button type="button" onClick={() => navigate('home')}>Робочий простір</button>}</li>
+                <button type="button" onClick={() => navigate('home')} tabIndex={-1}>Робочий простір</button>}</li>
               {active==='employees'&&employeeProfileLabel?<>
-                <li><ChevronRight size={15} aria-hidden="true"/><button type="button" onClick={returnToRegistry}>Працівники</button></li>
+                <li><ChevronRight size={15} aria-hidden="true"/><button type="button" onClick={returnToRegistry} tabIndex={-1}>Працівники</button></li>
                 <li className="crumb-profile-current crumb-current"><ChevronRight size={15} aria-hidden="true"/><span aria-current="page" title={employeeProfileLabel}>Особова картка ({employeeProfileLabel})</span></li>
               </>:<li className="crumb-current"><ChevronRight size={15} aria-hidden="true" /><span aria-current="page">{current.label}</span></li>}
             </ol>

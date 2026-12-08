@@ -241,7 +241,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
                 <strong>{annualProposals.length > 1 ? `Періоди до підтвердження · ${annualProposals.length}` : nextAnnualProposal.periodEnd < today ? 'Непідтверджений робочий період' : 'Наступний робочий період'}</strong>
                 <span>{formatDate(nextAnnualProposal.periodStart)}–{formatDate(nextAnnualProposal.periodEnd)}</span>
               </div>
-              <button type="button" className="secondary-button" disabled={annualPeriodsEditing} onClick={() => navigationGuard.current(() => openAnnualNewPeriod(nextAnnualProposal.periodStart))}>
+              <button type="button" className="secondary-button" disabled={annualPeriodsEditing} onClick={() => navigationGuard.current(() => openAnnualNewPeriod(nextAnnualProposal.periodStart))} tabIndex={-1}>
                 Підтвердити
               </button>
             </div>}>
@@ -360,13 +360,13 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
             <span><strong>Початковий облік · {formatDate(cutoff)}</strong>
               <small>{hasInitialReview ? 'Повноту підтверджено' : 'Потребує перевірки'}</small></span>
             {!hasInitialReview && !reviewOpen && <button ref={initialReviewTrigger} type="button" className="secondary-button" disabled={reviewBusy}
-              onClick={() => setReviewOpen(true)}>Підтвердити повноту</button>}
+              onClick={() => setReviewOpen(true)} tabIndex={-1}>Підтвердити повноту</button>}
             {reviewOpen && <div className="leave-annual-review-confirm">
               <p>Підтверджується повнота внесених історичних залишків. Порожні періоди залишаться без записів.</p>
               <div><button type="button" className="secondary-button" disabled={reviewBusy} onClick={() => {
                 setReviewOpen(false)
                 requestAnimationFrame(() => initialReviewTrigger.current?.focus())
-              }}>Скасувати</button>
+              }} tabIndex={-1}>Скасувати</button>
                 <AsyncActionButton type="button" className="primary-button" pending={reviewBusy} icon={<Check size={16} aria-hidden="true"/>}
                   label="Підтвердити повноту" pendingLabel="Підтверджуємо…" onClick={() => void confirmInitialBalanceReview()}/></div>
             </div>}
@@ -419,10 +419,10 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
       </div>
       {type === 'oms_service_additional' && <LeaveAccountingPeriodsSection className="leave-oms-periods-section" editing={editingPeriods}
         notice={omsNeedsInitialReview && !hasInitialReview && <Alert variant="warning" className="leave-annual-incomplete-alert"><div className="leave-annual-incomplete-copy"><strong>Початковий облік не завершено</strong><span>Перевірте повноту внесених залишків станом на {formatDate(cutoff)}.</span></div></Alert>}
-        settings={<button type="button" className="icon-button leave-period-settings-button" aria-label="Налаштування облікових періодів" title="Налаштування облікових періодів" disabled={editingPeriods || effectiveStatus !== 'has_right'} onClick={openPeriodSettings}><Settings2 size={20} strokeWidth={1.75} aria-hidden="true"/></button>}
+        settings={<button type="button" className="icon-button leave-period-settings-button" aria-label="Налаштування облікових періодів" title="Налаштування облікових періодів" disabled={editingPeriods || effectiveStatus !== 'has_right'} onClick={openPeriodSettings} tabIndex={-1}><Settings2 size={20} strokeWidth={1.75} aria-hidden="true"/></button>}
         controls={!editingPeriods && !omsNoRightWithoutHistory && !omsNeedsReviewWithoutHistory && omsAccountingPeriods.length > 0
           ? <ZeroBalanceToggle hidden={omsZeroBalanceVisibility.targetHidden} disabled={omsZeroBalanceVisibility.disabled} onClick={omsZeroBalanceVisibility.toggle}/> : undefined}
-        nextPeriod={omsNextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span><div className="leave-annual-next-period-copy"><strong>Наступний період додаткової відпустки</strong><span>{formatDate(omsNextProposal.periodStart)}–{formatDate(omsNextProposal.periodEnd)}</span></div><button type="button" className="secondary-button" disabled={editingPeriods} onClick={() => setAnnualScenario('new')}>Підтвердити</button></div>}>
+        nextPeriod={omsNextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span><div className="leave-annual-next-period-copy"><strong>Наступний період додаткової відпустки</strong><span>{formatDate(omsNextProposal.periodStart)}–{formatDate(omsNextProposal.periodEnd)}</span></div><button type="button" className="secondary-button" disabled={editingPeriods} onClick={() => setAnnualScenario('new')} tabIndex={-1}>Підтвердити</button></div>}>
         {headingActions => {
           if (editingPeriods) return <BalanceEditor inline actions={actions} employeeId={employeeId} periods={[...periods.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))}
             type="oms_service_additional" typeLabel={leaveWorkspaceLabels.oms_service_additional} navigationGuard={navigationGuard}
@@ -456,7 +456,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
               })}</DictionaryTable>
               : effectiveStatus === 'has_right' ? <DataState kind="empty" compact className="leave-oms-empty-state" icon={<CalendarRange size={17} aria-hidden="true"/>} message="Облікових періодів ще не внесено" description="Право визначено, але збережених облікових записів поки немає."/>
               : <DataState kind="empty" compact className="leave-oms-empty-state" message="Облікових періодів немає"/>}
-            {!omsNoRightWithoutHistory && !omsNeedsReviewWithoutHistory && !omsNeedsAcquisitionDate && (omsAccountingPeriods.length > 0 || omsHasStoredHistory || omsNeedsInitialReview) && <button type="button" className="primary-button leave-annual-edit-all" onClick={() => setEditingPeriods(true)}><Pencil size={16} aria-hidden="true"/>Редагувати залишки</button>}
+            {!omsNoRightWithoutHistory && !omsNeedsReviewWithoutHistory && !omsNeedsAcquisitionDate && (omsAccountingPeriods.length > 0 || omsHasStoredHistory || omsNeedsInitialReview) && <button type="button" className="primary-button leave-annual-edit-all" onClick={() => setEditingPeriods(true)} tabIndex={-1}><Pencil size={16} aria-hidden="true"/>Редагувати залишки</button>}
           </>
         }}
         </LeaveAccountingPeriodsSection>}
@@ -484,8 +484,8 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
           <section className="leave-period-settings-section" aria-labelledby="leave-period-settings-heading">
             <h3 id="leave-period-settings-heading"><CalendarDays size={17} aria-hidden="true"/>Спосіб визначення дати</h3>
             <div className="leave-period-settings-mode" role="group" aria-label="Спосіб визначення початку періодів">
-              <button type="button" aria-pressed={omsPeriodSettingsMode === 'automatic'} className={omsPeriodSettingsMode === 'automatic' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('automatic'); setPeriodSettingsError('') }}><Calculator size={16} aria-hidden="true"/>Автоматично</button>
-              <button type="button" aria-pressed={omsPeriodSettingsMode === 'manual'} className={omsPeriodSettingsMode === 'manual' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('manual'); setPeriodSettingsError('') }}><Pencil size={16} aria-hidden="true"/>Вручну</button>
+              <button type="button" aria-pressed={omsPeriodSettingsMode === 'automatic'} className={omsPeriodSettingsMode === 'automatic' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('automatic'); setPeriodSettingsError('') }} tabIndex={0}><Calculator size={16} aria-hidden="true"/>Автоматично</button>
+              <button type="button" aria-pressed={omsPeriodSettingsMode === 'manual'} className={omsPeriodSettingsMode === 'manual' ? 'is-selected' : ''} onClick={() => { setOmsPeriodSettingsMode('manual'); setPeriodSettingsError('') }} tabIndex={0}><Pencil size={16} aria-hidden="true"/>Вручну</button>
             </div>
             {omsPeriodSettingsMode === 'automatic' && <div className="leave-period-settings-auto">
               <span>Початок облікових періодів</span>
@@ -610,7 +610,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
           }}/>}
           {nextProposal && <div className="leave-annual-next-period"><span className="leave-annual-next-period-icon"><CalendarPlus size={18} aria-hidden="true"/></span>
           <div className="leave-annual-next-period-copy"><strong>Поточний календарний рік</strong><span>{formatDate(nextProposal.periodStart)}–{formatDate(nextProposal.periodEnd)} · {nextProposal.suggestedDays} к. дн.</span></div>
-          <button type="button" className="secondary-button" disabled={editingPeriods||dirty} onClick={()=>setScenario(true)}>Підтвердити</button></div>}</> : undefined}>
+          <button type="button" className="secondary-button" disabled={editingPeriods||dirty} onClick={()=>setScenario(true)} tabIndex={-1}>Підтвердити</button></div>}</> : undefined}>
         {headingActions => <>{editingPeriods ? <BalanceEditor inline actions={actions} employeeId={employeeId} periods={accountingPeriods}
           childrenYearOptions={initialCandidates} childrenRightDuration={selectedDuration} initialAccountingIncomplete={accountingIncomplete} type={type} typeLabel={leaveWorkspaceLabels[type]} navigationGuard={navigationGuard} onClose={()=>setEditingPeriods(false)}
           onEditCancel={() => setEditingPeriods(false)}
@@ -637,7 +637,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
               <td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{period.usedDays}</span></div></td>
               <td className="leave-annual-period-days"><div className="leave-annual-period-value"><span className="leave-annual-day-value">{period.availableDays}</span></div></td></tr>})}</DictionaryTable>
             : <DataState kind="empty" compact className="leave-oms-empty-state" icon={<CalendarDays size={17} aria-hidden="true"/>} message={right==='has_right'?'Облікові періоди відсутні':right==='no_right'?'Облік періодів не потрібен':'Право на відпустку потребує перевірки'} description={right==='has_right'?'Додайте календарний рік для початку обліку відпустки.':right==='no_right'?'Періоди не формуються без підтвердженого права на відпустку.':'Уточніть статус права, щоб визначити порядок обліку періодів.'}/>}
-        {!editingPeriods && !dirty && accountingPeriods.length>0 && <button type="button" className="primary-button leave-annual-edit-all" onClick={()=>setEditingPeriods(true)}><Pencil size={16} aria-hidden="true"/>Редагувати залишки</button>}
+        {!editingPeriods && !dirty && accountingPeriods.length>0 && <button type="button" className="primary-button leave-annual-edit-all" onClick={()=>setEditingPeriods(true)} tabIndex={-1}><Pencil size={16} aria-hidden="true"/>Редагувати залишки</button>}
         </>}
       </LeaveAccountingPeriodsSection>
     </div>}

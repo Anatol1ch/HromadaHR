@@ -144,9 +144,9 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
   const currentResult = currentPreview?.value?.calculation
   const isEstimate = !!currentResult && currentResult.accuracy !== 'confirmed'
   const footer = <div className="service-accounting-footer">
-    {loaded?.value && <button type="button" className="secondary-button danger-action" disabled={busy} onClick={() => { setError(''); setConfirmClear(true) }}>Очистити стаж</button>}
+    {loaded?.value && <button type="button" className="secondary-button danger-action" disabled={busy} onClick={() => { setError(''); setConfirmClear(true) }} tabIndex={-1}>Очистити стаж</button>}
     <div className="employee-form-actions">
-      <button type="button" className="secondary-button" disabled={busy} onClick={close}>Скасувати</button>
+      <button type="button" className="secondary-button" disabled={busy} onClick={close} tabIndex={-1}>Скасувати</button>
       <button type="submit" form={id + '-form'} className="primary-button" disabled={!canSaveServiceAccounting({ busy, loading, dirty, input: !!input, previewReady })} aria-busy={busy}><Check size={17} aria-hidden="true"/>{busy ? 'Збереження…' : 'Зберегти стаж'}</button>
     </div>
   </div>
@@ -154,7 +154,7 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
   return <>
     <Modal title={loaded?.value ? 'Редагувати стаж служби' : 'Внести стаж служби'} size="wide" className="employee-form-modal seniority-modal service-accounting-modal" headerIcon={<Clock3 size={19} aria-hidden="true"/>} busy={busy} onClose={close} returnFocus={returnFocus} footer={footer}>
       <div ref={owner} className="employee-form service-accounting-form">
-        {loading ? <DataState kind="loading" message="Завантаження відомостей стажу…"/> : loadError ? <Alert variant="error" action={<button type="button" disabled={busy} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{loadError}</Alert> : loaded && <form id={id + '-form'} noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event => void submit(event)}>
+        {loading ? <DataState kind="loading" message="Завантаження відомостей стажу…"/> : loadError ? <Alert variant="error" action={<button type="button" disabled={busy} onClick={() => setRetry(value => value + 1)} tabIndex={-1}>Повторити</button>}>{loadError}</Alert> : loaded && <form id={id + '-form'} noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event => void submit(event)}>
           <fieldset className="service-accounting-mode-section" disabled={busy}>
             <legend>Спосіб визначення стажу</legend>
             <div className="service-accounting-mode-options">

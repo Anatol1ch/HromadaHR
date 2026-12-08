@@ -58,7 +58,7 @@ export default function DirectoryForm({ kind, inFlight, navigationGuard, onPendi
   const title = edit ? (kind === 'department' ? 'Перейменувати підрозділ' : 'Перейменувати посаду') :
     (kind === 'department' ? 'Додати підрозділ' : 'Додати посаду')
   const actions = <>
-    <button className="secondary-button" type="button" disabled={pending} onClick={close}><X size={17} aria-hidden="true"/>Скасувати</button>
+    <button className="secondary-button" type="button" disabled={pending} onClick={close} tabIndex={-1}><X size={17} aria-hidden="true"/>Скасувати</button>
     <button className="primary-button" type="submit" form={formId} disabled={pending || stale || (!!edit && dictionaryName(name) === edit.entry.name)}><Check size={17} aria-hidden="true"/>{pending ? 'Збереження…' : edit ? 'Зберегти назву' : standalone ? 'Створити' : 'Створити та вибрати'}</button>
   </>
   return <Modal title={title} size="compact" busy={pending} onClose={close} headerIcon={edit ? <Pencil size={20} aria-hidden="true"/> : <Plus size={20} aria-hidden="true"/>}

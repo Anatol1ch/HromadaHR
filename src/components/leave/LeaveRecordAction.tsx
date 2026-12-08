@@ -67,7 +67,7 @@ export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, 
     notifySystemToast('success', kind === 'edit' ? 'Відпустку виправлено' : 'Реєстрацію скасовано', data?.record.allocations.length ? (kind === 'edit' ? 'Залишки перераховано.' : 'Списані дні знову доступні.') : 'Журнал оновлено.')
   }
   if (!data || error) return <Modal title="Зареєстрована відпустка" onClose={onClose} returnFocus={opener.current}>
-    {error ? <Alert variant="error" action={<button type="button" onClick={reload}>Повторити</button>}>{error}</Alert> :
+    {error ? <Alert variant="error" action={<button type="button" onClick={reload} tabIndex={-1}>Повторити</button>}>{error}</Alert> :
       <DataState kind="loading" message="Завантаження актуальних відомостей…" />}
   </Modal>
   if (kind === 'view') {
@@ -115,7 +115,7 @@ export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, 
   if (data.record.status === 'cancelled') return <Modal title="Реєстрацію вже скасовано" onClose={refreshAndClose}>
     <p>{data.record.cancelReason ?? 'Причину не зазначено у старому записі.'}</p>
     <p>{formatDateTime(data.record.cancelledAt)}</p>
-    <button type="button" className="secondary-button" onClick={() => { onChanged(); onClose() }}>Закрити та оновити журнал</button>
+    <button type="button" className="secondary-button" onClick={() => { onChanged(); onClose() }} tabIndex={-1}>Закрити та оновити журнал</button>
   </Modal>
   return kind === 'edit' ? <LeaveRegistrationForm employeeId={data.employee.id} employeeName={fullName(data.employee)}
     hireDate={data.employee.hireDate} initialType={data.record.leaveType} record={data.record} documentLinked={!!data.documentLink} navigationGuard={navigationGuard}
@@ -173,7 +173,7 @@ function CancelRegistration({ record, employeeName, navigationGuard, onClose, on
       {(record.orderNumber || record.orderDate) && <Alert variant="warning">Скасування реєстрації в HromadaHR саме собою не скасовує виданий кадровий документ.</Alert>}
       <label className="recipient-field">Причина скасування<ValidatedTextarea required maxLength={1000} value={reason} disabled={busy || uncertain}
         onChange={event => setReason(event.target.value)} /></label>
-      {uncertain && <button type="button" className="secondary-button" disabled={busy} onClick={() => void execute(true)}>Перевірити фактичний результат</button>}
+      {uncertain && <button type="button" className="secondary-button" disabled={busy} onClick={() => void execute(true)} tabIndex={-1}>Перевірити фактичний результат</button>}
     </div>}
     confirmDisabled={!reason.trim() || busy || uncertain || stale} error={error}
     onCancel={() => close(onClose)} onConfirm={() => execute()} />

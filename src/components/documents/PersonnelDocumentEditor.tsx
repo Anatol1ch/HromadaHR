@@ -49,7 +49,7 @@ export default function PersonnelDocumentEditor(props:Props) {
   if(current?.value!==undefined)return <DocumentForm key={key} {...props} record={current.value??undefined} identityLocked={!!current.linked} series={series} seriesError={seriesError} reloadSeries={()=>setSeriesRetry(v=>v+1)} people={currentPeople?.data} peopleError={currentPeople?.error}
     reloadPeople={()=>setPeopleRetry(v=>v+1)} reloadRecord={()=>setRetry(v=>v+1)}/>
   return <Modal title={props.id?'Редагувати документ':'Додати документ'} onClose={props.onClose} returnFocus={props.returnFocus} size="large">
-    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{current.error}</Alert>:<DataState kind="loading" message="Завантаження актуального документа…"/>}
+    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>:<DataState kind="loading" message="Завантаження актуального документа…"/>}
   </Modal>
 }
 

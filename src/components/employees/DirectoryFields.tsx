@@ -66,7 +66,7 @@ export default function DirectoryFields({ departmentId, positionId, onDepartment
   }
   return <div className="recipient-field employee-directory-fields" ref={root}>
     {loading && <DataState kind="loading" compact message="Завантаження довідників…" />}
-    {error && <Alert variant="error" action={<button type="button" onClick={() => setRetry(value => value + 1)}>Повторити завантаження</button>}>{error}</Alert>}
+    {error && <Alert variant="error" action={<button type="button" onClick={() => setRetry(value => value + 1)} tabIndex={-1}>Повторити завантаження</button>}>{error}</Alert>}
     <div className="employee-directory-grid">
       {(['department', 'position'] as const).map(kind => {
         const key = kind === 'department' ? 'departmentId' : 'positionId'
@@ -78,7 +78,7 @@ export default function DirectoryFields({ departmentId, positionId, onDepartment
               options={(kind === 'department' ? departments : positions).map(entry => ({ value: entry.id, label: entry.name }))}
               onChange={id => { if (kind === 'department') onDepartment(id); else onPosition(id) }} />
             <button className="secondary-button employee-directory-add" type="button" disabled={disabled || loading || !!error || hasDraft || pending}
-              title={`Додати ${kind === 'department' ? 'підрозділ' : 'посаду'}`} aria-label={`Додати ${kind === 'department' ? 'підрозділ' : 'посаду'}`} onClick={() => { setDraft(kind) }}><Plus size={18} aria-hidden="true"/></button>
+              title={`Додати ${kind === 'department' ? 'підрозділ' : 'посаду'}`} aria-label={`Додати ${kind === 'department' ? 'підрозділ' : 'посаду'}`} onClick={() => { setDraft(kind) }} tabIndex={-1}><Plus size={18} aria-hidden="true"/></button>
           </div>
         </div>
       })}

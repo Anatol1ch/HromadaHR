@@ -54,20 +54,20 @@ export default function DocumentLeaveLinksPanel({document,navigationGuard,onChan
     finally{pending.current=false;if(alive.current)setBusy(false)}
   }
   const history:RegistrationHistory={records:[],loading:false,error:'',retry:()=>{},open:()=>{},suspended:false}
-  return <div ref={owner}><InfoSection title="Пов’язані відпустки" action={<button type="button" className="secondary-button" disabled={busy||document.employeeIds.length!==1||!current?.value} onClick={()=>setModal({kind:'link'})}>Пов’язати відпустку</button>}>
+  return <div ref={owner}><InfoSection title="Пов’язані відпустки" action={<button type="button" className="secondary-button" disabled={busy||document.employeeIds.length!==1||!current?.value} onClick={()=>setModal({kind:'link'})} tabIndex={-1}>Пов’язати відпустку</button>}>
     {document.employeeIds.length!==1&&<p className="employee-hint">Спочатку зазначте рівно одного працівника в редакторі документа; старі множинні зв’язки потрібно узгодити явно.</p>}
     {error&&!unlink&&<Alert variant="error">{error}</Alert>}
-    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{current.error}</Alert>:!current?.value?<DataState kind="loading" compact message="Завантаження зв’язків…"/>:
+    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>:!current?.value?<DataState kind="loading" compact message="Завантаження зв’язків…"/>:
       <DictionaryTable label="Пов’язані відпустки документа" empty={!current.value.links.length?'Документ ще не пов’язаний із відпустками.':undefined} columns={[{label:'Відпустка'},{label:'Дати'},{label:'Днів'},{label:'Статус'},{label:'Дії'}]}>
-        {current.value.links.map(link=><tr key={link.leaveRecordId}><td>{leaveLabels[link.leaveType]}</td><td>{formatDate(link.startDate)}–{formatDate(link.endDate)}</td><td>{link.usedDays}</td><td>{link.status==='cancelled'?'Реєстрацію відпустки скасовано':'Зареєстровано'}</td><td><div className="document-context-actions"><button type="button" className="secondary-button" disabled={busy} onClick={()=>setModal({kind:'view',id:link.leaveRecordId})}>Переглянути</button><button type="button" className="secondary-button danger-action" disabled={busy} onClick={()=>{unresolved.current=null;setError('');setUnlink(link)}}>Розірвати зв’язок</button></div></td></tr>)}
+        {current.value.links.map(link=><tr key={link.leaveRecordId}><td>{leaveLabels[link.leaveType]}</td><td>{formatDate(link.startDate)}–{formatDate(link.endDate)}</td><td>{link.usedDays}</td><td>{link.status==='cancelled'?'Реєстрацію відпустки скасовано':'Зареєстровано'}</td><td><div className="document-context-actions"><button type="button" className="secondary-button" disabled={busy} onClick={()=>setModal({kind:'view',id:link.leaveRecordId})} tabIndex={-1}>Переглянути</button><button type="button" className="secondary-button danger-action" disabled={busy} onClick={()=>{unresolved.current=null;setError('');setUnlink(link)}} tabIndex={-1}>Розірвати зв’язок</button></div></td></tr>)}
       </DictionaryTable>}
   </InfoSection>
     {modal?.kind==='link'&&<DocumentLeaveLinkDialog documentId={document.id} navigationGuard={navigationGuard} onClose={()=>setModal(null)} onChanged={changed}/>}
     {modal?.kind==='view'&&<LeaveRecordAction id={modal.id} kind="view" expectedEmployeeId={document.employeeIds[0]} navigationGuard={navigationGuard} history={history} onClose={()=>setModal(null)} onChanged={onChanged}/>}
     {unlink&&<ConfirmDialog title="Розірвати зв’язок із відпусткою?" confirmLabel="Розірвати зв’язок" confirmDisabled={busy||!!unresolved.current} error={error}
       message={<div className="document-delete-summary"><p>{leaveLabels[unlink.leaveType]} · {formatDate(unlink.startDate)}–{formatDate(unlink.endDate)}</p><p>Зв’язок між документом і відпусткою буде прибрано. Сам документ і запис відпустки залишаться без змін.</p>
-        {!!unresolved.current&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void remove(true)}>Перевірити фактичний стан</button>}
-        <button type="button" className="secondary-button" disabled={busy} onClick={()=>{unresolved.current=null;setUnlink(null);setRetry(v=>v+1)}}>Перечитати зв’язки</button>
+        {!!unresolved.current&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void remove(true)} tabIndex={-1}>Перевірити фактичний стан</button>}
+        <button type="button" className="secondary-button" disabled={busy} onClick={()=>{unresolved.current=null;setUnlink(null);setRetry(v=>v+1)}} tabIndex={-1}>Перечитати зв’язки</button>
       </div>} onCancel={()=>{if(!pending.current){setUnlink(null);if(unresolved.current)setRetry(v=>v+1)}}} onConfirm={()=>remove()}/>}
   </div>
 }

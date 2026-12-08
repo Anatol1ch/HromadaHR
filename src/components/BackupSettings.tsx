@@ -141,7 +141,7 @@ export default function BackupSettings() {
         {status?.sameVolume && <p className="backup-volume-warning" role="note"><TriangleAlert size={16} aria-hidden="true"/>Місця на одному томі: відмова диска загрожує обом копіям.</p>}
         {!configured && <p className="backup-setup-hint">Виберіть і збережіть обидва місця зберігання.</p>}
       </div>
-      {configured && <button type="button" className="primary-button" disabled={busy || dirty} onClick={createBackup}><RefreshCw size={17} aria-hidden="true"/>Створити резервну копію</button>}
+      {configured && <button type="button" className="primary-button" disabled={busy || dirty} onClick={createBackup} tabIndex={-1}><RefreshCw size={17} aria-hidden="true"/>Створити резервну копію</button>}
       <div className="backup-summary-feedback">
         {statusError && <Alert variant="error">{statusError}{status && ' Показано останні відомі дані.'}</Alert>}
         {(feedback?.error || feedback?.warning) && <Alert variant={feedback.error ? 'error' : 'warning'}>{feedback.text}</Alert>}
@@ -161,14 +161,14 @@ export default function BackupSettings() {
               {choice ? 'Не збережено' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступна' : 'Недоступна'}
             </span></div>
           <div className="backup-folder-controls">
-            <input className="backup-folder-address" aria-label={index === 0 ? 'Шлях основного місця' : 'Шлях додаткового місця'} readOnly value={path ?? ''} title={path ?? undefined} placeholder="Теку ще не вибрано"/>
+            <input className="backup-folder-address" aria-label={index === 0 ? 'Шлях основного місця' : 'Шлях додаткового місця'} readOnly tabIndex={-1} value={path ?? ''} title={path ?? undefined} placeholder="Теку ще не вибрано"/>
             <button type="button" className="secondary-button backup-folder-open" title="Відкрити теку" aria-label="Відкрити теку" disabled={busy || !!choice || !target?.path || !target.available}
-              onClick={() => { if (target) void act(() => window.hromadaHR.backup.openBackupFolder(target.slot), () => {}, code => setFeedback({ error: true, text: code === 'FOLDER_UNAVAILABLE' ? 'Не вдалося відкрити теку. Перевірте носій і доступ до неї.' : message(code) })) }}><FolderOpen size={17} aria-hidden="true"/></button>
+              onClick={() => { if (target) void act(() => window.hromadaHR.backup.openBackupFolder(target.slot), () => {}, code => setFeedback({ error: true, text: code === 'FOLDER_UNAVAILABLE' ? 'Не вдалося відкрити теку. Перевірте носій і доступ до неї.' : message(code) })) }} tabIndex={-1}><FolderOpen size={17} aria-hidden="true"/></button>
             <button type="button" className="secondary-button" disabled={busy} onClick={() => {
               void act(() => window.hromadaHR.backup.chooseFolder(index === 0 ? 1 : 2), value => {
                 if (value) setChoices(previous => index === 0 ? [value, previous[1]] : [previous[0], value])
               })
-            }}>Змінити теку</button>
+            }} tabIndex={0}>Змінити теку</button>
           </div>
           <p className="backup-last-success">{choice ? 'Остання копія в активній конфігурації' : 'Остання успішна копія'}: <strong>{target ? time(target.lastSuccess) : 'Немає підтверджених даних'}</strong></p>
           {target?.error && <Alert variant="error">{choice && 'Активна тека: '}{message(target.error)}</Alert>}
@@ -184,11 +184,11 @@ export default function BackupSettings() {
         <button type="button" className="primary-button" disabled={busy || !canSave}
           onClick={() => { void act(() => window.hromadaHR.backup.saveConfig([choices[0]?.token ?? null, choices[1]?.token ?? null]), data => {
             acceptStatus(data); setChoices([null, null]); setFeedback({ error: false, text: 'Теки збережено. Автоматичне резервування активовано.' })
-          }) }}><Save size={17} aria-hidden="true"/>{configured ? 'Зберегти зміни' : 'Зберегти налаштування'}</button>
+          }) }} tabIndex={0}><Save size={17} aria-hidden="true"/>{configured ? 'Зберегти зміни' : 'Зберегти налаштування'}</button>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => {
           if (actionInFlight.current || busy) return
           setChoices([null, null]); setFeedback(null)
-        }}>Скасувати зміни</button>
+        }} tabIndex={0}>Скасувати зміни</button>
       </div>
     </section> : null}
 
@@ -200,11 +200,11 @@ export default function BackupSettings() {
       <p className="backup-restore-warning">Поточні дані буде замінено вмістом цієї копії.</p>
       <p>Перед заміною буде створено захисну копію. Далі з’явиться обов’язкове системне підтвердження.</p>
       {restoreError && <Alert variant="error">{restoreError.operation === 'confirm' && restoreError.code === 'UNAVAILABLE' ? 'Результат відновлення не підтверджено. Перевірте стан застосунку перед повторним вибором копії.' : message(restoreError.code)}</Alert>}
-      {restoreConsumed && !busy && <button type="button" className="secondary-button" onClick={chooseRestore}><FolderOpen size={17} aria-hidden="true"/>Вибрати копію повторно</button>}
+      {restoreConsumed && !busy && <button type="button" className="secondary-button" onClick={chooseRestore} tabIndex={0}><FolderOpen size={17} aria-hidden="true"/>Вибрати копію повторно</button>}
       {busy && <p role="status">{reloadPending ? 'Дані відновлено. Інтерфейс перезавантажується…' : 'Операція виконується. Не від’єднуйте носій.'}</p>}
       <footer className="recipient-form-actions"><div>
         <button type="button" className="secondary-button" data-modal-autofocus disabled={busy} onClick={closeRestore}>Скасувати</button>
-        <button type="button" className="danger-button" disabled={busy || restoreConsumed} aria-busy={running} onClick={confirmRestore}>Продовжити відновлення</button>
+        <button type="button" className="danger-button" disabled={busy || restoreConsumed} aria-busy={running} onClick={confirmRestore} tabIndex={0}>Продовжити відновлення</button>
       </div></footer>
     </Modal>}
   </section>

@@ -84,7 +84,7 @@ export default function EmployeeProfilePage({ id, onEdit, onLoaded, onDelete, on
   ] : []
   return <article className="employee-profile-page page-transition" aria-labelledby="employee-profile-title">
     <header className="employee-profile-header">
-      <button className="employee-profile-return" type="button" aria-label="До списку працівників" title="До списку працівників" onClick={onReturnToRegistry}><ArrowLeft size={22} aria-hidden="true"/></button>
+      <button className="employee-profile-return" type="button" aria-label="До списку працівників" title="До списку працівників" onClick={onReturnToRegistry} tabIndex={-1}><ArrowLeft size={22} aria-hidden="true"/></button>
       <span className="employee-profile-return-separator" aria-hidden="true"/>
       <div className="employee-profile-avatar" aria-hidden="true"><UserRound size={22}/></div>
       <div className="employee-profile-identity">
@@ -92,27 +92,27 @@ export default function EmployeeProfilePage({ id, onEdit, onLoaded, onDelete, on
         {employee&&!error&&<p>{employee.position.name} <span aria-hidden="true">·</span> {employee.department.name}</p>}
       </div>
       {employee&&!error&&<div className="employee-profile-actions">
-        <button className="secondary-button" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>{if(section==='service')setTab('general');onEdit(employee,'all')})}><Pencil size={16} aria-hidden="true"/>Редагувати</button>
-        <button className="secondary-button danger-action" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>onDelete(id))}><Trash2 size={16} aria-hidden="true"/>Видалити</button>
+        <button className="secondary-button" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>{if(section==='service')setTab('general');onEdit(employee,'all')})} tabIndex={-1}><Pencil size={16} aria-hidden="true"/>Редагувати</button>
+        <button className="secondary-button danger-action" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>onDelete(id))} tabIndex={-1}><Trash2 size={16} aria-hidden="true"/>Видалити</button>
       </div>}
     </header>
     {loading&&!employee?<DataState kind="loading" message="Завантаження особової картки…"/>:error||!employee?
-      <Alert variant="error" action={<button type="button" onClick={()=>setRetry(value=>value+1)}>Повторити завантаження</button>}>{error||'Картка недоступна.'}</Alert>:<>
+      <Alert variant="error" action={<button type="button" onClick={()=>setRetry(value=>value+1)} tabIndex={-1}>Повторити завантаження</button>}>{error||'Картка недоступна.'}</Alert>:<>
       {loading&&<p className="employee-hint" role="status">Оновлення відомостей…</p>}
       <div className="employee-profile-layout">
         <nav className="settings-section-nav employee-profile-nav" role="tablist" aria-label="Розділи особової картки" onKeyDown={navigateTabs}>
           {profileSections(employee.employeeType).map(item=>{
             const Icon=item.id==='general'?UserRound:item.id==='service'?Clock3:item.id==='rank'?Award:CalendarDays
-            return <button type="button" key={item.id} id={tabId+'-'+item.id} role="tab" aria-selected={section===item.id} tabIndex={section===item.id?0:-1}
+            return <button type="button" key={item.id} id={tabId+'-'+item.id} role="tab" aria-selected={section===item.id} tabIndex={-1}
               className={`settings-section-current${section===item.id?' is-selected':''}`} aria-controls={tabId+'-content'}
               disabled={baselineBusy} onClick={()=>requestProfileSection(section,item.id,employee.employeeType,navigationGuard.current,setTab)}><Icon size={17} aria-hidden="true"/><span>{item.label}</span></button>
           })}
         </nav>
-        <section key={id+':'+tabRequestId+':'+section} id={tabId+'-content'} className={`employee-profile-content${section === 'general' ? ' employee-profile-general-content' : ''}`} role="tabpanel" tabIndex={0} aria-labelledby={tabId+'-'+section}>
+        <section key={id+':'+tabRequestId+':'+section} id={tabId+'-content'} className={`employee-profile-content${section === 'general' ? ' employee-profile-general-content' : ''}`} role="tabpanel" tabIndex={-1} aria-labelledby={tabId+'-'+section}>
           {section==='general'?<>
             <div className={`employee-information-panels${employee.employeeType === 'official' ? ' employee-information-panels-synchronized' : ''}`}>
-              <EmployeeInformationPanel title="Персональні відомості" icon={UserRound} fields={personalFields} action={<button className="secondary-button section-header-edit-button" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>onEdit(employee,'personal'))}><Pencil size={15} aria-hidden="true"/>Редагувати</button>}/>
-              <EmployeeInformationPanel title="Кадрові відомості" icon={BriefcaseBusiness} fields={employmentFields} action={<button className="secondary-button section-header-edit-button" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>onEdit(employee,'employment'))}><Pencil size={15} aria-hidden="true"/>Редагувати</button>}/>
+              <EmployeeInformationPanel title="Персональні відомості" icon={UserRound} fields={personalFields} action={<button className="secondary-button section-header-edit-button" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>onEdit(employee,'personal'))} tabIndex={-1}><Pencil size={15} aria-hidden="true"/>Редагувати</button>}/>
+              <EmployeeInformationPanel title="Кадрові відомості" icon={BriefcaseBusiness} fields={employmentFields} action={<button className="secondary-button section-header-edit-button" type="button" disabled={loading||baselineBusy} onClick={()=>navigationGuard.current(()=>onEdit(employee,'employment'))} tabIndex={-1}><Pencil size={15} aria-hidden="true"/>Редагувати</button>}/>
             </div>
             <EmployeeDocuments employeeId={id}/>
           </>:section==='service'?<ServiceAccountingPanel key={id} employeeId={id} hireDate={employee.hireDate} navigationGuard={navigationGuard} onBusyChange={setBaselineBusy} onEditingChange={setBaselineEditing} onAccountingChanged={()=>setAllowanceRefresh(v=>v+1)} refreshKey={allowanceRefresh} allowanceExtraContent={baselineEditing||baselineBusy||loading}

@@ -11,7 +11,7 @@ import { rightLabels } from './presentation'
 export default function OmsServiceLeaveProjection({employeeId,revision=0}:{employeeId:string;revision?:number|string}) {
  const {value,error,onRetry}=useOmsServiceLeaveProjection(employeeId,revision)
  return <InfoSection title="Розрахунок додаткової відпустки за стаж ОМС">
-  {error?<Alert variant="error" action={<button type="button" onClick={onRetry}>Повторити</button>}>{error}</Alert>:!value?<DataState kind="loading" compact message="Розрахунок тривалості відпустки…"/>:<>
+  {error?<Alert variant="error" action={<button type="button" onClick={onRetry} tabIndex={-1}>Повторити</button>}>{error}</Alert>:!value?<DataState kind="loading" compact message="Розрахунок тривалості відпустки…"/>:<>
    {value.status==='not_applicable'?<p className="leave-muted">Спеціальна шкала відпустки посадових осіб ОМС не застосовується до іншого персоналу.</p>:<>
     {value.calculation.current&&<p><strong>{serviceDurationLabel(value.calculation.current)}</strong><span className="leave-period-note">Розрахунок станом на {formatDate(value.calculation.calculatedOn)}</span></p>}
     <dl className="info-grid">

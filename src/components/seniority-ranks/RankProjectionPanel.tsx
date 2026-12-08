@@ -22,7 +22,7 @@ export default function RankProjectionPanel({employeeId,refreshKey}:{employeeId:
   return()=>{alive=false}
  },[employeeId,refreshKey,retry])
  return <InfoSection className="service-info-panel service-tab-section rank-tab-forecast" title="Наступний ранг" icon={<CalendarClock size={17} aria-hidden="true"/>}>
-  {error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{error}</Alert>:!value?<DataState kind="loading" compact message="Отримання прогнозу рангу…"/>:value.status==='not_applicable'?<DataState kind="planned" className="service-empty-state rank-projection-state" icon={<CalendarClock size={22} aria-hidden="true"/>} message={value.explanation}/>:value.status==='projected'&&value.reviewOn&&value.nextRank!==null&&value.rank?<>
+  {error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{error}</Alert>:!value?<DataState kind="loading" compact message="Отримання прогнозу рангу…"/>:value.status==='not_applicable'?<DataState kind="planned" className="service-empty-state rank-projection-state" icon={<CalendarClock size={22} aria-hidden="true"/>} message={value.explanation}/>:value.status==='projected'&&value.reviewOn&&value.nextRank!==null&&value.rank?<>
    <div className="service-forecast-container">
     <div className="service-forecast-cards rank-forecast-cards">
      <div className="service-forecast-card"><CalendarDays size={18} aria-hidden="true"/><strong>Орієнтовна дата</strong><span className="service-forecast-card-value">{formatDate(value.reviewOn)}</span></div>

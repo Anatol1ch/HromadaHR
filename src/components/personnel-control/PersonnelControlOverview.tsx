@@ -16,7 +16,7 @@ export function IssueSummary({issue,onOpen}:{issue:PersonnelIssue;onOpen:(issue:
   {issue.dates.length>0&&<ul className="control-dates">{issue.dates.map(d=><li key={d.source+d.date}>Орієнтовний прогноз: {formatDate(d.date)}</li>)}</ul>}
   {issue.state==='snoozed'&&issue.snoozedUntil&&<p className="employee-hint">Відкладено до {formatDate(issue.snoozedUntil)}</p>}
   {issue.state==='reviewed'&&<p className="employee-hint">Переглянуто. Це не підтверджує оформлення кадрового рішення.</p>}
-  <button type="button" className="secondary-button" onClick={()=>onOpen(issue)}>Відкрити картку</button>
+  <button type="button" className="secondary-button" onClick={()=>onOpen(issue)} tabIndex={-1}>Відкрити картку</button>
  </>
 }
 export default function PersonnelControlOverview({model,onOpen,navigationGuard}:{model:PersonnelControlModel;onOpen:(issue:PersonnelIssue)=>void;navigationGuard:RefObject<NavigationGuard>}) {
@@ -28,21 +28,21 @@ export default function PersonnelControlOverview({model,onOpen,navigationGuard}:
  const incomplete=model.data?.issues.filter(i=>i.category==='data_incomplete'&&matches(i))??[]
  function render(issue:PersonnelIssue) {return <li key={issue.id} className="control-issue"><IssueSummary issue={issue} onOpen={onOpen}/>
   <div className="control-actions">
-   {issue.state!=='active'?<button type="button" className="secondary-button" disabled={model.busy} onClick={()=>void model.mutate({id:issue.id,fingerprint:issue.fingerprint,state:'active'})}>Повернути до актуальних</button>:<>
-    <button type="button" className="secondary-button" disabled={model.busy} onClick={()=>void model.mutate({id:issue.id,fingerprint:issue.fingerprint,state:'reviewed'})}>Позначити переглянутим</button>
+   {issue.state!=='active'?<button type="button" className="secondary-button" disabled={model.busy} onClick={()=>void model.mutate({id:issue.id,fingerprint:issue.fingerprint,state:'active'})} tabIndex={-1}>Повернути до актуальних</button>:<>
+    <button type="button" className="secondary-button" disabled={model.busy} onClick={()=>void model.mutate({id:issue.id,fingerprint:issue.fingerprint,state:'reviewed'})} tabIndex={-1}>Позначити переглянутим</button>
     <Select label={`Відкласти питання: ${issue.title}, ${issue.employeeName}`} value="" placeholder="Відкласти…" advanceOnSelect={false} disabled={model.busy} options={[1,7,30].map(days=>({value:String(days),label:`На ${days} дн.`}))} onChange={value=>void model.mutate({id:issue.id,fingerprint:issue.fingerprint,state:'snoozed',days:Number(value) as 1|7|30})}/>
    </>}
   </div></li>}
  return <div ref={owner} className="employees-workspace page-transition">
   <header className="page-heading"><div><h1>Огляд</h1><p className="subtitle">Кадрові питання, що потребують уваги</p></div></header>
-  {model.error&&<Alert variant="error" action={<button type="button" onClick={()=>void model.refresh()}>Повторити</button>}>{model.error}</Alert>}
+  {model.error&&<Alert variant="error" action={<button type="button" onClick={()=>void model.refresh()} tabIndex={-1}>Повторити</button>}>{model.error}</Alert>}
   {!model.data?!model.error&&<DataState kind="loading" message="Формування кадрового огляду…"/>:<>
    <p className="employee-hint">Актуальні питання: {model.data.activeCount}. Горизонт: {model.data.settings.horizonDays} днів. Перегляд не означає прийняття кадрового рішення.</p>
    <p className="employee-hint">{(['due','review_needed','upcoming'] as const).map(category=>`${categories[category]}: ${model.data!.issues.filter(i=>i.state==='active'&&i.category===category).length}`).join(' · ')}</p>
    <div className="aid-toolbar control-filters">
     <Select label="Напрям" value={direction} onChange={setDirection} options={[{value:'',label:'Усі напрями'},...Object.entries(directionLabels).map(([value,label])=>({value,label}))]}/>
     <Select label="Стан нагадування" value={state} onChange={setState} options={[{value:'active',label:'Актуальні'},{value:'snoozed',label:'Відкладені'},{value:'reviewed',label:'Переглянуті'},{value:'all',label:'Усі стани'}]}/>
-    <button className="secondary-button" type="button" disabled={model.busy} onClick={()=>void model.refresh()}>Оновити</button>
+    <button className="secondary-button" type="button" disabled={model.busy} onClick={()=>void model.refresh()} tabIndex={-1}>Оновити</button>
    </div>
    <InfoSection title="Кадрові питання">{items.length?<ul className="control-list">{items.map(render)}</ul>:<DataState kind="empty" compact message="У цій вибірці немає кадрових питань."/>}</InfoSection>
    <details className="employee-card-section"><summary>Неповні кадрові відомості ({incomplete.length})</summary><p className="employee-hint">Ці питання не включаються до лічильника дзвіночка.</p>{incomplete.length?<ul className="control-list">{incomplete.map(render)}</ul>:<DataState kind="empty" compact message="У цій вибірці немає питань щодо даних."/>}</details>

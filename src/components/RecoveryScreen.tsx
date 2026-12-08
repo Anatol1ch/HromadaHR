@@ -40,12 +40,12 @@ export default function RecoveryScreen({ status }: { status: StorageStatus }) {
               if (mounted.current) setMessage(result.error.code === 'UNSUPPORTED_SCHEMA' ? 'Схема вибраної копії не підтримується.' : 'Не вдалося перевірити резервну копію. Виберіть справну копію HromadaHR.')
             } else if (mounted.current) setSelection(result.data)
           })
-        }}>Вибрати резервну копію</button>}
+        }} tabIndex={-1}>Вибрати резервну копію</button>}
         <button type="button" className="secondary-button" disabled={busy} onClick={() => {
           setSelection(null)
           void act(async () => { const result = await window.hromadaHR.storage.retry(); if (!result.ok) throw new Error('Retry failed') })
-        }}>Повторити спробу</button>
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => { void window.hromadaHR.system.quit() }}>Закрити застосунок</button>
+        }} tabIndex={-1}>Повторити спробу</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => { void window.hromadaHR.system.quit() }} tabIndex={-1}>Закрити застосунок</button>
       </div>
       {selection && <Alert variant="warning">
         <strong>Відновлення замінить поточну базу.</strong>
@@ -57,8 +57,8 @@ export default function RecoveryScreen({ status }: { status: StorageStatus }) {
               if (!result.ok) throw new Error('Restore refused')
               if (mounted.current) { setSelection(null); setMessage(result.data.restored ? 'Дані відновлено. Інтерфейс перезавантажується.' : 'Відновлення скасовано.') }
             })
-          }}>Підтвердити відновлення</button>
-          <button type="button" className="secondary-button" disabled={busy} onClick={() => setSelection(null)}>Скасувати</button>
+          }} tabIndex={-1}>Підтвердити відновлення</button>
+          <button type="button" className="secondary-button" disabled={busy} onClick={() => setSelection(null)} tabIndex={-1}>Скасувати</button>
         </div>
       </Alert>}
       {busy && <p role="status">Операція виконується. Не від’єднуйте носій.</p>}

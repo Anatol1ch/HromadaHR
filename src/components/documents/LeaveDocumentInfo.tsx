@@ -23,9 +23,9 @@ export default function LeaveDocumentInfo({link,onClose}:{link:LeaveDocumentLink
   },[seriesId,key])
   const current=series?.key===key?series:undefined
   if(!link)return null
-  return <InfoSection title="Кадровий документ" action={open&&<button type="button" className="secondary-button" onClick={()=>open(link.document.id,onClose)}>Відкрити документ</button>}>
+  return <InfoSection title="Кадровий документ" action={open&&<button type="button" className="secondary-button" onClick={()=>open(link.document.id,onClose)} tabIndex={-1}>Відкрити документ</button>}>
     <dl className="info-grid info-grid-two"><InfoItem label="Вид" value={kindLabel(link.document)}/><InfoItem label="Номер і дата" value={'№ '+link.document.number+' від '+formatDate(link.document.issuedOn)}/><InfoItem label="Серія реєстрації" value={!seriesId?'Без серії':current?.value?documentSeriesLabel(current.value):current?.error?'Серія недоступна':'Завантаження…'}/><InfoItem label="Назва" value={link.document.title} wide/></dl>
-    {seriesId&&current?.error&&<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{current.error}</Alert>}
+    {seriesId&&current?.error&&<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>}
     <p className="employee-hint">Структурний зв’язок підтверджено в реєстрі кадрових документів.</p>
   </InfoSection>
 }

@@ -37,10 +37,10 @@ export default function HelpDialog({ onClose }: { onClose: () => void }) {
         { id: 'personalEmail', label: 'Особиста електронна пошта', value: 'myronenko.anatoliu@gmail.com', icon: Mail },
         { id: 'telegram', label: 'Telegram', value: '@antlmrnnk', icon: Send },
       ].map(({ id, label, value, icon: Icon }) => <div className="support-contact-row" key={id}>
-        <button type="button" className="support-contact-detail" disabled={busy} aria-label={`Відкрити: ${label}`} onClick={() => void open(id as ContactId)}>
+        <button type="button" className="support-contact-detail" disabled={busy} aria-label={`Відкрити: ${label}`} onClick={() => void open(id as ContactId)} tabIndex={-1}>
           <Icon size={16} aria-hidden="true"/><span><small>{label}</small><strong>{value}</strong></span>
         </button>
-        <button type="button" className="icon-button support-contact-copy" title={`Скопіювати: ${label}`} aria-label={`Скопіювати: ${label}`} onClick={() => void copy(id === 'telegram' ? 'https://t.me/antlmrnnk' : value)}><Copy size={18} aria-hidden="true"/></button>
+        <button type="button" className="icon-button support-contact-copy" title={`Скопіювати: ${label}`} aria-label={`Скопіювати: ${label}`} onClick={() => void copy(id === 'telegram' ? 'https://t.me/antlmrnnk' : value)} tabIndex={-1}><Copy size={18} aria-hidden="true"/></button>
       </div>)}
     </div>
   </Modal>

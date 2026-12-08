@@ -60,11 +60,11 @@ export default function PersonnelDocumentDetails({id,active,revision,navigationG
     finally{pending.current=false;if(alive.current)setBusy(false)}
   }
   return <article ref={owner} className="personnel-document-details">
-    <div className="document-context-actions"><button type="button" className="secondary-button" disabled={busy} onClick={()=>navigationGuard.current(onBack)}><ArrowLeft size={16}/>До реєстру</button>
-      {record&&<><button type="button" className="secondary-button" disabled={busy} onClick={()=>navigationGuard.current(onEdit)}><Pencil size={16}/>Редагувати</button><button type="button" className="secondary-button danger-action" disabled={busy} onClick={()=>{setError('');setStale(false);setUncertain(false);setConfirm(true)}}><Trash2 size={16}/>Видалити запис</button></>}
+    <div className="document-context-actions"><button type="button" className="secondary-button" disabled={busy} onClick={()=>navigationGuard.current(onBack)} tabIndex={-1}><ArrowLeft size={16}/>До реєстру</button>
+      {record&&<><button type="button" className="secondary-button" disabled={busy} onClick={()=>navigationGuard.current(onEdit)} tabIndex={-1}><Pencil size={16}/>Редагувати</button><button type="button" className="secondary-button danger-action" disabled={busy} onClick={()=>{setError('');setStale(false);setUncertain(false);setConfirm(true)}} tabIndex={-1}><Trash2 size={16}/>Видалити запис</button></>}
     </div>
     <h2 ref={heading} tabIndex={-1}>Картка кадрового документа</h2>
-    {current?.error?<Alert variant="error" action={<button type="button" onClick={reload}>Повторити</button>}>{current.error} Поверніться до реєстру, якщо запис видалено.</Alert>:!record?<DataState kind="loading" message="Завантаження документа…"/>:<>
+    {current?.error?<Alert variant="error" action={<button type="button" onClick={reload} tabIndex={-1}>Повторити</button>}>{current.error} Поверніться до реєстру, якщо запис видалено.</Alert>:!record?<DataState kind="loading" message="Завантаження документа…"/>:<>
       <InfoSection title={kindLabel(record)}><dl className="info-grid info-grid-two"><InfoItem label="Номер" value={record.number}/><InfoItem label="Серія реєстрації" value={record.seriesId?(documentSeriesLabel(current?.series?.find(s=>s.id===record.seriesId))):'Без серії'}/><InfoItem label="Дата документа" value={formatDate(record.issuedOn)}/><InfoItem label="Назва документа" value={record.title} wide/>{record.note&&<InfoItem label="Примітка" value={record.note} wide/>}</dl></InfoSection>
       <InfoSection title="Працівник">
         {record.employeeIds.length>1&&<Alert variant="warning">Збережено кілька зв’язків попередньої моделі. Редактор підтримує одного працівника; заміна потребує явного узгодження.</Alert>}
@@ -77,8 +77,8 @@ export default function PersonnelDocumentDetails({id,active,revision,navigationG
     </>}
     {active&&confirm&&record&&<ConfirmDialog title="Видалити запис документа?" confirmLabel="Видалити запис" confirmDisabled={busy||uncertain||stale} error={error} onCancel={()=>{if(!pending.current)setConfirm(false)}} onConfirm={()=>remove()}
       message={<div className="document-delete-summary"><p>{record.seriesId?documentSeriesLabel(current?.series?.find(s=>s.id===record.seriesId)):'Без серії'}</p><p>{kindLabel(record)} № {record.number} від {formatDate(record.issuedOn)}</p><strong>{record.title}</strong><p>Запис документа буде видалено з реєстру. Ця дія не скасовує сам документ як юридичний акт.</p>
-        {uncertain&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void remove(true)}>Перевірити фактичний результат</button>}
-        {stale&&<button type="button" className="secondary-button" disabled={busy} onClick={reload}>Перечитати документ</button>}
+        {uncertain&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void remove(true)} tabIndex={-1}>Перевірити фактичний результат</button>}
+        {stale&&<button type="button" className="secondary-button" disabled={busy} onClick={reload} tabIndex={-1}>Перечитати документ</button>}
       </div>}/>}
   </article>
 }

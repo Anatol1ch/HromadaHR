@@ -18,6 +18,6 @@ export default function Alert({ variant, children, action, onDismiss, className 
     {icon === undefined ? <Icon className="ui-alert-icon" size={19} aria-hidden="true"/> : icon}
     <div className="ui-alert-content">{children}</div>
     {action && <div className="ui-alert-action">{action}</div>}
-    {onDismiss && <button type="button" className="icon-button ui-alert-dismiss" aria-label="Закрити повідомлення" onClick={onDismiss}><X size={17} aria-hidden="true"/></button>}
+    {onDismiss && <button type="button" className="icon-button ui-alert-dismiss" aria-label="Закрити повідомлення" onClick={onDismiss} tabIndex={-1}><X size={17} aria-hidden="true"/></button>}
   </div>
 }

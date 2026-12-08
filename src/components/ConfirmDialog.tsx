@@ -44,7 +44,7 @@ export default function ConfirmDialog({ title, description, message, children, v
       ? <AsyncActionButton type="button" className="confirm-dialog-confirm" disabled={confirmDisabled} pending={busy}
         icon={confirmIcon ?? <Check size={17} aria-hidden="true"/>} label={confirmLabel} pendingLabel={busyLabel}
         onClick={() => void confirmAction()}/>
-      : <button type="button" className="confirm-dialog-confirm" disabled={busy || confirmDisabled} onClick={() => void confirmAction()}>
+      : <button type="button" className="confirm-dialog-confirm" disabled={busy || confirmDisabled} onClick={() => void confirmAction()} tabIndex={0}>
         {confirmIcon ?? <Check size={17} aria-hidden="true"/>}{busy ? busyLabel : confirmLabel}
       </button>}
   </div>

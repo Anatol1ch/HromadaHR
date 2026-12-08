@@ -41,7 +41,7 @@ export default function EmployeeActionDialog({ id, kind, navigationGuard, onClos
       <p><strong>{fullName(data)}</strong></p>
       <p>Особову картку, підтверджені періоди, зареєстровані відпустки та їхні списання буде видалено незворотно. Посади й підрозділи залишаться у довідниках.</p>
     </>}
-    {error && <Alert variant="error" action={!data ? <button type="button" onClick={() => setRetry(value => value + 1)}>Повторити</button> : undefined}>{error}</Alert>}
+    {error && <Alert variant="error" action={!data ? <button type="button" onClick={() => setRetry(value => value + 1)} tabIndex={-1}>Повторити</button> : undefined}>{error}</Alert>}
   </div>
   if (kind === 'edit') return <Modal title="Редагувати працівника" size="large" onClose={close}>{content}</Modal>
   return <ConfirmDialog title="Видалити працівника назавжди?" message={content} confirmLabel="Видалити назавжди" busyLabel="Видалення…"

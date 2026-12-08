@@ -22,9 +22,9 @@ export default function SettingsPage({navigationGuard}:{navigationGuard:RefObjec
     <header className="page-heading settings-heading"><div><h1>Налаштування</h1><p className="subtitle">Параметри застосунку та інформація про програму.</p></div>
     </header>
     <nav className="settings-section-nav" aria-label="Розділи налаштувань">
-      <button type="button" className={`settings-section-current${activeSection === 'backup' ? ' is-selected' : ''}`} aria-current={activeSection === 'backup' ? 'page' : undefined} onClick={() => selectSection('backup')}><HardDrive size={17} aria-hidden="true"/>Резервне копіювання</button>
-      <button type="button" className={`settings-section-current${activeSection === 'about' ? ' is-selected' : ''}`} aria-current={activeSection === 'about' ? 'page' : undefined} onClick={() => selectSection('about')}><Info size={16} aria-hidden="true"/><span>Про програму</span></button>
-      <button type="button" className={`settings-section-current${activeSection === 'control' ? ' is-selected' : ''}`} aria-current={activeSection === 'control' ? 'page' : undefined} onClick={()=>selectSection('control')}><Info size={16} aria-hidden="true"/>Кадровий контроль</button>
+      <button type="button" className={`settings-section-current${activeSection === 'backup' ? ' is-selected' : ''}`} aria-current={activeSection === 'backup' ? 'page' : undefined} onClick={() => selectSection('backup')} tabIndex={-1}><HardDrive size={17} aria-hidden="true"/>Резервне копіювання</button>
+      <button type="button" className={`settings-section-current${activeSection === 'about' ? ' is-selected' : ''}`} aria-current={activeSection === 'about' ? 'page' : undefined} onClick={() => selectSection('about')} tabIndex={-1}><Info size={16} aria-hidden="true"/><span>Про програму</span></button>
+      <button type="button" className={`settings-section-current${activeSection === 'control' ? ' is-selected' : ''}`} aria-current={activeSection === 'control' ? 'page' : undefined} onClick={()=>selectSection('control')} tabIndex={-1}><Info size={16} aria-hidden="true"/>Кадровий контроль</button>
     </nav>
     {activeSection==='control'&&<PersonnelControlSettings navigationGuard={navigationGuard}/>}
     <div hidden={activeSection !== 'backup'}><BackupSettings /></div>

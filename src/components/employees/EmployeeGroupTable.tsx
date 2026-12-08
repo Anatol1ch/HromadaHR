@@ -29,9 +29,9 @@ export default function EmployeeGroupTable({ groups, loading, error, filtered, .
       <td className="employee-type-cell"><span className={`employee-type employee-type-${employee.employeeType}`}><TypeIcon size={16} aria-hidden="true"/>{employee.employeeType === 'official' ? 'Посадова особа' : 'Інший працівник'}</span></td>
       <td className="employee-date">{displayDate(employee.hireDate)}</td>
       <td className="dictionary-actions-cell"><div className="registry-row-actions">
-        <button type="button" className="table-action" title="Переглянути" aria-label={`Переглянути: ${name}`} onClick={() => actions.onOpen(employee)}><Eye size={17} aria-hidden="true"/></button>
-        <button id={editId} data-registry-action={editId} type="button" className="table-action" title="Редагувати" aria-label={`Редагувати: ${name}`} onClick={() => actions.onEdit(employee)}><Pencil size={16} aria-hidden="true"/></button>
-        <button type="button" className="table-action danger-action" title="Видалити" aria-label={`Видалити: ${name}`} onClick={() => actions.onDelete(employee)}><Trash2 size={16} aria-hidden="true"/></button>
+        <button type="button" className="table-action" title="Переглянути" aria-label={`Переглянути: ${name}`} onClick={() => actions.onOpen(employee)} tabIndex={-1}><Eye size={17} aria-hidden="true"/></button>
+        <button id={editId} data-registry-action={editId} type="button" className="table-action" title="Редагувати" aria-label={`Редагувати: ${name}`} onClick={() => actions.onEdit(employee)} tabIndex={-1}><Pencil size={16} aria-hidden="true"/></button>
+        <button type="button" className="table-action danger-action" title="Видалити" aria-label={`Видалити: ${name}`} onClick={() => actions.onDelete(employee)} tabIndex={-1}><Trash2 size={16} aria-hidden="true"/></button>
       </div></td>
     </tr>
   }

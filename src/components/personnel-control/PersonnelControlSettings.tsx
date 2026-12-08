@@ -20,7 +20,7 @@ export default function PersonnelControlSettings({navigationGuard}:{navigationGu
   finally{pending.current=false;if(alive.current)setBusy(false)}
  }
  return <div ref={owner}><InfoSection title="Кадровий контроль">
-  {error&&<Alert variant="error" action={<button type="button" disabled={busy} onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{error}</Alert>}
+  {error&&<Alert variant="error" action={<button type="button" disabled={busy} onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{error}</Alert>}
   {value?<div className="recipient-field control-horizon"><span>Горизонт попередження</span><Select label="Горизонт попередження" value={String(value.horizonDays)} advanceOnSelect={false} disabled={busy} options={warningHorizons.map(n=>({value:String(n),label:`${n} днів`}))} onChange={v=>void save(Number(v) as ControlSettings['horizonDays'])}/><small>Зберігається після вибору.</small></div>:!error&&<DataState kind="loading" compact message="Завантаження налаштувань…"/>}
   <p className="employee-hint">Строки рекомендаційні. Надбавки, ранги, права та підтверджені дні відпусток автоматично не змінюються.</p>
  </InfoSection></div>

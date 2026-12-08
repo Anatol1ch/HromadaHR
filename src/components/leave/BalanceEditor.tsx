@@ -386,22 +386,22 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       setAnnualEditingAll(false)
       setError('')
       setRowError(undefined)
-    }}>Скасувати редагування</button>}
-    {!(annualMode === 'initial' && annualEditingAll) && <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(returnToParent)}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>}
+    }} tabIndex={-1}>Скасувати редагування</button>}
+    {!(annualMode === 'initial' && annualEditingAll) && <button type="button" className="secondary-button" disabled={busy} onClick={() => navigationGuard.current(returnToParent)} tabIndex={-1}><ArrowLeft size={16} aria-hidden="true"/>Назад</button>}
     {annualMode === 'initial' && annualEditingAll && <AsyncActionButton type="submit" form={formId} className="primary-button"
       pending={busy} icon={<Check size={16} aria-hidden="true"/>} label="Зберегти періоди" pendingLabel="Зберігаємо…" />}
     {annualMode === 'new' && newPeriodStart && <AsyncActionButton type="submit" form={formId} className="primary-button"
       disabled={!selectedNewPeriod} pending={busy} icon={<Check size={16} aria-hidden="true"/>} label="Підтвердити період" pendingLabel="Підтверджуємо…" />}
   </>
   const saveActions = annualMode ? annualActions : <>
-    <button type="button" className="secondary-button" disabled={busy} onClick={() => close(returnToParent)}>{closeLabel}</button>
+    <button type="button" className="secondary-button" disabled={busy} onClick={() => close(returnToParent)} tabIndex={-1}>{closeLabel}</button>
     <AsyncActionButton type="submit" form={formId} className="primary-button" pending={busy} icon={<Check size={16} aria-hidden="true"/>}
       label={inline ? 'Зберегти періоди' : 'Зберегти'} pendingLabel="Зберігаємо…" />
   </>
   const footer = <div className="leave-dialog-footer">
       {error && <Alert variant="error">{error}</Alert>}
       <div className="leave-dialog-actions leave-editor-actions">
-        {!inline && !annualMode && type !== 'children_social_additional' && <button type="button" className="secondary-button" disabled={busy || !zeroCount} onClick={() => setConfirmZeros(true)}>Заповнити порожні нулями ({zeroCount})</button>}
+        {!inline && !annualMode && type !== 'children_social_additional' && <button type="button" className="secondary-button" disabled={busy || !zeroCount} onClick={() => setConfirmZeros(true)} tabIndex={-1}>Заповнити порожні нулями ({zeroCount})</button>}
         <div className="leave-save-actions">
           {saveActions}
         </div>
@@ -458,7 +458,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       <Cell>{'period' in row ? <span className="leave-period">{type === 'children_social_additional' ? row.period.periodStart.slice(0, 4) + ' рік · ' + periodLabel(row.period) : periodLabel(row.period)}{row.period.periodStart>today&&<small className="leave-period-note">Майбутній період</small>}</span> : <>
         {row.endEdited && suggestedPeriodEnd(row.startIso) && suggestedPeriodEnd(row.startIso) !== row.endIso &&
           <button type="button" className="secondary-button leave-recalculate-end" disabled={busy}
-            onClick={() => update(index, current => 'start' in current ? setManualStart({ ...current, endEdited: false }, current.startIso) : current)}>
+            onClick={() => update(index, current => 'start' in current ? setManualStart({ ...current, endEdited: false }, current.startIso) : current)} tabIndex={-1}>
             Перерахувати завершення до {formatDate(suggestedPeriodEnd(row.startIso))}
           </button>}
         <div className="leave-dates">
@@ -485,7 +485,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
         </div>}
         {rowError?.row === index && <small className="recipient-field-error" id={formId + '-row-error'} role="alert">{rowError.message}</small>}
       </Cell>
-      {hasRowActions && <Cell className="leave-actions-column">{'start' in row && <button type="button" className="table-action leave-icon-action" title="Прибрати рядок" aria-label={`Прибрати незбережений рядок ${index + 1}`} disabled={busy} onClick={() => { setRowError(undefined); setRows(rows.filter((_,i)=>i!==index)) }}><X size={16} aria-hidden="true" /></button>}</Cell>}
+      {hasRowActions && <Cell className="leave-actions-column">{'start' in row && <button type="button" className="table-action leave-icon-action" title="Прибрати рядок" aria-label={`Прибрати незбережений рядок ${index + 1}`} disabled={busy} onClick={() => { setRowError(undefined); setRows(rows.filter((_,i)=>i!==index)) }} tabIndex={-1}><X size={16} aria-hidden="true" /></button>}</Cell>}
     </Row>
   }
   const addManual = () => {

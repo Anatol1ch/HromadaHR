@@ -86,9 +86,9 @@ export default function IndicatorEditor({ kind, row, navigationGuard, onClose, o
  const footer=<div className="employee-form-footer">
   {error&&!clearing&&<Alert variant="error">{error}</Alert>}
   <div className="seniority-footer-actions">
-   {value&&<button type="button" className="secondary-button danger-action" disabled={busy} onClick={()=>{setError('');setClearing(true)}}><Trash2 size={17} aria-hidden="true"/>Очистити показник</button>}
+   {value&&<button type="button" className="secondary-button danger-action" disabled={busy} onClick={()=>{setError('');setClearing(true)}} tabIndex={-1}><Trash2 size={17} aria-hidden="true"/>Очистити показник</button>}
    <div className="employee-form-actions">
-     <button type="button" className="secondary-button" disabled={busy} onClick={()=>requestClose(onClose)}><X size={17} aria-hidden="true"/>Скасувати</button>
+     <button type="button" className="secondary-button" disabled={busy} onClick={()=>requestClose(onClose)} tabIndex={-1}><X size={17} aria-hidden="true"/>Скасувати</button>
      <button type="submit" form={id} className="primary-button" disabled={kind==='allowance'?!canSaveAllowanceDraft(draft,dirty,busy):!canSaveRankDraft(draft,dirty,busy)} aria-busy={busy}><Check size={17} aria-hidden="true"/>{busy?'Збереження…':kind==='allowance'?'Зберегти надбавку':'Зберегти ранг'}</button>
    </div>
   </div>

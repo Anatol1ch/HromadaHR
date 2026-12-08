@@ -44,8 +44,8 @@ export default function ProfileIndicatorPanel({employee,kind,navigationGuard,dis
   requestAnimationFrame(()=>{if(!opener.current?.isConnected)window.document.getElementById('employee-profile-title')?.focus()})
  }
  return <>
-  {kind==='allowance'?<InfoSection className={`service-info-panel service-tab-section service-tab-allowance${canSyncAllowance?' service-tab-sync-allowance':''}`} title="Надбавка за вислугу років" icon={<BadgePercent size={17}/>} action={current&&!current.error&&allowance&&<button ref={opener} type="button" className="secondary-button section-header-edit-button" disabled={disabled} onClick={()=>setOpen(true)}><Pencil size={15} aria-hidden="true"/>Редагувати надбавку</button>}>
-    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{current.error}</Alert>:!current?<DataState kind="loading" compact message="Завантаження надбавки…"/>:allowance?<>
+  {kind==='allowance'?<InfoSection className={`service-info-panel service-tab-section service-tab-allowance${canSyncAllowance?' service-tab-sync-allowance':''}`} title="Надбавка за вислугу років" icon={<BadgePercent size={17}/>} action={current&&!current.error&&allowance&&<button ref={opener} type="button" className="secondary-button section-header-edit-button" disabled={disabled} onClick={()=>setOpen(true)} tabIndex={-1}><Pencil size={15} aria-hidden="true"/>Редагувати надбавку</button>}>
+    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>:!current?<DataState kind="loading" compact message="Завантаження надбавки…"/>:allowance?<>
       <div className="service-allowance-primary">
         <strong>{allowance.status==='confirmed'?`${allowance.percentage}%`:'Не застосовується'}</strong>
         <span>{allowance.status==='confirmed'?'Підтверджено':'Не застосовується'}</span>
@@ -54,24 +54,24 @@ export default function ProfileIndicatorPanel({employee,kind,navigationGuard,dis
         <ServiceDetailRow icon={CalendarDays} label="Дата початку дії" value={allowance.status==='confirmed'&&allowance.effectiveOn?formatDate(allowance.effectiveOn):'Не застосовується'}/>
         <ServiceDetailRow icon={FileText} label="Документальна підстава" value={document||'Реквізити не зазначено'}/>
       </dl>
-    </>:<div className="service-empty-action-state"><DataState kind="empty" className="service-empty-state-message" icon={<Percent size={22} aria-hidden="true"/>} message="Підтверджену надбавку за вислугу не внесено."/><button ref={opener} type="button" className="primary-button service-empty-action-button" disabled={disabled} onClick={()=>setOpen(true)}><Plus size={17} aria-hidden="true"/>Внести надбавку</button></div>}
+    </>:<div className="service-empty-action-state"><DataState kind="empty" className="service-empty-state-message" icon={<Percent size={22} aria-hidden="true"/>} message="Підтверджену надбавку за вислугу не внесено."/><button ref={opener} type="button" className="primary-button service-empty-action-button" disabled={disabled} onClick={()=>setOpen(true)} tabIndex={-1}><Plus size={17} aria-hidden="true"/>Внести надбавку</button></div>}
     {(projection?.comparison==='different'||disabled)&&<div className="service-allowance-extra-content">
       {projection?.comparison==='different'&&<Alert variant="warning">Розрахункова надбавка відрізняється від підтвердженої. Потрібна кадрова перевірка.</Alert>}
       {disabled&&<p className="employee-hint">Завершіть редагування стажу перед відкриттям надбавки.</p>}
     </div>}
    </InfoSection>
    :<div className="rank-tab-layout">
-    <InfoSection className="service-info-panel service-tab-section rank-tab-panel rank-tab-current" title="Поточний ранг" icon={<Award size={17} aria-hidden="true"/>} action={current&&!current.error&&rank&&<button ref={opener} type="button" className="secondary-button section-header-edit-button" disabled={disabled} onClick={()=>setOpen(true)}><Pencil size={15} aria-hidden="true"/>Редагувати ранг</button>}>
-     {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{current.error}</Alert>:!current?<DataState kind="loading" compact message="Читання підтвердженого рангу…"/>:rank?<>
+    <InfoSection className="service-info-panel service-tab-section rank-tab-panel rank-tab-current" title="Поточний ранг" icon={<Award size={17} aria-hidden="true"/>} action={current&&!current.error&&rank&&<button ref={opener} type="button" className="secondary-button section-header-edit-button" disabled={disabled} onClick={()=>setOpen(true)} tabIndex={-1}><Pencil size={15} aria-hidden="true"/>Редагувати ранг</button>}>
+     {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>:!current?<DataState kind="loading" compact message="Читання підтвердженого рангу…"/>:rank?<>
       <div className="service-current-summary rank-tab-primary"><div className="service-current-value"><strong>{`${rank.rank} ранг`}</strong></div></div>
       <dl className="service-detail-list rank-tab-details rank-tab-current-details">
        <ServiceDetailRow icon={CalendarDays} label="Дата присвоєння" value={formatDate(rank.assignedOn)}/>
        <ServiceDetailRow icon={Award} label="Походження рангу" value={rankOriginLabel(rank.origin)}/>
        <ServiceDetailRow icon={FileText} label="Документальна підстава" value={document||'Реквізити не зазначено'}/>
       </dl>
-     </>:<div className="service-empty-action-state"><DataState kind="empty" className="service-empty-state-message" icon={<Award size={22} aria-hidden="true"/>} message="Поточний ранг працівника не внесено"/><button ref={opener} type="button" className="primary-button service-empty-action-button" disabled={disabled} onClick={()=>setOpen(true)}><Plus size={17} aria-hidden="true"/>Внести ранг</button></div>}
+     </>:<div className="service-empty-action-state"><DataState kind="empty" className="service-empty-state-message" icon={<Award size={22} aria-hidden="true"/>} message="Поточний ранг працівника не внесено"/><button ref={opener} type="button" className="primary-button service-empty-action-button" disabled={disabled} onClick={()=>setOpen(true)} tabIndex={-1}><Plus size={17} aria-hidden="true"/>Внести ранг</button></div>}
     </InfoSection>
-    <InfoSection className="service-info-panel service-tab-section rank-tab-panel rank-tab-category" title="Категорія посади" icon={<Layers size={17} aria-hidden="true"/>} action={<button type="button" className="secondary-button section-header-edit-button" disabled={disabled} onClick={onEditEmployee}><Pencil size={15} aria-hidden="true"/>Редагувати</button>}>
+    <InfoSection className="service-info-panel service-tab-section rank-tab-panel rank-tab-category" title="Категорія посади" icon={<Layers size={17} aria-hidden="true"/>} action={<button type="button" className="secondary-button section-header-edit-button" disabled={disabled} onClick={onEditEmployee} tabIndex={-1}><Pencil size={15} aria-hidden="true"/>Редагувати</button>}>
      <div className="service-current-summary rank-tab-primary"><div className={`service-current-value${employee.positionCategory?'':' service-metric-neutral'}`}><strong>{employee.positionCategory?`${employee.positionCategory} категорія`:'Категорію не зазначено'}</strong></div></div>
      <dl className="service-detail-list rank-tab-details rank-tab-category-details">
       <ServiceDetailRow icon={Layers} label="Звичайний діапазон рангів" value={categoryRange?categoryRange.join('–'):'Не визначено'}/>

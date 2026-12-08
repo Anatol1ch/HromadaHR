@@ -122,7 +122,7 @@ export default function LeaveBalances({ employeeId, hireDate, navigationGuard, e
           <td>{period.status === 'confirmed' && <div className="registry-row-actions">
             <button type="button" className="table-action leave-icon-action leave-remove" title="Вилучити підтвердження"
               aria-label={'Вилучити підтвердження за період ' + periodLabel(period)}
-              onClick={() => { setDeleteError(''); setDeleting(period) }}><Trash2 size={16} aria-hidden="true" /></button>
+              onClick={() => { setDeleteError(''); setDeleting(period) }} tabIndex={-1}><Trash2 size={16} aria-hidden="true" /></button>
           </div>}</td>
         </tr>)}
       </Fragment>
@@ -164,17 +164,17 @@ export default function LeaveBalances({ employeeId, hireDate, navigationGuard, e
   const selectedSummary=balanceSummary(type,data?.balances??[],type === 'children_social_additional' ? [] : (data?.proposals??[]).filter(p=>p.periodStart<=throughDate))
   return <section ref={owner} className="leave-layout" aria-label="Залишки відпусток">
     <InfoSection title={modalMode ? 'Підтверджений облік' : labels[type]} icon={<LeaveTypeIcon type={type}/>} action={<div className="leave-summary-actions">
-      {onBack && <button type="button" className="secondary-button" onClick={onBack}>До керування видом</button>}
+      {onBack && <button type="button" className="secondary-button" onClick={onBack} tabIndex={-1}>До керування видом</button>}
       {rightBadge}
       <button ref={editButton} type="button" className="secondary-button"
         disabled={!editorCandidates || (!editorCandidates.length && type !== 'oms_service_additional')}
-        onClick={() => { editorPeriods.current = editorCandidates ?? []; setEditing(true) }}>
+        onClick={() => { editorPeriods.current = editorCandidates ?? []; setEditing(true) }} tabIndex={-1}>
         <Pencil size={16} aria-hidden="true"/>{selectedSummary.count > 0 ? 'Редагувати залишки' : type === 'children_social_additional' ? 'Додати рік' : historicalOnly ? 'Внести історичні залишки' : 'Внести залишки'}
       </button>
       {type === 'children_social_additional' && selectedSummary.count > 0 && <button type="button" className="secondary-button" disabled={!editorCandidates?.some(p => p.status === 'proposed')}
-        onClick={() => { editorPeriods.current = editorCandidates ?? []; setEditing(true) }}>Додати рік</button>}
+        onClick={() => { editorPeriods.current = editorCandidates ?? []; setEditing(true) }} tabIndex={-1}>Додати рік</button>}
     </div>}>
-      {data?.error ? <Alert variant="error" action={<button type="button" onClick={refresh}>Повторити</button>}>{data.error}</Alert>
+      {data?.error ? <Alert variant="error" action={<button type="button" onClick={refresh} tabIndex={-1}>Повторити</button>}>{data.error}</Alert>
         : !data ? <DataState kind="loading" compact message="Завантаження залишків…"/>
         : selectedSummary.count === 0 ? !historicalOnly && <div className="info-item"><DataState kind="empty" compact message="Залишки ще не внесено."/></div>
         : <>

@@ -17,7 +17,7 @@ export function ServiceDetailRow({ icon: Icon, label, value }: { icon: LucideIco
 
 export default function ServiceProjectionView({value,error,onRetry}:{value:ServiceProjection|null;error:string;onRetry:()=>void}) {
  const calc=value?.calculation
- const result=error?<Alert variant="error" action={<button type="button" onClick={onRetry}>Повторити</button>}>{error}</Alert>
+ const result=error?<Alert variant="error" action={<button type="button" onClick={onRetry} tabIndex={-1}>Повторити</button>}>{error}</Alert>
   :!value?<DataState kind="loading" compact message="Отримання розрахунку…"/>
   :calc?.current?<strong>{serviceDurationLabel(calc.current)}</strong>
   :value.status==='not_applicable'?<span className="service-metric-neutral">Не застосовується</span>
@@ -49,7 +49,7 @@ export function ServiceForecastView({value,error,onRetry}:{value:ServiceProjecti
        <div className="service-forecast-card">
          <CalendarDays size={18} aria-hidden="true"/>
          <strong>Орієнтовна дата</strong>
-         {error?<Alert variant="error" action={<button type="button" onClick={onRetry}>Повторити</button>}>Не вдалося отримати прогноз.</Alert>:<span className={`service-forecast-card-value${date ? '' : ' service-metric-neutral'}`}>{date?formatDate(date):emptyDate}</span>}
+         {error?<Alert variant="error" action={<button type="button" onClick={onRetry} tabIndex={-1}>Повторити</button>}>Не вдалося отримати прогноз.</Alert>:<span className={`service-forecast-card-value${date ? '' : ' service-metric-neutral'}`}>{date?formatDate(date):emptyDate}</span>}
        </div>
        <div className="service-forecast-card">
          <Milestone size={18} aria-hidden="true"/>

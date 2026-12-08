@@ -15,7 +15,7 @@ export default function HelpTip({ label, text, onClick, icon }: { label: string;
     onMouseEnter={event => { const r = event.currentTarget.getBoundingClientRect(); setPosition({ left: Math.max(8, Math.min(r.left, window.innerWidth - 296)), top: Math.max(120, r.top) }) }}
     onFocus={event => { const r = event.currentTarget.getBoundingClientRect(); setPosition({ left: Math.max(8, Math.min(r.left, window.innerWidth - 296)), top: Math.max(120, r.top) }) }}
     onMouseLeave={() => setPosition(null)} onBlur={() => setPosition(null)}
-    onKeyDown={event => { if (event.key === 'Escape' && position) { event.stopPropagation(); setPosition(null) } }}>
+    onKeyDown={event => { if (event.key === 'Escape' && position) { event.stopPropagation(); setPosition(null) } }} tabIndex={-1}>
     {icon ?? <CircleHelp size={16} aria-hidden="true" />}</button>
     {position && createPortal(<span id={id} role="tooltip" className="leave-tooltip" style={{ left: position.left, top: position.top }}>{text}</span>, document.body)}
   </span>

@@ -82,7 +82,7 @@ export default function ServiceAccountingPanel({ employeeId, hireDate, navigatio
     setValue(null);setProjection(null);setProjectionRetry(v=>v+1);onAccountingChanged?.();closeEditor()
     requestAnimationFrame(()=>trigger.current?.focus())
   }
-  const action=!loading&&!error&&value&&<button ref={trigger} type="button" className="secondary-button section-header-edit-button" onClick={event=>openEditor(event.currentTarget)}><Pencil size={15} aria-hidden="true"/>Редагувати стаж</button>
+  const action=!loading&&!error&&value&&<button ref={trigger} type="button" className="secondary-button section-header-edit-button" onClick={event=>openEditor(event.currentTarget)} tabIndex={-1}><Pencil size={15} aria-hidden="true"/>Редагувати стаж</button>
   const periods=value?.mode==='periods'?value.periods:[]
   const displayedPeriods=showAllPeriods?periods:periods.slice(0,4)
   const serviceDetailRowCount=!value?0:value.mode==='continuous'?2:value.mode==='snapshot'?3:1+displayedPeriods.length+(periods.length>4?1:0)
@@ -97,7 +97,7 @@ export default function ServiceAccountingPanel({ employeeId, hireDate, navigatio
 
   return <div className="service-tab-layout" style={layoutStyle}>
     <InfoSection className={`service-info-panel service-tab-section service-tab-service${value?' service-tab-sync-service':''}`} title="Стаж служби" icon={<Clock size={17}/>} action={action}>
-      {loading?<DataState kind="loading" compact message="Завантаження стажу…"/>:error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)}>Повторити</button>}>{error}</Alert>:value?<>
+      {loading?<DataState kind="loading" compact message="Завантаження стажу…"/>:error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{error}</Alert>:value?<>
         <ServiceProjectionView value={projection} error={projectionError} onRetry={()=>setProjectionRetry(v=>v+1)}/>
         <dl className="service-detail-list service-detail-list-synchronized">
           <ServiceDetailRow icon={Layers3} label="Спосіб обліку" value={value.mode==='continuous'?'Безперервна служба':value.mode==='snapshot'?'Стаж на дату':'Окремі періоди служби'}/>
@@ -108,10 +108,10 @@ export default function ServiceAccountingPanel({ employeeId, hireDate, navigatio
           </>}
           {value.mode==='periods'&&<>
             {displayedPeriods.map((period,index)=><ServiceDetailRow key={period.id} icon={CalendarDays} label={`Період ${index+1}`} value={<>{formatDate(period.startDate)} – {period.endDate?formatDate(period.endDate):'Дотепер'}</>}/>)}
-            {periods.length>4&&<div className="service-period-expand"><button type="button" className="secondary-button" aria-expanded={showAllPeriods} onClick={()=>setShowAllPeriods(v=>!v)}>{showAllPeriods?'Згорнути список':`Показати всі періоди (${periods.length})`}</button></div>}
+            {periods.length>4&&<div className="service-period-expand"><button type="button" className="secondary-button" aria-expanded={showAllPeriods} onClick={()=>setShowAllPeriods(v=>!v)} tabIndex={-1}>{showAllPeriods?'Згорнути список':`Показати всі періоди (${periods.length})`}</button></div>}
           </>}
         </dl>
-      </>:<div className="service-empty-action-state"><DataState kind="empty" className="service-empty-state-message" icon={<Clock size={22} aria-hidden="true"/>} message="Підтверджений стаж служби не внесено."/><button ref={trigger} type="button" className="primary-button service-empty-action-button" onClick={event=>openEditor(event.currentTarget)}><Plus size={17} aria-hidden="true"/>Внести стаж</button></div>}
+      </>:<div className="service-empty-action-state"><DataState kind="empty" className="service-empty-state-message" icon={<Clock size={22} aria-hidden="true"/>} message="Підтверджений стаж служби не внесено."/><button ref={trigger} type="button" className="primary-button service-empty-action-button" onClick={event=>openEditor(event.currentTarget)} tabIndex={-1}><Plus size={17} aria-hidden="true"/>Внести стаж</button></div>}
     </InfoSection>
     {renderAllowancePanel({value:projection,error:projectionError,onRetry:()=>setProjectionRetry(v=>v+1)})}
     <ServiceForecastView value={projection} error={projectionError} onRetry={()=>setProjectionRetry(v=>v+1)}/>

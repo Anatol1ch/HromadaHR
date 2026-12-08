@@ -24,6 +24,6 @@ export default function SystemToast({ kind, title, message, onClose, duration = 
   return createPortal(<aside className={`system-toast system-toast-${kind}${closing ? ' is-closing' : ''}`} role={kind === 'error' ? 'alert' : 'status'} aria-live={kind === 'error' ? 'assertive' : 'polite'} aria-atomic="true">
     <span className="system-toast-icon"><Icon size={19} aria-hidden="true"/></span>
     <div><strong>{title}</strong><p>{message}</p></div>
-    <button type="button" className="icon-button" aria-label="Закрити повідомлення" onClick={() => setClosing(true)}><X size={17} aria-hidden="true"/></button>
+    <button type="button" className="icon-button" aria-label="Закрити повідомлення" onClick={() => setClosing(true)} tabIndex={-1}><X size={17} aria-hidden="true"/></button>
   </aside>, document.body)
 }
