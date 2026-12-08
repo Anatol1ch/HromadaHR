@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { Award, BadgePercent, CalendarClock, CalendarDays, Check, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, Info, RefreshCw, RotateCcw, SlidersHorizontal, Umbrella } from 'lucide-react'
+import { Award, BadgePercent, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, Inbox, Info, RefreshCw, RotateCcw, SlidersHorizontal, Umbrella } from 'lucide-react'
 import type { PersonnelIssue, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
 import type { PersonnelControlModel } from './usePersonnelControl'
 import Select from '../Select'
@@ -39,6 +39,7 @@ const directions: Record<ControlDirection, { icon: typeof Award; label: string }
 
 const stateLabels = { active: 'Актуальні', snoozed: 'Відкладені', reviewed: 'Переглянуті' } as const
 type ReminderState = keyof typeof stateLabels
+const stateIcons = { active: Inbox, snoozed: Clock3, reviewed: CheckCheck } as const
 
 export function IssueSummary({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
   return <><div className="control-issue-heading"><strong>{issue.title}</strong><span>{summaryCategoryLabels[issue.category]}</span></div>
@@ -108,8 +109,12 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
   const DirectionIcon = directions[issue.direction].icon
-  const tone = categories.find(item => item.value === issue.category)?.tone ?? 'upcoming'
+  const category = categories.find(item => item.value === issue.category)
+  const tone = category?.tone ?? 'upcoming'
+  const CategoryIcon = category?.icon ?? FileQuestion
   const statusLabel = issue.state === 'active' ? categoryLabels[issue.category] : stateLabels[issue.state]
+  const hasSnoozeDate = issue.state === 'snoozed' && !!issue.snoozedUntil
+  const hasAside = issue.dates.length > 0 || hasSnoozeDate
 
   return <Fragment>
     <tr className={`control-table-row tone-${tone}`}>
@@ -129,15 +134,23 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
         </div>
       </td>
     </tr>
-    <tr className={`control-details-row${expanded ? ' is-open' : ''}`} aria-hidden={!expanded}>
+    <tr className={`control-details-row tone-${tone}${expanded ? ' is-open' : ''}`} aria-hidden={!expanded}>
       <td colSpan={6}>
         <div id={detailsId} className="control-details-collapse" inert={!expanded}>
-          <div className="control-details-surface">
-            <h3>Підстава для перевірки</h3>
-            <p>{issue.explanation}</p>
-            {issue.dates.length > 0 && <ul>{issue.dates.map(date => <li key={date.source + date.date}><CalendarDays size={15} aria-hidden="true"/><span>Орієнтовний прогноз: <strong>{formatDate(date.date)}</strong></span></li>)}</ul>}
-            {issue.state === 'snoozed' && issue.snoozedUntil && <p className="control-issue-state-note">Нагадування відкладено до {formatDate(issue.snoozedUntil)}.</p>}
-            {issue.state === 'reviewed' && <p className="control-issue-state-note">Перегляд не підтверджує оформлення кадрового рішення.</p>}
+          <div className={`control-details-surface${hasAside ? ' has-aside' : ''}`}>
+            <div className="control-details-explanation">
+              <h3><CategoryIcon size={17} aria-hidden="true"/>Підстава для перевірки</h3>
+              <p>{issue.explanation}</p>
+              {issue.state === 'reviewed' && <p className="control-issue-state-note">Перегляд не підтверджує оформлення кадрового рішення.</p>}
+            </div>
+            {hasAside && <aside className="control-details-aside" aria-label="Прогнозні дати та строки">
+              {issue.dates.map(date => <div className="control-details-date" key={date.source + date.date}>
+                <CalendarDays size={17} aria-hidden="true"/><span>Орієнтовний прогноз</span><strong>{formatDate(date.date)}</strong>
+              </div>)}
+              {hasSnoozeDate && issue.snoozedUntil && <div className="control-details-date control-issue-state-note">
+                <Clock3 size={17} aria-hidden="true"/><span>Відкладено до</span><strong>{formatDate(issue.snoozedUntil)}</strong>
+              </div>}
+            </aside>}
           </div>
         </div>
       </td>
@@ -199,14 +212,15 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
     <header className="page-heading control-overview-heading"><div><h1>Огляд</h1><p className="subtitle">Кадрові питання, що потребують уваги</p></div></header>
     {model.error && <Alert variant="error" action={<button type="button" onClick={() => void model.refresh()} tabIndex={-1}>Повторити</button>}>{model.error}</Alert>}
     {!model.data ? (!model.error ? <DataState kind="loading" message="Формування кадрового огляду…" description="Робочий простір залишається доступним під час оновлення."/> : null) : <>
-      <div className="dashboard-panel control-metric-strip" role="group" aria-label="Актуальні кадрові питання за категоріями">
+      <div className="control-metric-strip" role="group" aria-label="Актуальні кадрові питання за категоріями">
         {categories.map(({ value, title, icon: Icon, tone }) => <button key={value} type="button" className={`control-metric-card tone-${tone}${state === 'active' && category === value && !direction ? ' is-selected' : ''}`} aria-pressed={state === 'active' && category === value && !direction} aria-label={`${title}: ${counts[value]}`} tabIndex={-1} onClick={() => chooseMetric(value)}>
-          <Icon className="control-metric-icon" size={20} aria-hidden="true"/><strong>{counts[value]}</strong><span>{title}</span>
+          <span className="control-metric-icon-wrap"><Icon className="control-metric-icon" size={18} aria-hidden="true"/></span><span className="control-metric-label">{title}</span><strong>{counts[value]}</strong>
         </button>)}
       </div>
-      <section className="dashboard-panel aid-registry-panel employee-registry-tools control-overview-controls" aria-label="Пошук і фільтри кадрових питань">
+      <section className="dashboard-panel employee-registry-tools control-overview-registry" aria-label="Реєстр кадрових питань">
+        <div className="control-overview-controls" aria-label="Пошук і фільтри кадрових питань">
         <div className="control-state-tabs" role="tablist" aria-label="Стан нагадувань" onKeyDown={navigateTabs}>
-          {(Object.keys(stateLabels) as ReminderState[]).map(value => <button key={value} type="button" id={`${tabId}-${value}`} role="tab" aria-controls={panelId} aria-selected={state === value} tabIndex={state === value ? 0 : -1} className={`control-state-tab${state === value ? ' is-selected' : ''}`} onClick={() => setState(value)}><span>{stateLabels[value]}</span><span className="control-state-count">{stateCounts[value]}</span></button>)}
+          {(Object.keys(stateLabels) as ReminderState[]).map(value => { const Icon = stateIcons[value]; return <button key={value} type="button" id={`${tabId}-${value}`} role="tab" aria-controls={panelId} aria-selected={state === value} tabIndex={state === value ? 0 : -1} className={`control-state-tab${state === value ? ' is-selected' : ''}`} onClick={() => setState(value)}><Icon size={16} aria-hidden="true"/><span>{stateLabels[value]}</span>{stateCounts[value] > 0 && <span className="control-state-count">{stateCounts[value]}</span>}</button> })}
         </div>
         <div className="aid-toolbar registry-tools-toolbar control-overview-toolbar">
           <SearchField value={query} onChange={setQuery} label="Пошук кадрових питань за ПІБ" placeholder="Прізвище, ім’я або по батькові"/>
@@ -220,8 +234,7 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
             <div className="employee-field"><span>Категорія</span><Select label="Фільтр за категорією кадрового питання" value={category} onChange={selectCategory} options={categoryOptions} advanceOnSelect={false}/></div>
           </div>
         </RegistryFilterPanel>
-      </section>
-      <section className="dashboard-panel employee-register-panel control-register-panel" aria-label="Кадрові питання">
+        </div>
         <div id={panelId} role="tabpanel" aria-labelledby={`${tabId}-${state}`} className="control-register-panel-content">
           <DictionaryTable label={`${stateLabels[state]} кадрові питання`} className="hr-employee-table control-table" filtered={hasActiveFilters}
             columns={[
