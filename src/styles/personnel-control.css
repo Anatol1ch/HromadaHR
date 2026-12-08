@@ -112,15 +112,11 @@
 .control-details-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); align-items:stretch; margin:0; padding:var(--space-2) var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-card); background:var(--surface-card); }
 .control-detail-metric { position:relative; display:grid; grid-template-areas:"icon" "value" "label" "date"; justify-items:center; align-content:center; gap:var(--space-1); min-width:0; padding:var(--space-3); text-align:center; }
 .control-detail-metric + .control-detail-metric::before { position:absolute; top:var(--space-3); bottom:var(--space-3); left:0; width:1px; background:var(--border-surface); content:""; }
-.control-detail-metric > svg { grid-area:icon; color:var(--accent-hover); }
-.control-detail-metric[data-kind="confirmed"] svg, .control-detail-metric[data-kind="confirmed"] dd { color:var(--feedback-success-text); }
-.control-detail-metric[data-kind="calculated"] svg, .control-detail-metric[data-kind="calculated"] dd { color:var(--accent-hover); }
-.control-detail-metric[data-kind="forecast"] svg, .control-detail-metric[data-kind="forecast"] dd { color:var(--feedback-info-text); }
-.control-detail-metric[data-kind="incomplete"] svg, .control-detail-metric[data-kind="incomplete"] dd { color:var(--feedback-warning-text); }
+.control-detail-metric > svg { box-sizing:content-box; grid-area:icon; padding:var(--space-1); border-radius:var(--radius-control); background:color-mix(in srgb,var(--metric-bg) 52%,var(--surface-card)); color:var(--metric-text); }
 .control-detail-metric dt { grid-area:label; color:var(--color-text-secondary); font-size:11px; line-height:1.35; }
-.control-detail-metric dd { grid-area:value; margin:0; color:var(--color-text); font-size:19px; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.control-detail-metric small { grid-area:date; color:var(--color-text-muted); font-size:11px; line-height:1.35; }
-.control-details-alert.ui-alert { margin:0; padding:var(--space-2) var(--space-3); }
+.control-detail-metric dd { grid-area:value; margin:0; color:var(--metric-text); font-size:20px; font-weight:650; line-height:1.3; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.control-detail-metric small { grid-area:date; color:color-mix(in srgb,var(--metric-text) 62%,var(--color-text-secondary)); font-size:11px; line-height:1.35; }
+.control-details-alert.ui-alert { --feedback-bg:var(--metric-bg); --feedback-border:var(--metric-border); --feedback-text:var(--metric-text); margin:0; padding:var(--space-2) var(--space-3); }
 .control-details-alert .ui-alert-content { display:grid; gap:var(--space-1); }
 .control-issue-state-note { color:var(--accent-hover); }
 .control-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
