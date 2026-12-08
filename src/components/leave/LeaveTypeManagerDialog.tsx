@@ -32,6 +32,7 @@ import { formatDateInput, parseDateInput } from '../../lib/dates'
 import { omsServiceAccountingStart } from '../../../shared/service-leave-calculations'
 import AsyncActionButton from '../AsyncActionButton'
 import StudyLeaveManagerDialog from './StudyLeaveManagerDialog'
+import SpecialAnnualLeaveManagerDialog from './SpecialAnnualLeaveManagerDialog'
 import LeaveRightSegmentedControl from './LeaveRightSegmentedControl'
 
 const reviewReasons = {
@@ -297,6 +298,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
     returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
 
   if (type === 'study_leave') return <StudyLeaveManagerDialog employeeId={employeeId} data={data} today={today}
+    navigationGuard={navigationGuard} returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
+
+  if (type === 'veteran_special_leave') return <SpecialAnnualLeaveManagerDialog type={type} employeeId={employeeId} data={data} today={today}
     navigationGuard={navigationGuard} returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
 
   async function confirmInitialBalanceReview() {
