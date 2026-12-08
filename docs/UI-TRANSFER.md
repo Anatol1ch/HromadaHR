@@ -1,5 +1,9 @@
 # Перенесення UI HromadaAID → HromadaHR (до 4.9.6.4)
 
+## Поточне уточнення 9.13.2 — клавіатура
+
+Попередні рядки й чеклісти нижче описують початковий стан перенесення, а не чинну поведінку. HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` read-only перевірено для `src/components/KeyboardNavigation.tsx`, `src/lib/keyboardNavigation.ts` і `src/lib/tabNavigation.ts`; у source була та сама глобальна Enter/Ctrl+Enter/highlight модель. За новим рішенням HR прибрав root boundary і listeners, Ctrl+Enter та `data-keyboard-active`; залишив form-local Enter, popup keyboard flow, ARIA tablist navigation, Modal focus guarantees і `:focus-visible`. HromadaAID не змінювався.
+
 ## Етап 9.13 — іконкові кнопки верхньої панелі
 
 Read-only звірка `Anatol1ch/HromadaAID` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`: у `src/App.tsx` є іконкова кнопка згортання sidebar, а `src/styles.css` задає прозорий базовий стан, окремі hover/active та focus-visible стани. У референсі застосовано зелені семантичні кольори й 36 px область; цей вигляд не переносився, бо не відповідає погодженій сиреневій палітрі HromadaHR. Аналога накладеного лічильника дзвінка в перевірених topbar-компонентах не виявлено. У HR обидві кнопки використовують спільний оболонковий клас `.topbar-icon-button`, чинні токени та погоджену геометрію; лічильник лишається декоративним елементом кнопки.

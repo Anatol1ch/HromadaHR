@@ -13,6 +13,7 @@ import type { AllocationProposal, ConfirmedLeavePeriod, InitialBalanceReview, Le
 import { calendarDays } from '../../../shared/leave-calculations'
 import { formatDate, formatDateInput, parseDateInput } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
+import { advanceFormFieldOnEnter } from '../../lib/keyboardNavigation'
 import Alert from '../Alert'
 import DataState from '../DataState'
 import ConfirmDialog from '../ConfirmDialog'
@@ -370,7 +371,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
           <button type="submit" form={formId} className="primary-button" onClick={()=>setAttempted(true)} disabled={busy || !!uncertain || stale}>{record ? 'Зберегти зміни' : 'Зареєструвати'}</button>
         </div>
       </div>}>
-    <form id={formId} ref={owner} className="leave-layout leave-registration" onSubmit={prepare} onInvalidCapture={()=>setAttempted(true)}>
+    <form id={formId} ref={owner} className="leave-layout leave-registration" onKeyDown={advanceFormFieldOnEnter} onSubmit={prepare} onInvalidCapture={()=>setAttempted(true)}>
       <InfoSection title="Відомості про відпустку" icon={<CalendarDays size={17}/>} action={periodic && employeeId &&
         <button type="button" className="secondary-button" disabled={busy || !!uncertain}
           onClick={() => history.open({ employeeId, type, year: '' })}>Переглянути історію</button>}>

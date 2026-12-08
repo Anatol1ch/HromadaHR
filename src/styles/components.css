@@ -289,7 +289,6 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   .ui-search .ui-search-clear:disabled { color: var(--color-text-disabled); cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { .calendar-popover:popover-open { animation: none; } }
-.keyboard-navigation-root { display: contents; }
 @media screen {
   .ui-skeleton { display: block; min-width: 0; border-radius: var(--radius-control); background: var(--surface-panel); animation: skeleton-pulse var(--motion-duration-skeleton) ease-in-out infinite; }
   .ui-skeleton-table { display: grid; gap: 0; overflow: hidden; min-width: 0; border: 1px solid var(--border-surface); border-radius: var(--radius-panel); background: var(--surface-card); }
@@ -308,12 +307,6 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   .ui-skeleton-text { width: 100%; height: 13px; }
   .ui-skeleton-text-short { width: 54%; height: 13px; }
 }
-:root body :is(input:not([type="checkbox"]), textarea, select, button[role="combobox"], [data-address-edit])[data-keyboard-active]:focus {
-  border-color: var(--border-focus);
-  background-color: var(--accent-soft);
-  box-shadow: var(--shadow-focus);
-}
-:root body :is(input, textarea, button)[data-keyboard-active][aria-invalid="true"]:focus { border-color: #c84646; }
 @media (prefers-reduced-motion: reduce) { .formation-spinner { animation: none; } }
 
 @media screen and (prefers-reduced-motion: reduce) {

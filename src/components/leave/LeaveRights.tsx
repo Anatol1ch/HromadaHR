@@ -9,6 +9,7 @@ import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsaved
 import { changedLeaveRights } from './rights-draft'
 import LeaveRightStatus from './LeaveRightStatus'
 import AsyncActionButton from '../AsyncActionButton'
+import { advanceFormFieldOnEnter } from '../../lib/keyboardNavigation'
 
 const rightStates = [
   { value: '', label: 'Не перевірено' },
@@ -79,7 +80,7 @@ export default function LeaveRights({ employeeId, leaveType, navigationGuard, on
     }
   }
 
-  return <form id={formId} ref={owner} tabIndex={-1} className="leave-manager-right-form" onSubmit={event => { event.preventDefault(); void save() }}>
+  return <form id={formId} ref={owner} tabIndex={-1} className="leave-manager-right-form" onKeyDown={advanceFormFieldOnEnter} onSubmit={event => { event.preventDefault(); void save() }}>
     {!saved && !error && <DataState kind="loading" compact message="Завантаження статусу права…"/>}
     {saved && compactStatus && <LeaveRightStatus status={draft}
       interactive disabled={busy} onChange={value => setDraft(value ?? '')}/>}

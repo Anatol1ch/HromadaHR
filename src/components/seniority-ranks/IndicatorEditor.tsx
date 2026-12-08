@@ -11,7 +11,7 @@ import ValidatedInput from '../ValidatedInput'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import { Check, X, Trash2, Percent, BadgePercent, FileText, Award } from 'lucide-react'
 import { uncertainIndicatorResult } from './profile-indicators'
-import { focusFirstInvalid } from '../../lib/keyboardNavigation'
+import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import { notifySystemToast } from '../SystemToastHost'
 import { parseDateInput, todayIsoDate } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
@@ -95,7 +95,7 @@ export default function IndicatorEditor({ kind, row, navigationGuard, onClose, o
  </div>
  return <Modal title={title} headerIcon={kind==='allowance'?<Percent size={21} aria-hidden="true"/>:<Award size={21} aria-hidden="true"/>} returnFocus={returnFocus} size="large" className={`employee-form-modal seniority-modal${kind==='allowance'?' allowance-indicator-modal':''}`} busy={busy} onClose={close} footer={footer}>
   <div ref={owner} className="employee-card">
-    <form id={id} ref={form} noValidate className="employee-form" aria-busy={busy} onSubmit={e=>{e.preventDefault();void mutate()}}>
+    <form id={id} ref={form} noValidate className="employee-form" aria-busy={busy} onKeyDown={advanceFormFieldOnEnter} onSubmit={e=>{e.preventDefault();void mutate()}}>
      <InfoSection title={kind==='allowance'?'Відомості про надбавку':'Відомості про ранг'} icon={kind==='allowance'?<BadgePercent size={18}/>:<Award size={18}/>}>
       <fieldset className="recipient-fieldset" disabled={busy}><div className={`employee-form-grid${kind==='allowance'?' allowance-fields':' rank-fields'}`}>
        {kind==='allowance'?<>

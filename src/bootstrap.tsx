@@ -1,4 +1,3 @@
-import KeyboardNavigation from './components/KeyboardNavigation'
 import SystemToastHost from './components/SystemToastHost'
 import { UnsavedChangesConfirmation } from './components/ConfirmDialog'
 import { Component, StrictMode } from 'react'
@@ -22,6 +21,6 @@ class StartupBoundary extends Component<{ children: ReactNode }, { failed: boole
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><StartupBoundary>
-    <KeyboardNavigation><App /><SystemToastHost /><UnsavedChangesConfirmation /></KeyboardNavigation>
+    <><App /><SystemToastHost /><UnsavedChangesConfirmation /></>
   </StartupBoundary></StrictMode>,
 )

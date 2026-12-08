@@ -5,7 +5,7 @@ import DateField from '../DateField'
 import ValidatedInput from '../ValidatedInput'
 import Select from '../Select'
 import { formatDateInput, parseDateInput, todayIsoDate } from '../../lib/dates'
-import { focusFirstInvalid } from '../../lib/keyboardNavigation'
+import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, RefObject } from 'react'
 import { positionCategories } from '../../../shared/personnel'
@@ -141,7 +141,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
         <button type="submit" form={formId} className="primary-button" disabled={busy || (hasEmploymentSection && (directory.loading || !!directory.error || directory.draft))} aria-busy={saving}><Check size={17} aria-hidden="true"/>{saving ? 'Збереження…' : employee ? 'Зберегти зміни' : 'Створити працівника'}</button>
       </div>
     </div>}>
-    <form id={formId} ref={form} className="employee-form" noValidate onSubmit={event => { void submit(event) }} aria-busy={busy}>
+    <form id={formId} ref={form} className="employee-form" noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event => { void submit(event) }} aria-busy={busy}>
       {hasPersonalSection && <InfoSection title="Персональні відомості" icon={<UserRound size={17}/>}>
         <fieldset className="recipient-fieldset" disabled={busy}>
           <div className="employee-form-grid employee-personal-grid">

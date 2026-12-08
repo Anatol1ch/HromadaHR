@@ -1,5 +1,9 @@
 # Поточний стан HromadaHR
 
+## Етап 9.13.2 — спрощена клавіатурна навігація
+
+Глобальну оболонку `KeyboardNavigation` прибрано: Ctrl+Enter збереження, загальносистемне Enter-переміщення фокусу, keyboard-mode listeners і `data-keyboard-active` підсвічування більше не діють. Enter-перехід збережений тільки у формах через `advanceFormFieldOnEnter`; Tab/Shift+Tab поза modal лишаються нативними. Збережено Select/DatePicker popup-клавіші та повернення фокусу, ARIA tablist arrows, Modal focus trap/inert/Escape/return focus, явне фокусування першого невалідного поля й доступні `:focus-visible` стилі. Глобальні стилі полів, hover, active та валідації не змінені. HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` цільово перевірено read-only: у ньому була та сама глобальна реалізація; спрощення є свідомою HR-адаптацією, source не змінювався. GUI-перевірки не запускалися за вимогами. Перевірки: `pnpm typecheck`, `pnpm test` (94/94 + `ELECTRON_STORAGE_OK`), `pnpm build`, `git diff --check` — успішні.
+
 ## Етап 9.13.1.1 — компактний критичний набір тестів
 
 Набір скорочено з 307 (306 node:test + Electron Main storage smoke) до 95 (94 + smoke), тобто на 69,06%; node:test окремо скорочено на 69,28%. Маніфест восьми модулів виконує кожний наявний test-файл без прихованих винятків. Критичне ядро охоплює SQLite/migrations/IPC, backup+restore+recovery, employee CRUD/зв'язки, стаж/ранги/пороги, leave periods/FIFO/manual allocation/registration/edit/cancel/special leave, документні claims та links, контрольні строки, close/busy/date guards. Свідомо прибрані повторні matrix/negative cases, другорядні presentation/draft/helper/UI сценарії та проміжні migration-hop дублікати; практичне UI приймання виконує замовник. Залишені сценарії повністю пройшли: 94/94, пропусків немає; Electron storage smoke успішний. Детальний розподіл модулів і компроміси — `tests/README.md`.

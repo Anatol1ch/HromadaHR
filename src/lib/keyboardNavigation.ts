@@ -1,9 +1,9 @@
 /** DOM order is the form's reading order. Popups own their internal keyboard controls. */
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+
 const focusSelector = 'input, select, textarea, button, a[href], [tabindex]'
 const fieldSelector = 'input, select, textarea, button[role="combobox"]'
 const popupSelector = '[data-keyboard-popup]'
-const keyboardScopes = new WeakSet<HTMLElement>()
-let highlighted: HTMLElement | null = null
 
 export function activeKeyboardScope(): HTMLElement {
   return [...document.querySelectorAll<HTMLElement>('.app-modal')].filter(isAvailable).at(-1)
@@ -27,32 +27,10 @@ export function primaryFields(scope: HTMLElement): HTMLElement[] {
     && !element.matches('input[readonly], textarea[readonly], input[type="hidden"], input[type="submit"], input[type="button"], input[type="reset"], input[type="image"]'))
 }
 
-export function clearKeyboardHighlight() {
-  highlighted?.removeAttribute('data-keyboard-active')
-  highlighted = null
-}
-
-export function resetKeyboardMode(scope = activeKeyboardScope()) {
-  keyboardScopes.delete(scope)
-  clearKeyboardHighlight()
-}
-
-export function updateKeyboardHighlight() {
-  clearKeyboardHighlight()
-  const scope = activeKeyboardScope()
-  const element = document.activeElement
-  if (keyboardScopes.has(scope) && element instanceof HTMLElement && scope.contains(element)
-    && element.matches(fieldSelector) && isAvailable(element)) {
-    highlighted = element
-    element.setAttribute('data-keyboard-active', '')
-  }
-}
-
 export function advanceField(from: HTMLElement) {
   const scope = activeKeyboardScope()
-  if (!scope.contains(from) || !isAvailable(from)) return
-  keyboardScopes.add(scope)
-  const region = from.closest<HTMLFormElement>('form') ?? from.closest<HTMLElement>('.content, .topbar') ?? scope
+  const region = from.closest<HTMLFormElement>('form')
+  if (!region || !scope.contains(from) || !isAvailable(from)) return
   const fields = primaryFields(region)
   const index = fields.indexOf(from)
   if (index < 0) return
@@ -62,12 +40,23 @@ export function advanceField(from: HTMLElement) {
       element.matches('button[type="submit"], button:not([type]), input[type="submit"]'))
     : undefined
   ;(fields[index + 1] ?? submit ?? from).focus()
-  updateKeyboardHighlight()
+}
+
+/** Enter advances only within an actual form; the rest of the application keeps native behavior. */
+export function advanceFormFieldOnEnter(event: ReactKeyboardEvent<HTMLFormElement>) {
+  const target = event.target
+  if (event.defaultPrevented || event.key !== 'Enter' || event.ctrlKey || event.altKey || event.metaKey
+    || event.shiftKey || event.nativeEvent.isComposing || event.repeat || !(target instanceof HTMLInputElement)
+    || target.closest('form') !== event.currentTarget || target.closest(popupSelector)
+    || target.readOnly || target.disabled || target.getAttribute('aria-expanded') === 'true'
+    || !['text', 'search', 'email', 'tel', 'url', 'number', 'checkbox', 'radio'].includes(target.type)) return
+  event.preventDefault()
+  advanceField(target)
 }
 
 /** Wait for conditional/disabled fields to reflect the newly selected value. */
 export function advanceAfterSelection(from: HTMLElement | null) {
-  if (!from) return
+  if (!from?.closest('form')) return
   const scope = activeKeyboardScope()
   requestAnimationFrame(() => { if (activeKeyboardScope() === scope) advanceField(from) })
 }
@@ -96,20 +85,4 @@ export function focusFirstInvalid(form: HTMLFormElement, fallbackSelector?: stri
     .find(element => element.matches(fieldSelector) && isAvailable(element))
   const target = invalid ?? (fallbackSelector ? form.querySelector<HTMLElement>(fallbackSelector) : null)
   if (target && isAvailable(target)) target.focus()
-}
-
-export function submitCurrentForm(from: HTMLElement) {
-  const scope = activeKeyboardScope()
-  const owner = popupOwner(from)
-  // Confirmation dialogs intentionally never acquire a save shortcut.
-  if (!scope.contains(owner) || scope.matches('.confirm-dialog, [role="alertdialog"]')) return
-  const form = owner.closest('form') ?? (scope !== document.body ? scope.querySelector('form') : null)
-  if (!form || !scope.contains(form) || form.closest('.app-modal') !== owner.closest('.app-modal')
-    || scope.getAttribute('aria-busy') === 'true') return
-  const submit = Array.from(form.elements).find((control): control is HTMLButtonElement | HTMLInputElement =>
-    (control instanceof HTMLButtonElement || control instanceof HTMLInputElement) && control.type === 'submit' &&
-    scope.contains(control) && isAvailable(control))
-  if (!submit) return
-  form.requestSubmit(submit)
-  requestAnimationFrame(() => focusFirstInvalid(form))
 }

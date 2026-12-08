@@ -2,6 +2,7 @@ import useAccountingDate from './useAccountingDate'
 import useOmsServiceLeaveProjection from './useOmsServiceLeaveProjection'
 import { applyAvailableServiceLeaveSuggestions, omsPeriodRecommendation } from './service-leave-draft'
 import Select from '../Select'
+import { advanceFormFieldOnEnter } from '../../lib/keyboardNavigation'
 import HelpTip from './HelpTip'
 import ZeroBalanceToggle from './ZeroBalanceToggle'
 import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balance-visibility'
@@ -529,7 +530,7 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
     })
   }
   const content = <>
-    <form id={formId} ref={form} className="leave-layout leave-editor" onSubmit={event => void submit(event)}>
+    <form id={formId} ref={form} className="leave-layout leave-editor" onKeyDown={advanceFormFieldOnEnter} onSubmit={event => void submit(event)}>
       {service && annualMode !== 'new' && !automaticOmsPeriods && <ServiceLeaveDate value={dateValue} disabled={busy} error={dateError} onChange={setDateValue}
         onDraftChange={value => { setDateDraft(value); setDateError(''); setRowError(undefined) }}/>}
       {service&&projection.error&&<Alert variant="info" action={<button type="button" onClick={projection.onRetry}>Повторити</button>}>Рекомендація недоступна. {projection.error} Дні можна внести вручну.</Alert>}

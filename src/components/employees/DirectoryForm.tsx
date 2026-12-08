@@ -3,7 +3,7 @@ import type { FormEvent, RefObject } from 'react'
 import { Check, Pencil, Plus, X } from 'lucide-react'
 import type { Department, DictionaryEntry, DictionarySnapshot, Position } from '../../../shared/personnel'
 import { dictionaryName, personnelMessage } from '../../employees/model'
-import { focusFirstInvalid } from '../../lib/keyboardNavigation'
+import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import Modal from '../Modal'
 import Alert from '../Alert'
 import ValidatedInput from '../ValidatedInput'
@@ -63,7 +63,7 @@ export default function DirectoryForm({ kind, inFlight, navigationGuard, onPendi
   </>
   return <Modal title={title} size="compact" busy={pending} onClose={close} headerIcon={edit ? <Pencil size={20} aria-hidden="true"/> : <Plus size={20} aria-hidden="true"/>}
     footer={standalone ? <div className="employee-form-actions">{actions}</div> : undefined}>
-    <form id={formId} ref={form} noValidate onSubmit={event => { void submit(event) }}>
+    <form id={formId} ref={form} noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event => { void submit(event) }}>
       {error && <div id="directory-error"><Alert variant="error" action={stale && edit && <button type="button"
         onClick={() => requestClose(edit.onReload)}>Перечитати довідник</button>}>{error}</Alert></div>}
       <div className="recipient-field"><label htmlFor="directory-name">Назва *</label>

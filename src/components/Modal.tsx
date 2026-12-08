@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { activeKeyboardScope, focusableElements, isAvailable, primaryFields, resetKeyboardMode } from '../lib/keyboardNavigation'
+import { activeKeyboardScope, focusableElements, isAvailable, primaryFields } from '../lib/keyboardNavigation'
 import { X } from 'lucide-react'
 import { cancelCloseConfirmation, confirmModalClose } from './closeConfirmation'
 
@@ -63,7 +63,6 @@ export default function Modal({ title, description, children, footer, onClose, d
     const previousInert = previousModal?.inert ?? false
     if (previousModal && previousModal !== dialogRef.current) previousModal.inert = true
     document.body.style.overflow = 'hidden'
-    if (dialog) resetKeyboardMode(dialog)
     const focusFirst = () => {
       if (!dialog || openModalStack.at(-1) !== layer) return
       const target = focusableElements(dialog).find(element => element.hasAttribute('data-modal-autofocus'))

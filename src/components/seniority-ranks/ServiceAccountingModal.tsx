@@ -10,6 +10,7 @@ import Alert from '../Alert'
 import DataState from '../DataState'
 import DateField from '../DateField'
 import ValidatedInput from '../ValidatedInput'
+import { advanceFormFieldOnEnter } from '../../lib/keyboardNavigation'
 import ConfirmDialog from '../ConfirmDialog'
 import { notifySystemToast } from '../SystemToastHost'
 import { formatDate, formatDateInput, isIsoCalendarDate, todayIsoDate } from '../../lib/dates'
@@ -153,7 +154,7 @@ export default function ServiceAccountingModal({ employeeId, hireDate, navigatio
   return <>
     <Modal title={loaded?.value ? 'Редагувати стаж служби' : 'Внести стаж служби'} size="wide" className="employee-form-modal seniority-modal service-accounting-modal" headerIcon={<Clock3 size={19} aria-hidden="true"/>} busy={busy} onClose={close} returnFocus={returnFocus} footer={footer}>
       <div ref={owner} className="employee-form service-accounting-form">
-        {loading ? <DataState kind="loading" message="Завантаження відомостей стажу…"/> : loadError ? <Alert variant="error" action={<button type="button" disabled={busy} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{loadError}</Alert> : loaded && <form id={id + '-form'} noValidate onSubmit={event => void submit(event)}>
+        {loading ? <DataState kind="loading" message="Завантаження відомостей стажу…"/> : loadError ? <Alert variant="error" action={<button type="button" disabled={busy} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{loadError}</Alert> : loaded && <form id={id + '-form'} noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event => void submit(event)}>
           <fieldset className="service-accounting-mode-section" disabled={busy}>
             <legend>Спосіб визначення стажу</legend>
             <div className="service-accounting-mode-options">

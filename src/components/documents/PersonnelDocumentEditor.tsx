@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import type { DocumentNumberingSeries, PersonnelDocument, PersonnelDocumentKind } from '../../../shared/documents'
 import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName } from '../../employees/model'
-import { focusFirstInvalid } from '../../lib/keyboardNavigation'
+import { advanceFormFieldOnEnter, focusFirstInvalid } from '../../lib/keyboardNavigation'
 import Alert from '../Alert'
 import DataState from '../DataState'
 import DateField from '../DateField'
@@ -115,7 +115,7 @@ function DocumentForm({record,identityLocked,series,seriesError,reloadSeries,peo
       <button type="button" className="secondary-button" disabled={busy} onClick={close}>Скасувати</button>
       <button type="submit" form={id} className="primary-button" disabled={busy||stale||blocked||!people||!series||missing||multiple||uncertain?.kind==='edit'}>{busy?'Збереження…':uncertain?'Повторити той самий запит':'Зберегти'}</button>
     </div></div>}>
-    <form ref={form} id={id} className="employee-form" noValidate onSubmit={event=>{event.preventDefault();void submit()}}>
+    <form ref={form} id={id} className="employee-form" noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event=>{event.preventDefault();void submit()}}>
       <InfoSection title="Реквізити документа">{seriesError?<Alert variant="error" action={<button type="button" disabled={busy} onClick={reloadSeries}>Повторити</button>}>{seriesError}</Alert>:!series?<DataState kind="loading" compact message="Завантаження серій…"/>:null}{identityLocked&&<Alert variant="info">Документ пов’язаний із відпустками. Можна змінювати назву та примітку; для зміни інших реквізитів спочатку розірвіть зв’язки.</Alert>}<div className="employee-form-grid">
         <div className="recipient-field employee-field"><span>Вид документа *</span><Select label="Вид документа" required value={draft.kind} options={documentKindOptions} disabled={locked||identityLocked} advanceOnSelect={false} onChange={value=>{setDraft(v=>changeDocumentKind(v,value as PersonnelDocumentKind));setAutomatic(false)}}/></div>
         <div className="recipient-field employee-field"><span>Серія реєстрації</span><Select label="Серія реєстрації" value={draft.seriesId??''} disabled={locked||identityLocked||!series} advanceOnSelect={false} options={[{value:'',label:'Без серії'},...(series??[]).filter(s=>s.kind===draft.kind&&(s.active||s.id===record?.seriesId)).map(s=>({value:s.id,label:documentSeriesLabel(s)+(s.active?'':' (архівна)'),description:s.pattern}))]} onChange={value=>{change('seriesId',value||null);if(!value)setAutomatic(false)}}/></div>

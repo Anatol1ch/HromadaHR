@@ -10,6 +10,7 @@ import Select from '../Select'
 import ValidatedInput from '../ValidatedInput'
 import { notifySystemToast } from '../SystemToastHost'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
+import { advanceFormFieldOnEnter } from '../../lib/keyboardNavigation'
 import { documentKindOptions, documentMessage, kindLabel } from './model'
 
 type Guard={navigationGuard:RefObject<NavigationGuard>}
@@ -93,7 +94,7 @@ function SeriesEditor({record,navigationGuard,returnFocus,onClose,onSaved}:Guard
     finally{pending.current=false;if(alive.current)setBusy(false)}
   }
   return <Modal title={record?'Редагувати серію':'Додати серію'} size="large" busy={busy} onClose={()=>close(onClose)} returnFocus={returnFocus} footer={<div className="employee-form-footer">{error&&<Alert variant="error">{error}</Alert>}<div className="employee-form-actions">{stale&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>close(onClose)}>Перечитати серію</button>}{uncertain&&<button type="button" disabled={busy} onClick={()=>void save(true)}>Перевірити фактичний стан</button>}<button type="button" className="secondary-button" disabled={busy} onClick={()=>close(onClose)}>Скасувати</button><button type="submit" form={id} className="primary-button" disabled={locked||!valid}>Зберегти</button></div></div>}>
-    <form ref={form} id={id} className="employee-form" onSubmit={event=>{event.preventDefault();void save()}}>
+    <form ref={form} id={id} className="employee-form" onKeyDown={advanceFormFieldOnEnter} onSubmit={event=>{event.preventDefault();void save()}}>
       {record?.used&&<Alert variant="info">У серії вже присвоювали номери. Можна змінити лише назву; вид, код і формат залишаються незмінними.</Alert>}
       <div className="employee-field"><span>Вид документа</span><Select label="Вид документа серії" value={draft.kind} options={documentKindOptions} disabled={locked||record?.used} advanceOnSelect={false} onChange={value=>setDraft(v=>({...v,kind:value as DocumentSeriesInput['kind']}))}/></div>
       {(['name','code','pattern','minDigits','startAt'] as const).map(key=><label className="recipient-field employee-field" key={key}>{({name:'Назва',code:'Код',pattern:'Шаблон номера',minDigits:'Мінімальна кількість цифр',startAt:'Початковий номер'})[key]}<ValidatedInput required type={key==='minDigits'||key==='startAt'?'number':'text'} maxLength={key==='name'?120:key==='code'?40:60} min={key==='minDigits'||key==='startAt'?1:undefined} max={key==='minDigits'?9:key==='startAt'?999999999:undefined} disabled={locked||(record?.used&&key!=='name')} value={draft[key]} onChange={event=>setDraft(v=>({...v,[key]:key==='minDigits'||key==='startAt'?Number(event.target.value):event.target.value}))}/></label>)}
