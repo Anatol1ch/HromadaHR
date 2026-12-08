@@ -298,14 +298,15 @@
 .leave-child-year-days-field { width:6.5rem; max-width:100%; justify-self:end; }
 .leave-child-year-days-field input { width:100%; min-height:var(--control-height-compact); text-align:center; font-variant-numeric:tabular-nums; }
 .leave-child-year-days-field .recipient-field-error { grid-column:1/-1; }
-.leave-children-hub .leave-right-switch { border-color:var(--border-accent); background:var(--accent-soft); }
-.leave-children-hub .leave-right-switch span { border-color:transparent; background:transparent; transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease; }
-.leave-children-hub .leave-right-switch input:checked + span { border-color:transparent; background:var(--surface-card); color:var(--color-text-secondary); }
-.leave-children-hub .leave-right-switch input:checked + span.is-has_right { color:var(--feedback-success-text); }
-.leave-children-hub .leave-right-switch input:checked + span.is-no_right { color:var(--feedback-warning-text); }
+.leave-children-hub .leave-right-switch,.leave-study-hub .leave-right-switch { border-color:var(--border-accent); background:var(--accent-soft); }
+.leave-children-hub .leave-right-switch span,.leave-study-hub .leave-right-switch span { border-color:transparent; background:transparent; transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease; }
+.leave-children-hub .leave-right-switch input:checked + span,.leave-study-hub .leave-right-switch input:checked + span { border-color:transparent; background:var(--surface-card); color:var(--color-text-secondary); }
+.leave-children-hub .leave-right-switch input:checked + span.is-has_right,.leave-study-hub .leave-right-switch input:checked + span.is-has_right { color:var(--feedback-success-text); }
+.leave-children-hub .leave-right-switch input:checked + span.is-no_right,.leave-study-hub .leave-right-switch input:checked + span.is-no_right { color:var(--feedback-warning-text); }
 .leave-children-hub .leave-right-switch.leave-children-duration-switch input:checked + span:not(.is-unset) { color:var(--accent-hover); font-weight:600; }
 .leave-children-hub .leave-right-switch input:focus-visible + span { outline-offset:1px; }
-@media (prefers-reduced-motion:reduce) { .leave-children-hub .leave-right-switch span { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .leave-children-hub .leave-right-switch span,.leave-study-hub .leave-right-switch span { transition:none; } }
+.leave-study-hub .leave-study-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media (max-width: 32rem) {
   .leave-children-duration-heading { align-items:flex-start; flex-direction:column; }
   .leave-child-year-callout { flex-wrap:wrap; }

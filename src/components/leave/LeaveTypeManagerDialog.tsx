@@ -1,4 +1,4 @@
-import { Calculator, CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, CircleCheck, CircleHelp, CircleMinus, History, Pencil, Settings2, ShieldCheck, Undo2, X } from 'lucide-react'
+import { Calculator, CalendarDays, CalendarPlus, CalendarRange, CalendarX, Check, CheckCircle2, CircleAlert, CircleCheck, CircleHelp, History, Pencil, Settings2, ShieldCheck, Undo2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { isPeriodLeave, specialLeaveLimit, type LeavePeriodAttentionItem, type LeaveType, type PeriodLeaveType, type PeriodBalance } from '../../../shared/leave'
 import Alert from '../Alert'
@@ -31,6 +31,8 @@ import DateField from '../DateField'
 import { formatDateInput, parseDateInput } from '../../lib/dates'
 import { omsServiceAccountingStart } from '../../../shared/service-leave-calculations'
 import AsyncActionButton from '../AsyncActionButton'
+import StudyLeaveManagerDialog from './StudyLeaveManagerDialog'
+import LeaveRightSegmentedControl from './LeaveRightSegmentedControl'
 
 const reviewReasons = {
   manual_conflict: 'Розрахунок стажу суперечить кадровому статусу. Звірте дані стажу та збережене рішення.',
@@ -294,6 +296,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
     navigationGuard={navigationGuard}
     returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
 
+  if (type === 'study_leave') return <StudyLeaveManagerDialog employeeId={employeeId} data={data} today={today}
+    navigationGuard={navigationGuard} returnFocus={returnFocus} onChanged={onChanged} onClose={onClose}/>
+
   async function confirmInitialBalanceReview() {
     if (reviewPending.current || !isPeriodLeave(type)) return
     reviewPending.current = true
@@ -385,9 +390,9 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
         </InfoSection>}
         {metrics && !annualMain && type !== 'oms_service_additional' && <InfoSection className="leave-manager-accounting" title={periodic ? 'Поточний стан · к. дн.' : 'Облік за ' + year + ' рік'}
           icon={<CalendarDays size={17} aria-hidden="true"/>}>
-          <dl className={'info-grid leave-manager-metrics' + (type === 'study_leave' ? ' leave-manager-metrics-two' : '')}>
-            {type !== 'study_leave' && <InfoItem label={periodic ? 'Підтверджено' : 'Норматив · к. дн.'}
-              value={periodic ? metrics.confirmed.value : annualLimit} detail={periodic ? metrics.confirmed.detail?.join(' · ') : undefined}/>}
+          <dl className="info-grid leave-manager-metrics">
+            <InfoItem label={periodic ? 'Підтверджено' : 'Норматив · к. дн.'}
+              value={periodic ? metrics.confirmed.value : annualLimit} detail={periodic ? metrics.confirmed.detail?.join(' · ') : undefined}/>
             <InfoItem label={periodic ? 'Використано' : 'Використано · к. дн.'} value={metrics.used.value} detail={metrics.used.detail?.join(' · ')}/>
             <InfoItem label={periodic ? 'Залишок' : 'Стан за рік'} value={metrics.remaining.value}
               detail={metrics.remaining.detail?.join(' · ')} emphasis={metrics.remaining.emphasis}/>
@@ -511,7 +516,7 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
   const savedRight = data?.rights.find(right => right.leaveType === type)
   const savedStatus = savedRight?.status ?? ''
   const savedDuration = savedRight?.durationDays === 10 || savedRight?.durationDays === 17 ? String(savedRight.durationDays) : ''
-  const [status, setStatus] = useState(savedStatus)
+  const [status, setStatus] = useState<'' | 'has_right' | 'no_right'>(savedStatus)
   const [duration, setDuration] = useState(savedDuration)
   const [editingPeriods, setEditingPeriods] = useState(false)
   const [openYearAfterEdit, setOpenYearAfterEdit] = useState(false)
@@ -567,12 +572,8 @@ function ChildrenSocialLeaveDialog({ type, employeeId, throughDate, today, data,
     {!data ? <DataState kind="loading" compact message="Завантаження облікових даних…"/> : <div ref={overview} className="leave-annual-hub-content">
       <InfoSection className="leave-annual-hub-section" title="Право на відпустку" icon={<ShieldCheck size={17} aria-hidden="true"/>}
         action={<LeaveRightStatus status={right === 'unknown' ? null : right} label={statusLabel}/> }>
-        <fieldset className="leave-children-right-fieldset"><legend className="visually-hidden">Статус права на відпустку</legend>
-          <div className="leave-right-switch">
-            {[{value:'',label:'Не перевірено',Icon:CircleHelp},{value:'has_right',label:'Право є',Icon:CheckCircle2},{value:'no_right',label:'Права немає',Icon:CircleMinus}].map(({value,label,Icon}) =>
-              <label key={value}><input ref={value === '' ? rightStatusInput : undefined} type="radio" name="children-leave-right" value={value} checked={status===value} disabled={busy||editingPeriods}
-                onChange={() => { setStatus(value); if(value!=='has_right')setDuration('') }}/><span className={value === '' ? 'is-unknown' : `is-${value}`}><Icon size={15} aria-hidden="true"/>{label}</span></label>)}</div>
-        </fieldset>
+        <LeaveRightSegmentedControl value={status === '' ? 'unknown' : status} firstInputRef={rightStatusInput} disabled={busy||editingPeriods}
+          onChange={value => { setStatus(value === 'unknown' ? '' : value); if(value!=='has_right')setDuration('') }}/>
         {status === 'has_right' && <div className="leave-children-duration">
           <div className="leave-children-duration-heading"><span><CalendarDays size={17} aria-hidden="true"/><strong>Тривалість відпустки</strong><HelpTip label="Тривалість додаткової відпустки на дітей" text="Оберіть підтверджену кадрову тривалість. Вона застосовується до нових періодів і не змінює раніше внесені облікові записи."/></span>
             {selectedDuration === null && <small className="leave-children-duration-unset"><CircleHelp size={14} aria-hidden="true"/>Потребує визначення</small>}</div>
