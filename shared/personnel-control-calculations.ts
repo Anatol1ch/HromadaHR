@@ -3,7 +3,7 @@ import type { Allowance,CurrentRank,ServiceAccountingInput } from './seniority-r
 import { calculateService, projectService } from './service-calculations.js'
 import { projectRank } from './rank-projection.js'
 import { projectOmsServiceLeave,type OmsServiceLeaveFacts } from './service-leave-calculations.js'
-import type { ControlDirection,ControlCategory,PersonnelIssue,EmployeeCardTab } from './personnel-control.js'
+import type { ControlDirection,ControlCategory,PersonnelIssue,PersonnelIssueMetric,EmployeeCardTab } from './personnel-control.js'
 import { isIsoCalendarDate } from '../src/lib/dates.js'
 export interface ControlFacts {employee:EmployeeCard;serviceAccounting:ServiceAccountingInput|null;allowance:Allowance|null;rank:CurrentRank|null;leave:OmsServiceLeaveFacts}
 export type DraftIssue=Omit<PersonnelIssue,'fingerprint'|'state'|'snoozedUntil'>&{fingerprintData:string}
@@ -44,36 +44,51 @@ export function buildPersonnelIssues(f:ControlFacts,on:string,horizon:number):Dr
  const name=[e.lastName,e.firstName,e.middleName].filter(Boolean).join(' ')
  const service=projectService(f.serviceAccounting,on,e.employeeType,f.allowance)
  const rank=projectRank(e,f.rank,on),leave=projectOmsServiceLeave(f.serviceAccounting,on,e.employeeType,f.leave)
- function add(direction:ControlDirection,subject:string,title:string,explanation:string,category:ControlCategory,dates:PersonnelIssue['dates'],tab:EmployeeCardTab,source:unknown) {
+ function add(direction:ControlDirection,subject:string,title:string,explanation:string,category:ControlCategory,dates:PersonnelIssue['dates'],tab:EmployeeCardTab,source:unknown,metrics:PersonnelIssueMetric[] = []) {
   const relevant=dates.filter(d=>d.date<=through).sort((a,b)=>a.date.localeCompare(b.date)||a.source.localeCompare(b.source))
   const date=relevant[0]?.date??null
   const phase=category==='data_incomplete'?'data':relevant.some(d=>d.date<=on)?'due':category==='review_needed'?'review':'upcoming'
-  issues.push({id:`${e.id}:${direction}:${subject}`,employeeId:e.id,employeeName:name,direction,category,title,explanation,date,dates:relevant,tab,
+  issues.push({id:`${e.id}:${direction}:${subject}`,employeeId:e.id,employeeName:name,direction,category,title,explanation,date,dates:relevant,...(metrics.length?{metrics}:{}),tab,
    fingerprintData:JSON.stringify([withoutStamp(source),relevant,phase])})
  }
+ const allowanceMetrics:PersonnelIssueMetric[]=[]
+ if(f.allowance?.status==='confirmed')allowanceMetrics.push({label:'Підтверджена надбавка',value:`${f.allowance.percentage}%`,kind:'confirmed'})
+ if(service.status==='calculated'&&service.percentage!==null)allowanceMetrics.push({label:'Розрахункова надбавка',value:`${service.percentage}%`,kind:'calculated'})
+ if(service.nextThreshold)allowanceMetrics.push({label:'Наступний поріг',value:`понад ${service.nextThreshold.years} років · ${service.nextThreshold.percentage}%`,kind:'forecast'})
  const allowanceEvent=service.status==='calculated'?thresholdEvent(f.serviceAccounting,on,through,date=>projectService(f.serviceAccounting,date,e.employeeType,f.allowance),threshold=>f.allowance?.status==='confirmed'&&f.allowance.percentage>=(threshold as {percentage:number}).percentage):[]
  const allowanceDates:PersonnelIssue['dates']=allowanceEvent.map(event=>({source:'projection',date:event.date}))
  const different=service.comparison==='different'
  if(different||allowanceDates.length)add('allowance','control','Перевірити надбавку за вислугу',
-  [different?`Розрахунковий показник — ${service.percentage}%, підтверджений — ${f.allowance?.percentage}%. Перевірте підстави для зміни.`:'Перевірте кадрові підстави та умови застосування надбавки.',allowanceEvent.map(event=>`Поріг понад ${(event.threshold as {years:number}).years} років — ${(event.threshold as {percentage:number}).percentage}%. Розрахункова дата ${event.date<=on?'настала':'наближається'} й залишається орієнтовною.`).join(' '),'Автоматичний прогноз не змінює підтверджене кадрове рішення.'].filter(Boolean).join(' '),
-  different?'review_needed':allowanceDates.some(d=>d.date<=on)?'due':'upcoming',allowanceDates,'service',[f.serviceAccounting,f.allowance,allowanceEvent])
+  [different?'Підтверджений показник відрізняється від розрахункового. Перевірте підстави для зміни.':'Перевірте кадрові підстави та умови застосування надбавки.',allowanceEvent.length?'Наступний поріг і його орієнтовну дату наведено в показниках.':'','Автоматичний прогноз не змінює підтверджене кадрове рішення.'].filter(Boolean).join(' '),
+  different?'review_needed':allowanceDates.some(d=>d.date<=on)?'due':'upcoming',allowanceDates,'service',[f.serviceAccounting,f.allowance,allowanceEvent],allowanceMetrics)
  const rankDates:PersonnelIssue['dates']=[]
  if(rank.status==='projected'&&rank.reviewOn&&rank.reviewOn<=through)rankDates.push({source:'projection',date:rank.reviewOn})
+ const rankMetrics:PersonnelIssueMetric[]=[]
+ if(f.rank&&f.rank.origin!=='unknown'&&f.rank.origin!=='other')rankMetrics.push({label:'Поточний ранг',value:`№ ${f.rank.rank}`,kind:'confirmed'})
+ if(rank.status==='projected'&&rank.nextRank!==null)rankMetrics.push({label:'Можливий наступний ранг',value:`№ ${rank.nextRank}`,kind:'forecast'})
+ if(!f.rank)rankMetrics.push({label:'Поточний ранг',value:'Не внесено',kind:'incomplete'})
+ if(!e.positionCategory)rankMetrics.push({label:'Категорія посади',value:'Не внесена',kind:'incomplete'})
+ if(!e.positionStartedOn)rankMetrics.push({label:'Дата призначення',value:'Не внесена',kind:'incomplete'})
+ if(f.rank?.origin==='unknown'||f.rank?.origin==='other')rankMetrics.push({label:'Походження рангу',value:'Потребує уточнення',kind:'incomplete'})
  if(rankDates.length)add('rank','control',rank.status==='projected'?`Перевірити можливість присвоєння ${rank.nextRank}-го рангу`:'Перевірити підтверджені відомості рангу',
-   `Орієнтовний строк кадрової перевірки. Потрібна перевірка результатів роботи та інших застосовних умов. ${rank.explanation}`,
-  rankDates.some(d=>d.date<=on)?'due':'upcoming',rankDates,'rank',[f.rank,e.positionCategory,e.positionStartedOn,e.positionId,e.departmentId])
+   `Потрібна перевірка результатів роботи та інших застосовних умов. ${rank.explanation}`,
+  rankDates.some(d=>d.date<=on)?'due':'upcoming',rankDates,'rank',[f.rank,e.positionCategory,e.positionStartedOn,e.positionId,e.departmentId],rankMetrics)
  const leaveEvent=leave.status==='calculated'?thresholdEvent(f.serviceAccounting,on,through,date=>projectOmsServiceLeave(f.serviceAccounting,date,e.employeeType,f.leave),(threshold,date)=>f.leave.rightStatus==='has_right'&&(date<=on||leave.currentPeriods.some(p=>p.accountingBasis==='confirmed_entitlement'&&p.confirmedDays>=(threshold as {days:number}).days))):[]
  const rightDiff=leave.status==='calculated'&&(leave.recommendedDays??0)>0&&leave.rightStatus!=='has_right'
  const periodDiff=leave.currentPeriods.some(p=>p.comparison==='different')
  const leaveDates:PersonnelIssue['dates']=leaveEvent.map(event=>({source:'projection',date:event.date}))
+ const leaveMetrics:PersonnelIssueMetric[]=[]
+ for(const period of leave.currentPeriods)if(period.accountingBasis==='confirmed_entitlement')leaveMetrics.push({label:'Підтверджена тривалість',value:`${period.confirmedDays} к. дн.`,kind:'confirmed'})
+ if(leave.status==='calculated'&&leave.recommendedDays!==null)leaveMetrics.push({label:'Розрахункова тривалість',value:`${leave.recommendedDays} к. дн.`,kind:'calculated'})
+ if(leave.nextThreshold)leaveMetrics.push({label:'Наступний поріг',value:`понад ${leave.nextThreshold.years} років · ${leave.nextThreshold.days} к. дн.`,kind:'forecast'})
  if(rightDiff||periodDiff||leaveDates.length)add('service_leave','control','Перевірити додаткову відпустку за стаж ОМС',
-  [`Рекомендована тривалість — ${leave.recommendedDays} к. дн.`,leaveEvent.map(event=>`Поріг понад ${(event.threshold as {years:number}).years} років — ${(event.threshold as {days:number}).days} к. дн.`).join(' '),rightDiff?'Звірте розрахунок із підтвердженим статусом права.':'',periodDiff?'Підтверджені дні нового поточного періоду відрізняються від рекомендації.':'','Нормативна тривалість не є залишком. Особливі обставини й право потребують кадрової перевірки; дата орієнтовна.'].filter(Boolean).join(' '),
-  rightDiff||periodDiff?'review_needed':leaveDates.some(d=>d.date<=on)?'due':'upcoming',leaveDates,'leave',[f.serviceAccounting,f.leave.acquiredOn,f.leave.rightStatus,leave.currentPeriods,leaveEvent])
- if(!f.serviceAccounting||service.status==='requires_review')add('allowance','baseline','Уточнити опорний стаж','Для обґрунтованого прогнозу внесіть або перевірте підтверджений стаж і вихідні відомості.','data_incomplete',[],'service',f.serviceAccounting)
- else if(!f.allowance)add('allowance','missing','Уточнити підтверджену надбавку','Поточний показник надбавки не внесено. Відсутність запису не означає 0%.','data_incomplete',[],'service',[f.serviceAccounting,f.allowance])
+  [leaveEvent.length?'Наступний поріг і його орієнтовну дату наведено в показниках.':'',rightDiff?'Звірте розрахунок із підтвердженим статусом права.':'',periodDiff?'Підтверджені дні нового поточного періоду відрізняються від розрахункової тривалості. Це привід перевірити підстави, а не висновок про помилку.':'','Нормативна тривалість не є залишком. Особливі обставини й право потребують кадрової перевірки; дата орієнтовна.'].filter(Boolean).join(' '),
+  rightDiff||periodDiff?'review_needed':leaveDates.some(d=>d.date<=on)?'due':'upcoming',leaveDates,'leave',[f.serviceAccounting,f.leave.acquiredOn,f.leave.rightStatus,leave.currentPeriods,leaveEvent],leaveMetrics)
+ if(!f.serviceAccounting||service.status==='requires_review')add('allowance','baseline','Уточнити опорний стаж','Для обґрунтованого прогнозу внесіть або перевірте підтверджений стаж і вихідні відомості.','data_incomplete',[],'service',f.serviceAccounting,[{label:'Для прогнозу бракує',value:!f.serviceAccounting?'Підтвердженого обліку стажу':'Перевірених вихідних відомостей стажу',kind:'incomplete'}])
+ else if(!f.allowance)add('allowance','missing','Уточнити підтверджену надбавку','Поточний показник надбавки не внесено. Відсутність запису не означає 0%.','data_incomplete',[],'service',[f.serviceAccounting,f.allowance],[...allowanceMetrics,{label:'Підтверджена надбавка',value:'Не внесена',kind:'incomplete'}])
  if(rank.status==='missing_data'||rank.status==='requires_review'||f.rank?.origin==='unknown')add('rank','data','Уточнити відомості для контролю рангу',
   [!e.positionCategory?'Не зазначено категорію посади.':'',!e.positionStartedOn?'Не внесено дату призначення.':'',f.rank?.origin==='unknown'?'Уточніть походження та документальну підставу рангу.':'',rank.explanation].filter(Boolean).join(' '),
-  'data_incomplete',[],!e.positionCategory||!e.positionStartedOn?'general':'rank',[f.rank,e.positionCategory,e.positionStartedOn])
+  'data_incomplete',[],!e.positionCategory||!e.positionStartedOn?'general':'rank',[f.rank,e.positionCategory,e.positionStartedOn],rankMetrics)
  return issues
 }
 export function comparePersonnelIssues(a:Pick<PersonnelIssue,'category'|'date'|'employeeName'|'id'>,b:Pick<PersonnelIssue,'category'|'date'|'employeeName'|'id'>) {

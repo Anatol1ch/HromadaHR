@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { Award, BadgePercent, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, Inbox, Info, RefreshCw, RotateCcw, SlidersHorizontal, Umbrella } from 'lucide-react'
-import type { PersonnelIssue, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
+import { Award, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, Umbrella } from 'lucide-react'
+import type { PersonnelIssue, PersonnelIssueMetricKind, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
 import type { PersonnelControlModel } from './usePersonnelControl'
 import Select from '../Select'
 import SearchField from '../SearchField'
@@ -40,6 +40,7 @@ const directions: Record<ControlDirection, { icon: typeof Award; label: string }
 const stateLabels = { active: 'Актуальні', snoozed: 'Відкладені', reviewed: 'Переглянуті' } as const
 type ReminderState = keyof typeof stateLabels
 const stateIcons = { active: Inbox, snoozed: Clock3, reviewed: CheckCheck } as const
+const metricIcons = { confirmed: Check, calculated: Calculator, forecast: CalendarDays, incomplete: CircleAlert } as const
 
 export function IssueSummary({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
   return <><div className="control-issue-heading"><strong>{issue.title}</strong><span>{summaryCategoryLabels[issue.category]}</span></div>
@@ -114,12 +115,20 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   const CategoryIcon = category?.icon ?? FileQuestion
   const statusLabel = issue.state === 'active' ? categoryLabels[issue.category] : stateLabels[issue.state]
   const hasSnoozeDate = issue.state === 'snoozed' && !!issue.snoozedUntil
-  const hasAside = issue.dates.length > 0 || hasSnoozeDate
+  const detailMetrics = [
+    ...(issue.metrics ?? []).map((metric, index) => ({ ...metric, key: `metric-${index}` })),
+    ...issue.dates.map((date, index) => ({ label: 'Прогнозна дата', value: formatDate(date.date), kind: 'forecast' as const, key: `date-${date.source}-${date.date}-${index}` })),
+    ...(hasSnoozeDate && issue.snoozedUntil ? [{ label: 'Відкладено до', value: formatDate(issue.snoozedUntil), kind: 'incomplete' as const, key: 'snoozed-until' }] : []),
+  ]
 
   return <Fragment>
-    <tr className={`control-table-row tone-${tone}`}>
+    <tr className={`control-table-row tone-${tone}`} data-expanded={expanded} onClick={event => {
+      const target = event.target
+      if (target instanceof Element && target.closest('button, a, input, select, [role="menu"], [role="menuitem"]')) return
+      setExpanded(value => !value)
+    }}>
       <td data-label="ПІБ"><EmployeeLink issue={issue} onOpen={onOpen}/></td>
-      <td data-label="Категорія" className="control-table-centered"><span className="control-table-direction"><DirectionIcon size={16} aria-hidden="true"/>{directions[issue.direction].label}</span></td>
+      <td data-label="Категорія" className="control-table-centered"><span className="control-table-direction"><span className={`control-direction-icon tone-${tone}`}><DirectionIcon size={16} aria-hidden="true"/></span><span>{directions[issue.direction].label}</span></span></td>
       <td data-label="Предмет перевірки"><span className="control-table-question">{issue.title}</span></td>
       <td data-label="Статус" className="control-table-centered"><span className={`control-issue-badge control-badge-${tone}`}><span className="control-badge-mark" aria-hidden="true"/>{statusLabel}</span>{issue.state !== 'active' && <span className="control-status-reason">{categoryLabels[issue.category]}</span>}</td>
       <td data-label="Прогноз" className="control-table-centered control-table-date">{issue.date ? formatDate(issue.date) : <span aria-label="Немає прогнозної дати">—</span>}</td>
@@ -137,20 +146,17 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
     <tr className={`control-details-row tone-${tone}${expanded ? ' is-open' : ''}`} aria-hidden={!expanded}>
       <td colSpan={6}>
         <div id={detailsId} className="control-details-collapse" inert={!expanded}>
-          <div className={`control-details-surface${hasAside ? ' has-aside' : ''}`}>
+          <div className="control-details-surface">
+            {detailMetrics.length > 0 && <dl className="control-details-metrics" aria-label="Кадрові показники">
+              {detailMetrics.map(metric => { const MetricIcon = metricIcons[metric.kind as PersonnelIssueMetricKind]; return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
+                <MetricIcon size={17} aria-hidden="true"/><dt>{metric.label}</dt><dd>{metric.value}</dd>
+              </div> })}
+            </dl>}
             <div className="control-details-explanation">
               <h3><CategoryIcon size={17} aria-hidden="true"/>Підстава для перевірки</h3>
               <p>{issue.explanation}</p>
               {issue.state === 'reviewed' && <p className="control-issue-state-note">Перегляд не підтверджує оформлення кадрового рішення.</p>}
             </div>
-            {hasAside && <aside className="control-details-aside" aria-label="Прогнозні дати та строки">
-              {issue.dates.map(date => <div className="control-details-date" key={date.source + date.date}>
-                <CalendarDays size={17} aria-hidden="true"/><span>Орієнтовний прогноз</span><strong>{formatDate(date.date)}</strong>
-              </div>)}
-              {hasSnoozeDate && issue.snoozedUntil && <div className="control-details-date control-issue-state-note">
-                <Clock3 size={17} aria-hidden="true"/><span>Відкладено до</span><strong>{formatDate(issue.snoozedUntil)}</strong>
-              </div>}
-            </aside>}
           </div>
         </div>
       </td>
@@ -185,7 +191,9 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
     reviewed: issues.filter(issue => issue.state === 'reviewed').length,
   }
   const search = query.trim().toLocaleLowerCase('uk-UA')
+  const categoryOrder: Record<ControlCategory, number> = { due: 0, review_needed: 1, upcoming: 2, data_incomplete: 3 }
   const items = issues.filter(issue => issue.state === state && (!direction || issue.direction === direction) && (!category || issue.category === category) && (!search || issue.employeeName.toLocaleLowerCase('uk-UA').includes(search)))
+    .slice().sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category] || a.employeeName.localeCompare(b.employeeName, 'uk') || directionLabels[a.direction].localeCompare(directionLabels[b.direction], 'uk') || a.id.localeCompare(b.id))
   const focusStateTab = () => document.getElementById(`${tabId}-${state}`)?.focus({ preventScroll: true })
   const hasFilters = !!direction || !!category
   const hasActiveFilters = hasFilters || !!search
@@ -209,7 +217,7 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
         : 'У цій вкладці поки немає записів.'
 
   return <div ref={owner} className="employees-workspace page-transition control-overview">
-    <header className="page-heading control-overview-heading"><div><h1>Огляд</h1><p className="subtitle">Кадрові питання, що потребують уваги</p></div></header>
+    <header className="page-heading control-overview-heading"><div><h1>Огляд</h1></div></header>
     {model.error && <Alert variant="error" action={<button type="button" onClick={() => void model.refresh()} tabIndex={-1}>Повторити</button>}>{model.error}</Alert>}
     {!model.data ? (!model.error ? <DataState kind="loading" message="Формування кадрового огляду…" description="Робочий простір залишається доступним під час оновлення."/> : null) : <>
       <div className="control-metric-strip" role="group" aria-label="Актуальні кадрові питання за категоріями">
@@ -225,7 +233,7 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
         <div className="aid-toolbar registry-tools-toolbar control-overview-toolbar">
           <SearchField value={query} onChange={setQuery} label="Пошук кадрових питань за ПІБ" placeholder="Прізвище, ім’я або по батькові"/>
           <button type="button" className={`secondary-button aid-filter-toggle${filtersOpen ? ' expanded' : ''}`} aria-expanded={filtersOpen} aria-controls={`${panelId}-filters`} onClick={() => setFiltersOpen(value => !value)} tabIndex={-1}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри{(Number(!!direction) + Number(!!category)) > 0 && <span className="aid-filter-count" aria-label={`Застосовано фільтрів: ${Number(!!direction) + Number(!!category)}`}>{Number(!!direction) + Number(!!category)}</span>}</button>
-          <button type="button" className="secondary-button aid-filter-reset" disabled={!hasActiveFilters} onClick={clearFilters} tabIndex={-1}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>
+          {hasActiveFilters && <button type="button" className="secondary-button aid-filter-reset" onClick={clearFilters} tabIndex={-1}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>}
           <button type="button" className="secondary-button control-refresh" aria-label="Оновити кадрові питання" title="Оновити кадрові питання" tabIndex={-1} disabled={model.busy} onClick={() => void model.refresh()}><RefreshCw size={17} aria-hidden="true"/><span>Оновити</span></button>
         </div>
         <RegistryFilterPanel id={`${panelId}-filters`} open={filtersOpen} animated>
@@ -247,9 +255,6 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
           </DictionaryTable>
         </div>
       </section>
-      <Alert variant="info" icon={<Info className="ui-alert-icon" size={19} aria-hidden="true"/>} className="control-overview-note">
-        Прогнозні дати є орієнтовними. Перегляд або відкладення нагадування не означає прийняття кадрового рішення. Неповні відомості відображаються в Огляді, але не входять до лічильника дзвінка.
-      </Alert>
     </>}
   </div>
 }

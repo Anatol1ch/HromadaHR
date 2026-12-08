@@ -67,6 +67,8 @@ test('overview is read-only; states expire, repeat on due, ignore technical stam
  registerIpcHandlers({handle:(channel,handler)=>handlers.set(channel,handler)},()=>win,url,()=>({}),()=>({}),{},()=>{},f.p,f.leave,undefined,undefined,undefined,f.s,f.control)
  const current=control.getOverview().issues.find(i=>i.category!=='data_incomplete')
  const event={sender:contents,senderFrame:frame}
+ const overview=handlers.get(ipcChannels.controlOverview)(event)
+ assert.equal(overview.ok,true);assert.ok(overview.data.issues.some(i=>i.metrics?.length))
  const mutation=handlers.get(ipcChannels.controlSetState)(event,{id:current.id,fingerprint:current.fingerprint,state:'active'})
  assert.equal(mutation.ok,true);assert.equal(mutation.data.issues.find(i=>i.id===current.id).state,'active');assert.deepEqual(events,[])
  const settings=handlers.get(ipcChannels.controlSaveSettings)(event,{horizonDays:30})

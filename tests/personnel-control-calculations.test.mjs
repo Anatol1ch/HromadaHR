@@ -22,6 +22,25 @@ test('allowance control ignores legacy manual dates and uses projected threshold
  const f={...facts,serviceAccounting:{...base,years:5},allowance:{...allowance,reviewOn:'2026-01-02'}}
  const rows=items(f);assert.equal(rows.filter(i=>i.direction==='allowance'&&i.id.endsWith('control')).length,1)
  assert.deepEqual(control(rows,'allowance').dates,[{source:'projection',date:'2026-01-02'}])
+
+ const projected=items(facts,'2026-01-01',366)
+ assert.deepEqual(control(projected,'allowance').metrics,[
+  {label:'Підтверджена надбавка',value:'10%',kind:'confirmed'},
+  {label:'Розрахункова надбавка',value:'10%',kind:'calculated'},
+  {label:'Наступний поріг',value:'понад 5 років · 15%',kind:'forecast'},
+ ])
+ assert.deepEqual(control(projected,'rank').metrics,[
+  {label:'Поточний ранг',value:'№ 15',kind:'confirmed'},
+  {label:'Можливий наступний ранг',value:'№ 14',kind:'forecast'},
+ ])
+ const leaveFacts={...facts,serviceAccounting:{mode:'snapshot',years:10,months:0,days:0,asOfDate:'2027-01-01'},
+  leave:{acquiredOn:null,rightStatus:'has_right',periods:[{id:'period',employeeId:'e',leaveType:'oms_service_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',confirmedDays:4,referenceEntitlementDays:null,status:'confirmed'}]}}
+ const leaveIssue=control(items(leaveFacts,'2027-06-01',366),'service_leave')
+ assert.deepEqual(leaveIssue.metrics.slice(0,2),[
+  {label:'Підтверджена тривалість',value:'4 к. дн.',kind:'confirmed'},
+  {label:'Розрахункова тривалість',value:'5 к. дн.',kind:'calculated'},
+ ])
+ assert.equal(leaveIssue.metrics[2].kind,'forecast')
 })
 
 
