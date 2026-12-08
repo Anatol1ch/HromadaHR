@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Award, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, Umbrella } from 'lucide-react'
 import type { PersonnelIssue, PersonnelIssueMetricKind, ControlCategory, ControlDirection } from '../../../shared/personnel-control'
@@ -6,7 +6,6 @@ import type { PersonnelControlModel } from './usePersonnelControl'
 import Select from '../Select'
 import SearchField from '../SearchField'
 import RegistryFilterPanel from '../RegistryFilterPanel'
-import DictionaryTable from '../DictionaryTable'
 import Alert from '../Alert'
 import DataState from '../DataState'
 import { formatDate } from '../../lib/dates'
@@ -123,18 +122,18 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
   ]
   const alertVariant = issue.category === 'due' ? 'error' : issue.category === 'review_needed' || issue.category === 'data_incomplete' ? 'warning' : 'info'
 
-  return <Fragment>
-    <tr className={`control-table-row tone-${tone}`} data-expanded={expanded} onClick={event => {
+  return <div className={`control-record tone-${tone}`} role="presentation" data-expanded={expanded}>
+    <div className="control-table-row" role="row" data-expanded={expanded} onClick={event => {
       const target = event.target
       if (target instanceof Element && target.closest('button, a, input, select, [role="menu"], [role="menuitem"]')) return
       setExpanded(value => !value)
     }}>
-      <td data-label="ПІБ"><EmployeeLink issue={issue} onOpen={onOpen}/></td>
-      <td data-label="Категорія" className="control-table-centered"><span className="control-table-direction"><span className={`control-direction-icon tone-${tone}`}><DirectionIcon size={16} aria-hidden="true"/></span><span>{directions[issue.direction].label}</span></span></td>
-      <td data-label="Предмет перевірки"><span className="control-table-question">{issue.title}</span></td>
-      <td data-label="Статус" className="control-table-centered"><span className={`control-issue-badge control-badge-${tone}`}><span className="control-badge-mark" aria-hidden="true"/>{statusLabel}</span>{issue.state !== 'active' && <span className="control-status-reason">{categoryLabels[issue.category]}</span>}</td>
-      <td data-label="Прогноз" className="control-table-centered control-table-date">{issue.date ? formatDate(issue.date) : <span aria-label="Немає прогнозної дати">—</span>}</td>
-      <td data-label="Дії" className="control-table-centered control-table-actions">
+      <div role="cell" data-label="ПІБ"><EmployeeLink issue={issue} onOpen={onOpen}/></div>
+      <div role="cell" data-label="Категорія" className="control-table-centered"><span className="control-table-direction"><span className={`control-direction-icon tone-${tone}`}><DirectionIcon size={16} aria-hidden="true"/></span><span>{directions[issue.direction].label}</span></span></div>
+      <div role="cell" data-label="Предмет перевірки"><span className="control-table-question">{issue.title}</span></div>
+      <div role="cell" data-label="Статус" className="control-table-centered"><span className={`control-issue-badge control-badge-${tone}`}><span className="control-badge-mark" aria-hidden="true"/>{statusLabel}</span>{issue.state !== 'active' && <span className="control-status-reason">{categoryLabels[issue.category]}</span>}</div>
+      <div role="cell" data-label="Прогноз" className="control-table-centered control-table-date">{issue.date ? formatDate(issue.date) : <span aria-label="Немає прогнозної дати">—</span>}</div>
+      <div role="cell" data-label="Дії" className="control-table-centered control-table-actions">
         <div className="registry-row-actions">
         <button type="button" className="table-action control-table-action" aria-label={`Відкрити картку: ${issue.employeeName}`} title="Відкрити картку" tabIndex={-1} onClick={() => onOpen(issue)}><Eye size={17} aria-hidden="true"/></button>
         {issue.state === 'active' ? <>
@@ -143,27 +142,27 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
         </> : <button type="button" className="table-action control-table-action" aria-label={`Повернути до актуальних: ${issue.title}, ${issue.employeeName}`} title="Повернути до актуальних" tabIndex={-1} disabled={busy} onClick={() => void mutate({ id: issue.id, fingerprint: issue.fingerprint, state: 'active' }).then(() => requestAnimationFrame(onMutationDone))}><RotateCcw size={17} aria-hidden="true"/></button>}
         <button type="button" className={`table-action control-table-action control-table-expand${expanded ? ' is-expanded' : ''}`} aria-label={`${expanded ? 'Згорнути' : 'Розгорнути'} подробиці: ${issue.title}, ${issue.employeeName}`} title={expanded ? 'Згорнути подробиці' : 'Розгорнути подробиці'} aria-expanded={expanded} aria-controls={detailsId} tabIndex={-1} onClick={() => setExpanded(value => !value)}><ChevronDown size={17} aria-hidden="true"/></button>
         </div>
-      </td>
-    </tr>
-    <tr className={`control-details-row tone-${tone}${expanded ? ' is-open' : ''}`} aria-hidden={!expanded}>
-      <td colSpan={6}>
+      </div>
+    </div>
+    <div className={`control-details-row${expanded ? ' is-open' : ''}`} role="row" aria-hidden={!expanded}>
+      <div role="cell" aria-colspan={6} className="control-details-cell">
         <div id={detailsId} className="control-details-collapse" inert={!expanded}>
           <div className="control-details-surface">
-            {detailMetrics.length > 0 && <dl className="control-details-metrics" aria-label="Кадрові показники">
-              {detailMetrics.map(metric => { const MetricIcon = metricIcons[metric.kind as PersonnelIssueMetricKind]; return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
-                <MetricIcon size={17} aria-hidden="true"/><dt>{metric.label}</dt><dd>{metric.value}</dd>{'relatedDate' in metric && metric.relatedDate && <small>Орієнтовно: {formatDate(metric.relatedDate)}</small>}
-              </div> })}
-            </dl>}
             {(issue.explanation || issue.state === 'reviewed') && <Alert variant={alertVariant} role="status" className="control-details-alert" icon={<CategoryIcon className="ui-alert-icon" size={18} aria-hidden="true"/>}>
               <strong>{issue.title}</strong>
               {issue.explanation && <span>{issue.explanation}</span>}
               {issue.state === 'reviewed' && <span>Перегляд не підтверджує оформлення кадрового рішення.</span>}
             </Alert>}
+            {detailMetrics.length > 0 && <dl className="control-details-metrics" aria-label="Кадрові показники">
+              {detailMetrics.map(metric => { const MetricIcon = metricIcons[metric.kind as PersonnelIssueMetricKind]; return <div className="control-detail-metric" data-kind={metric.kind} key={metric.key}>
+                <MetricIcon size={19} aria-hidden="true"/><dt>{metric.label}</dt><dd>{metric.value}</dd>{'relatedDate' in metric && metric.relatedDate && <small>Орієнтовно: {formatDate(metric.relatedDate)}</small>}
+              </div> })}
+            </dl>}
           </div>
         </div>
-      </td>
-    </tr>
-  </Fragment>
+      </div>
+    </div>
+  </div>
 }
 
 export default function PersonnelControlOverview({ model, onOpen, navigationGuard }: {
@@ -246,15 +245,17 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
         </RegistryFilterPanel>
         </div>
         <div id={panelId} role="tabpanel" aria-labelledby={`${tabId}-${state}`} className="control-register-panel-content">
-          <DictionaryTable label={`${stateLabels[state]} кадрові питання`} className="hr-employee-table control-table" filtered={hasActiveFilters}
-            columns={[
-              { label: 'ПІБ', width: '19%' }, { label: 'Категорія', width: '14%', className: 'control-table-centered' },
-              { label: 'Предмет перевірки', width: '26%' }, { label: 'Статус', width: '14%', className: 'control-table-centered' },
-              { label: 'Прогноз', width: '11%', className: 'control-table-centered' }, { label: 'Дії', width: '16%', className: 'employee-actions-heading' },
-            ]}>
-            {items.length > 0 ? items.map(issue => <IssueRows key={issue.id} issue={issue} busy={model.busy} mutate={model.mutate} onOpen={onOpen} onMutationDone={focusStateTab}/>)
-              : <tr><td colSpan={6}><DataState kind={hasActiveFilters ? 'search' : 'empty'} message={emptyMessage} description={emptyDescription}/></td></tr>}
-          </DictionaryTable>
+          <div className="dictionary-table-wrap control-table-wrap" role="region" aria-label={`${stateLabels[state]} кадрові питання`} tabIndex={-1}>
+            <div className="control-table" role="table" aria-label={`${stateLabels[state]} кадрові питання`}>
+              <div className="control-table-head" role="rowgroup"><div className="control-table-header-row" role="row">
+                {['ПІБ', 'Категорія', 'Предмет перевірки', 'Статус', 'Прогноз', 'Дії'].map((label, index) => <div key={label} role="columnheader" className={index === 1 || index === 3 || index === 4 || index === 5 ? 'control-table-centered' : ''}>{label}</div>)}
+              </div></div>
+              <div className="control-table-body" role="rowgroup">
+                {items.length > 0 ? items.map(issue => <IssueRows key={issue.id} issue={issue} busy={model.busy} mutate={model.mutate} onOpen={onOpen} onMutationDone={focusStateTab}/>)
+                  : <div className="control-table-empty" role="row"><div role="cell" aria-colspan={6}><DataState kind={hasActiveFilters ? 'search' : 'empty'} message={emptyMessage} description={emptyDescription}/></div></div>}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </>}
