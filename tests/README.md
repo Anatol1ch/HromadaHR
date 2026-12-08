@@ -1,48 +1,47 @@
 # Автоматичні перевірки після функціонального завершення
 
-## Аудит і політика 9.13.1
+## Компактний критичний набір 9.13.1.1
 
-На вихідному коміті `23d043ff1cef55aefd9d9b7b09d5f3533e4e3b4d` повний `pnpm test` виконав **311 сценаріїв: 310 успішних, 1 збій**, після чого також мав запустити Electron Main storage smoke. Збій у `document-numbering.test.mjs` був помилкою fixture: тест залишав SQLite на v20, але для початкового права викликав поточний `LeaveService.saveRights`, що читає/пише `duration_days`, додану лише міграцією v27. У production сервіс доступний після повного startup-migration. Fixture тепер створює історичний рядок за реальною схемою v20; production, міграції та їх checksum не змінені. Повний прогін до оптимізації після виправлення: **311/311 пройшли**, Electron storage smoke успішний.
+На початку цього етапу було 306 сценаріїв node:test у 44 файлах; окремо повний runner запускав Electron Main storage smoke. Після повторного аудиту лишилося **94 виконувані сценарії node:test у 34 файлах + 1 Electron Main storage smoke = 95**. Скорочення від 306 становить **68,95%** (від початкового baseline етапу 311 — 69,45%). Ціль 80–95 досягнута без skip/todo, фільтрів за назвою або виключення файлів з маніфесту. До runner входить рівно кожний наявний `*.test.mjs`; фізично видалені сценарії не лишаються прихованими.
 
-Аудит підтвердив, що більшість сценаріїв покриває окремі гарантії транзакцій, міграцій/checksum, конкурентних записів, захисного копіювання/відновлення, FIFO/allocations, номерів документів і кадрових розрахунків. Щоб не втратити ці незалежні гарантії, ціль 70–99 не досягнута: потрібне вилучення понад двох третин перевірок, що суперечить обов'язковому покриттю цього етапу. Найближчий безпечний набір — повний набір після вилучення 5 сценаріїв низького ризику/презентації (точний підсумок після фінального прогону наведено нижче). Це рішення не є межею для майбутнього обґрунтованого тесту.
+| Модуль runner | Файлів | Сценаріїв | Основні лишені гарантії |
+|---|---:|---:|---|
+| infrastructure | 4 | **16** (15 node + smoke) | SQLite/PRAGMA/FK/ledger/checksum, атомарний rollback міграції, backup-protected DDL, IPC sender/schema та preload→Main→SQLite CRUD, startup ready/error. |
+| backup | 4 | 13 | Валідний WAL snapshot, дві теки й repair, ротація, immutable restore/token, захисна копія, rollback і аварійний journal recovery. |
+| personnel | 2 | 4 | Міграція збережених кадрових фактів, атомарний CRUD, appointment facts та ізоляція інших даних стажу/відпусток. |
+| seniority | 4 | 8 | Підтверджений/розрахунковий стаж, календарне підсумовування, нормативні пороги та їх прогнозування, ключова міграція й progression rank. |
+| leaves | 12 | 34 | Періодні дати, права для видів, explicit zero vs missing, FIFO/manual allocations, реєстрація/edit/cancel, rollback/overspend, річні special leave та підтвердження дитячої відпустки. |
+| documents | 4 | 12 | CRUD/revisions, номера та claims без повторного використання, конкурентне присвоєння, транзакційний rollback, зв'язки з відпустками й duplicate-mutation guard. |
+| control | 2 | 3 | Read-only факти, строки/повтор задач, дедуплікація та проєктовані пороги. |
+| ui | 2 | 5 | Єдиний discard guard вкладених Modal, busy/unload guard, безпечні межі DateField→IPC та узгоджені client/Main валідації. |
+| **Разом** | **34** | **95** | 94 виконані node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
 
-Фізично вилучено source/CSS-перевірку розкладки таблиці, три некритичні тести локальної переваги бічної панелі та сценарій відображення помилок лише видимих полів форми. Календарну матрицю лишено, оскільки вона захищає граничні роки й коректність календарних дат. Разом вилучено 5 Node test scenarios; прибрано дубль source-regex для вже перевіреного SQLite CHECK та окрему перевірку тексту тривалості стажу. Migration regression-тест лишився й тепер засіває історичну базу коректно.
+### Що об'єднано або прибрано
 
-SQLite v26 (current; 9.12.13): backup-protected migration adds explicit initial-balance completeness per employee and periodic leave type, with SQL triggers invalidating it on initial-period insert/update/delete. Leave tests cover the transactional invalidation, no fabricated zero-period, derived attention suppression and typed IPC contract. SQLite v25 (9.12.9) added full-duration guards for new special leave records and preserves existing records. Earlier migration coverage remains: seniority tests cover v22→v23 allowance cleanup and v23→v24 rank cleanup, preserving active facts, legacy origins and unrelated records while removing retired fields. Rank projection/control tests verify assignment-based scheduling and no manual date source. `service-baseline` verifies v21→v22 service-data migration policy and unrelated-data retention. `service-calculations`, `service-leave-calculations`, `personnel-control-calculations` cover service modes, calendar boundaries, accrual and projections. `pnpm test` also runs the Electron storage smoke.
+- Замість повторів IPC-негативних матриць лишено representative strict-schema, sender/frame/URL перевірки для backup і personnel каналів та реальний preload→IPC→SQLite CRUD roundtrip. Повторні варіації того самого забороненого аргументу/відправника прибрані.
+- Migration suite зосереджено на representative переходах, які одночасно перевіряють збереження даних, protective copy, constraints і rollback. Прибрані покрокові дублікати для вже пройдених проміжних схем; published manifest/checksum для збережених переходів та fail-closed захист лишені.
+- Повторні service/preview/UI перевірки стажу скорочено до джерела confirmed vs estimate, календарного підсумовування та ключових порогів. Збережено окремі snapshots, періодні записи, OMS-поріг і rank progression.
+- Замість багатьох leave presentation/draft permutations залишені інтегровані Main сценарії періодів, registration, allocations, editing/cancellation, annual child entitlement та special annual usage. Окремо лишені FIFO/manual allocation, stale overspend, transaction rollback, zero-vs-missing та child duration confirmation.
+- Прибрано source-shape/CSS/UI permutations, окремі допоміжні formatter/model варіанти та повторні document/link UI сценарії, де ту саму безпеку перевіряє реальний сервіс/IPC шлях. Інтерфейс продовжує приймати користувач.
 
-Користувач підтвердив основні функціональні сценарії 16.11.2026. Етап 8 завершено. Наступна фаза — окреме погоджене вікно UI/UX за раз. Тести захищають ризики, не замінюють узгодження вікна й не створюють нового комплексного приймання.
+Свідомий компроміс: автоматичний набір більше не перебирає кожний другорядний негативний ввід, кожний історичний migration hop, усі presentation state комбінації та локальні UI helper-и. Тому збій у некритичній гілці може бути помічений під час практичного приймання, а не окремим автоматичним тестом. Збережене ядро пріоритезує втрату/пошкодження даних, некоректне списання днів, повторні документи, межі IPC та кадрові пороги.
 
 ## Запуск
 
 ```powershell
-pnpm test                  # весь набір + Electron storage smoke
+pnpm test                  # усі 94 node сценарії + Electron Main storage smoke
 pnpm test all              # те саме явно
 pnpm test documents        # тільки документальний модуль
-pnpm test leaves seniority # кілька потрібних модулів
-pnpm test ui               # спільні дати/guard, не CSS/скриншоти
+pnpm test leaves seniority # потрібні модулі
+pnpm test ui               # discard/date/data-boundary сценарії
 node tests/run-tests.mjs --list
 ```
 
-Один pnpm script, без нового framework/dependencies. Перед тестами pnpm збирає актуальний Main/preload. Node runner передає exit code справжнього node:test і не підміняє результат. Без аргументів виконується кожний *.test.mjs, потім чинний tests/run-electron-storage.mjs. Цільовий infrastructure також включає smoke; інші модулі не запускають його повторно. За потреби лише smoke після build: node tests/run-electron-storage.mjs.
+Runner спочатку збирає Main/preload; потім виконує кожний файл із manifest один раз і передає реальний exit code node:test. Повний запуск та модуль infrastructure додають Electron storage smoke. Manifest строгий: набір manifest-файлів дорівнює наявним `tests/*.test.mjs`; невідомий, пропущений або дубльований файл — помилка.
 
-Manifest у run-tests.mjs має містити кожний наявний *.test.mjs рівно один раз. Новий неприв’язаний файл, дубль/відсутній файл або невідоме ім’я модуля — помилка, навіть для цільового запуску. Немає прихованих skip/only/виключених сценаріїв; видалені нижче тести фізично вилучено з репозиторію.
+## Правило майбутніх змін
 
-## Вісім модулів і критичні гарантії
-
-| Модуль | Файлів | Сценаріїв | Гарантії / збережене покриття |
-|---|---:|---:|---|
-| infrastructure | 5 | 41 | Storage/remove-notes: STRICT, FK, ledger/checksum, захисні міграції; IPC sender/frame/URL та строгі контракти; startup lifecycle; zoom persistence. |
-| backup | 6 | 41 | WAL snapshots, paired folders, publication failures, mutex/retry/rotation, immutable restore source, protective copy, rollback/recovery, path/token constraints. |
-| personnel | 3 | 11 | CRUD, nullable fields, migrations/FK, in-use та appointment guards, atomic order/revisions, без побічних кадрових мутацій. |
-| seniority | 8 | 40 | Service modes і calendar thresholds, 0/missing/not_applicable, drafts, rank projections, read-only forecasts, Main save/clear та stale-read protection. |
-| leaves | 12 | 122 | Права, періоди, FIFO/manual allocations, overspend/overlap, транзакції/idempotency, edit/cancel/revision, service projections, drafts/confirmation, ізоляція працівника й річні підсумки. |
-| documents | 5 | 28 | CRUD/revisions/rollback, annual number claims, concurrency, leave links/FK, uncertain transport і duplicate mutation guards. |
-| control | 2 | 11 | Allowance/rank review, due-phase/deduplication, read-only facts, persistence/restore, stale responses і mutation gate. |
-| ui | 3 | 12 | Date-to-IPC boundaries, leap/range/stale ISO, client/Main validation, layered close guards, збереження прихованих кадрових полів. |
-| **Усього** | **44** | **306** | **Без пропусків; повний прогін також виконує Electron storage smoke.** |
-
-Кожний модуль фізично залишає предметні fixtures поруч із поточними тестами. Зберігаємо окремі SQLite/міграційні файли, бо вони перевіряють різні опубліковані checksum та ризики. Не зливаємо їх у непрозорий мегатест заради цифри.
-
+Тримати набір у межах 95 сценаріїв загалом, включно з Electron storage smoke. Новий сценарій додавайте лише для підтвердженого дефекту або істотного нового ризику даних, міграції чи безпеки; спершу об'єднайте/замініть менш цінний сценарій у тому самому модулі. Не підвищуйте лічильник заради косметики, helper details чи кожної комбінації вводу. Не приховуйте тести через skip/only/todo або runner exclusions. UI/UX приймається практично користувачем; Playwright/Electron GUI не запускати без окремого завдання.
 ## Історичне скорочення 8.2
 
 Початкова точна кількість: **52 *.test.mjs / 287 виконаних сценаріїв + Electron smoke** (helpers/fixtures/runner/smoke не враховані як test-файли). Після: **42 *.test.mjs / 234 сценарії + незмінний smoke**. Видалено **53 сценарії (18,5%)**, test-файлів на 10 менше. Перенесення збережених ризикових кейсів не рахуємо як видалення.

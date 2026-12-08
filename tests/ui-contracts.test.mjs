@@ -34,22 +34,7 @@ test('explicit modal owners isolate nested cancel, Escape/close requests and a s
   assert.equal(closed, 2)
 })
 
-test('sidebar navigation confirms dirty layers top-down and never leaves after cancellation', () => {
-  const guards = createCloseGuards()
-  const parentOwner = { isConnected: true }, childOwner = { isConnected: true }
-  guards.register(ownerLayer({ dirty: true, busy: false }, parentOwner))
-  guards.register(ownerLayer({ dirty: true, busy: false }, childOwner))
-  let navigated = false
-  guards.requestAll(() => { navigated = true })
-  assert.equal(getCloseConfirmation().owner, childOwner)
-  discard()
-  assert.equal(getCloseConfirmation().owner, parentOwner)
-  finishCloseConfirmation(getCloseConfirmation(), false)
-  assert.equal(navigated, false)
-  guards.requestAll(() => { navigated = true })
-  discard(); discard()
-  assert.equal(navigated, true)
-})
+
 
 test('busy operations block closure and unload; a changed or disconnected stack invalidates pending navigation', () => {
   const guards = createCloseGuards()

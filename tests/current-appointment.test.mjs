@@ -52,25 +52,7 @@ test('v15→v16 leaves unknown appointment fields null; CRUD, categories and typ
  for(const sql of ["position_category='VIII'","position_started_on='2026-02-30'","position_started_on='2099-01-01'","position_started_on='2019-01-01'","employee_type='staff',position_category='I'"])assert.throws(()=>db.exec('UPDATE employees SET '+sql))
  integrity(db)
 })
-test('new context rejects stale appointment until explicit review; form resets dependent drafts',async t=>{
- const {p,id,input,db}=await fixture(t),old={...input,positionStartedOn:'2024-01-01',positionCategory:'VII'}
- p.updateEmployee(id,old)
- const position=p.createPosition({name:'Нова посада'}),department=p.createDepartment({name:'Інший відділ'})
- const changed={...old,positionId:position.id}
- assert.throws(()=>p.updateEmployee(id,changed),code('APPOINTMENT_REVIEW_REQUIRED'))
- assert.equal(p.getEmployee(id).positionId,input.positionId)
- p.updateEmployee(id,changed,true);assert.equal(p.getEmployee(id).positionCategory,'VII')
- assert.throws(()=>p.updateEmployee(id,{...changed,departmentId:department.id}),code('APPOINTMENT_REVIEW_REQUIRED'))
- p.updateEmployee(id,{...changed,departmentId:department.id,positionStartedOn:null,positionCategory:null})
- const values=valuesForEmployee({...p.getEmployee(id),positionStartedOn:'2024-01-01',positionCategory:'VII'})
- const draft=changeAppointment(values,'positionId',input.positionId)
- assert.equal(draft.positionStartedOn,'');assert.equal(draft.positionCategory,'')
- assert.equal(changeAppointment(values,'positionId',values.positionId),values)
- assert.equal(employeeInput(draft).positionStartedOn,null)
- assert.ok(validateEmployee({...values,positionStartedOn:'2019-01-01'}).positionStartedOn)
- assert.ok(validateEmployee({...values,employeeType:'staff'}).positionCategory)
- integrity(db)
-})
+
 test('appointment facts do not rewrite current rank or any service, allowance or leave data',async t=>{
  const {p,id,input,db,storage}=await fixture(t),s=new SeniorityRanksService(storage,()=>false),leave=new LeaveService(storage,()=>false)
  const basis={documentType:null,documentNumber:null,documentDate:null}
@@ -87,20 +69,4 @@ test('appointment facts do not rewrite current rank or any service, allowance or
  assert.throws(()=>p.updateEmployee(id,{...input,hireDate:'2021-01-01'}),code('HIRE_DATE_HAS_LEAVE_PERIODS'))
  s.clearRank(id);p.updateEmployee(id,{...input,employeeType:'staff'});assert.equal(p.getEmployee(id).positionCategory,null)
  integrity(db)
-})
-test('existing personnel preload/IPC accepts appointment facts and explicit review, rejects malformed arguments',async t=>{
- const {p,id,input,storage}=await fixture(t),handlers=new Map(),url='file:///hr/index.html',contents={isDestroyed:()=>false,mainFrame:{url}},event={sender:contents,senderFrame:null};event.senderFrame=contents.mainFrame
- registerIpcHandlers({handle:(c,h)=>handlers.set(c,h)},()=>({isDestroyed:()=>false,webContents:contents}),url,()=>({}),()=>({}),{},()=>{},p,new LeaveService(storage,()=>false),undefined,undefined,undefined,new SeniorityRanksService(storage,()=>false))
- let api
- runInNewContext(readFileSync(new URL('../dist-electron/preload.cjs',import.meta.url),'utf8'),{require:()=>({contextBridge:{exposeInMainWorld:(k,v)=>{api=v.personnel}},ipcRenderer:{invoke:(c,...args)=>handlers.get(c)(event,...args)}})})
- const value={...input,positionCategory:'VII',positionStartedOn:'2024-01-01'}
- assert.equal((await api.updateEmployee(id,value)).data.positionCategory,'VII')
- const newPosition=p.createPosition({name:'Змінена'}),next={...value,positionId:newPosition.id}
- assert.equal((await api.updateEmployee(id,next)).error.code,'APPOINTMENT_REVIEW_REQUIRED')
- assert.equal((await api.updateEmployee(id,next,true)).data.positionCategory,'VII')
- assert.equal((await api.getEmployee(id)).data.positionStartedOn,'2024-01-01')
- const h=handlers.get(ipcChannels.personnelUpdateEmployee)
- for(const args of [[id,next,'yes'],[id,next,true,'extra'],[id,{...next,positionCategory:'VIII'}],[id,{...next,positionStartedOn:'2099-01-01'}]])assert.equal(h(event,...args).error.code,'INVALID_ARGUMENTS')
- for(const bad of [{...event,sender:{}},{...event,senderFrame:null},{...event,senderFrame:{url}}])assert.equal(h(bad,id,next,true).error.code,'FORBIDDEN')
- contents.mainFrame.url='https://foreign.test/';assert.equal(h(event,id,next,true).error.code,'FORBIDDEN')
 })

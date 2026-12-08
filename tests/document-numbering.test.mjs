@@ -70,28 +70,7 @@ test('v20→v21 keeps manifest 1–20 and historical linked documents; STRICT, F
  integrity(db)
 })
 
-test('bounded format, Unicode literal matching, padding, year, invalid patterns and series lifecycle',async t=>{
- for(const pattern of ['{N}','{N}/{YYYY}','К-{N}/{YYYY}'])assert.equal(validNumberPattern(pattern),true)
- for(const pattern of ['1','{N}{N}','{N}/{YYYY}/{YYYY}','{X}-{N}','{N}\n','{n}','{N}'+'x'.repeat(60)])assert.equal(validNumberPattern(pattern),false)
- const f=await fixture(t),s=f.docs,series=s.createSeries(seriesInput())
- assert.equal(formatDocumentNumber(series,15,2027),'015-к');assert.equal(parseDocumentOrdinal(series,'15-К',2027),15)
- assert.equal(parseDocumentOrdinal({...series,pattern:'{N}/{YYYY}'},'15/2026',2027),null)
- assert.equal(formatDocumentNumber({...series,pattern:'К-{N}/{YYYY}'},15,2027),'К-015/2027')
- assert.throws(()=>s.createSeries(seriesInput({code:'TEST'})),error('SERIES_CODE_CONFLICT'))
- for(const assignment of ["min_digits=0","start_at=0","active=2","revision=-1","created_at='bad'","pattern='{N}{N}'"])assert.throws(()=>f.db.prepare('UPDATE personnel_document_series SET '+assignment+' WHERE id=?').run(series.id))
 
- for(const change of [{pattern:'{X}'},{minDigits:0},{minDigits:10},{startAt:0},{code:'bad code'},{name:' '}])assert.throws(()=>s.createSeries(seriesInput(change)),error('INVALID_ARGUMENTS'))
- let edited=s.updateSeries({...seriesFields(series),id:series.id,expectedRevision:0,pattern:'{N}/{YYYY}',code:'new'})
- assert.equal(edited.revision,1);const doc=s.createAutoNumberedDocument(autoInput(series.id));assert.equal(doc.number,'001/2026')
- const used=s.listSeries()[0];assert.equal(used.used,true)
- for(const change of [{pattern:'{N}'},{code:'changed'},{minDigits:2},{startAt:50},{kind:'employer_order'}])assert.throws(()=>s.updateSeries({...seriesFields(used),id:used.id,expectedRevision:used.revision,...change}),error('SERIES_USED'))
- edited=s.updateSeries({...seriesFields(used),id:used.id,expectedRevision:used.revision,name:'Нова назва'});assert.equal(edited.name,'Нова назва')
- assert.throws(()=>s.setSeriesActive(edited.id,0,false),error('STALE_REVISION'))
- const archived=s.setSeriesActive(edited.id,edited.revision,false);assert.equal(archived.active,false)
- assert.throws(()=>s.createAutoNumberedDocument(autoInput(edited.id)),error('SERIES_INACTIVE'))
- assert.throws(()=>s.createDocument(docInput([],{seriesId:edited.id,number:'7/2026'})),error('SERIES_INACTIVE'))
- assert.equal(s.setSeriesActive(archived.id,archived.revision,true).active,true);integrity(f.db)
-})
 
 test('independent series/year sequences; manual claims, normalized duplicate ordinals, idempotency and no reuse after delete',async t=>{
  const f=await fixture(t),s=f.docs,a=s.createSeries(seriesInput({startAt:15})),b=s.createSeries(seriesInput({code:'other'}))
@@ -119,23 +98,7 @@ test('independent series/year sequences; manual claims, normalized duplicate ord
  assert.throws(()=>s.createAutoNumberedDocument(autoInput(last.id)),error('SERIES_EXHAUSTED'));integrity(f.db)
 })
 
-test('explicit reassignment retains old claims; linked documents block series changes; leave accounting is untouched',async t=>{
- const f=await fixture(t),s=f.docs,series=s.createSeries(seriesInput()),d=s.createDocument(docInput([],{number:'old'}))
- const updated=s.updateDocument({...docFields(d),id:d.id,expectedRevision:0,seriesId:series.id,number:'020-к'})
- const renamed=s.updateDocument({...docFields(updated),id:d.id,expectedRevision:1,number:'025-к'})
- assert.equal(renamed.number,'025-к');assert.equal(f.db.prepare('SELECT document_id FROM personnel_document_number_claims WHERE series_id=? AND ordinal=20').get(series.id).document_id,null)
- assert.throws(()=>s.updateDocument({...docFields(renamed),id:d.id,expectedRevision:2,number:'020-к'}),error('SERIES_NUMBER_TAKEN'))
- assert.deepEqual(s.getDocument(d.id),renamed)
- const r=f.record(),doc=s.createDocument(docInput([f.a.id])),linked=s.linkLeaveRecord(pair(doc,r)).document
- const snapshot=()=>Object.fromEntries(['leave_records','leave_allocations','leave_period_balances','employee_leave_rights','employee_service_records','employee_service_periods','employee_current_ranks','employee_seniority_allowances'].map(table=>[table,f.db.prepare('SELECT * FROM '+table).all()]))
- const before=snapshot();assert.throws(()=>s.updateDocument({...docFields(linked),id:doc.id,expectedRevision:linked.revision,seriesId:series.id}),error('DOCUMENT_HAS_LEAVE_LINKS'))
- const auto=s.createAutoNumberedDocument(autoInput(series.id,{employeeIds:[f.a.id]}))
- assert.throws(()=>s.linkLeaveRecord(pair(auto,r)),error('DOCUMENT_LEAVE_CONFLICT'))
- const unrelated=f.record();assert.throws(()=>s.linkLeaveRecord(pair(auto,unrelated)),error('DOCUMENT_REQUISITES_MISMATCH'))
- // Only the explicit fixture registration changed accounting, never the numbering operation.
- const afterRegistration=snapshot();s.deleteDocument(auto.id,0);assert.deepEqual(snapshot(),afterRegistration)
- assert.deepEqual(f.leave.getRecord(r.id),r);assert.equal(before.leave_allocations.length,1);integrity(f.db)
-})
+
 
 test('failure rolls back claims and document; two connections serialize automatic assignments without gaps from failed writes',async t=>{
  const f=await fixture(t),s=f.docs,series=s.createSeries(seriesInput()),input=autoInput(series.id)

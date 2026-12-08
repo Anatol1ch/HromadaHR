@@ -5,14 +5,14 @@ import { spawnSync } from 'node:child_process'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const modules = {
-  infrastructure: ['storage', 'remove-notes', 'ipc', 'startup', 'zoom'],
-  backup: ['backup', 'backup-catalog', 'backup-history', 'backup-reliability', 'paired-backup', 'open-backup-folder'],
-  personnel: ['personnel', 'personnel-dictionaries', 'current-appointment'],
-  seniority: ['seniority-ranks', 'seniority-ranks-model', 'service-baseline', 'service-accounting-form', 'service-calculations', 'rank-projection', 'rank-projection-ipc', 'profile-indicators'],
-  leaves: ['leave', 'leave-ipc', 'leave-rights', 'leave-registration', 'leave-corrections', 'special-leaves', 'service-leave-calculations', 'service-leave-projection', 'leave-draft', 'leave-confirmation', 'leave-presentation', 'leave-usage'],
-  documents: ['documents-core', 'document-numbering', 'document-leave-links', 'documents-ui', 'document-leave-links-ui'],
+  infrastructure: ['storage', 'remove-notes', 'ipc', 'startup'],
+  backup: ['backup', 'backup-reliability', 'backup-catalog', 'paired-backup'],
+  personnel: ['personnel', 'current-appointment'],
+  seniority: ['service-baseline', 'service-calculations', 'rank-projection', 'seniority-ranks'],
+  leaves: ['leave', 'leave-registration', 'leave-rights', 'leave-corrections', 'special-leaves', 'service-leave-calculations', 'service-leave-projection', 'leave-usage', 'leave-presentation', 'leave-draft', 'leave-ipc', 'leave-confirmation'],
+  documents: ['documents-core', 'document-numbering', 'document-leave-links', 'documents-ui'],
   control: ['personnel-control', 'personnel-control-calculations'],
-  ui: ['ui-foundation', 'ui-contracts', 'employee-form-modes'],
+  ui: ['ui-foundation', 'ui-contracts'],
 }
 
 // Every existing test file must belong to exactly one module. New/unmapped files

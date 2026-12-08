@@ -22,13 +22,3 @@ test('confirmation resolves exactly the payload allocations in their existing or
     assert.deepEqual(confirmationPeriods({ ...input, leaveType, allocations: [] }, []), [])
   }
 })
-
-test('missing or inconsistent allocations cannot form a valid confirmation', () => {
-  assert.equal(confirmationPeriods(input, [current]), null)
-  for (const change of [{ employeeId: 'someone-else' }, { leaveType: 'oms_service_additional' }, { status: 'proposed' },
-    { periodEnd: '2026-02-29' }, { periodEnd: '2025-12-31' }]) {
-    assert.equal(confirmationPeriods(input, [current, { ...previous, ...change }]), null)
-  }
-  assert.equal(confirmationPeriods({ ...input, usedDays: 7 }, [current, previous]), null)
-  assert.equal(confirmationPeriods({ ...input, allocations: [{ periodId: 'previous', days: 6 }, { periodId: 'previous', days: 0 }] }, [previous]), null)
-})

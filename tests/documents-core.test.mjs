@@ -50,37 +50,9 @@ test('v18→v19 protects the original manifest, ledger and facts; STRICT/CHECK/F
   integrity(db)
 })
 
-test('all kinds and optional semantics, textual suffixes, Unicode/year/kind uniqueness',async t=>{
-  const f=await fixture(t),s=f.service
-  for(const kind of personnelDocumentKinds){const v=s.createDocument(input({kind,customKind:kind==='other'?'Довідка':null}));assert.equal(v.kind,kind);assert.equal(v.revision,0)}
-  assert.equal(documentNumberKey(' № 0015-К '),'0015-к')
-  assert.equal(documentNumberKey(' 123/2026 '),'123/2026')
-  assert.throws(()=>s.createDocument(input({number:'№ 0015-К'})),error('DOCUMENT_NUMBER_CONFLICT'))
-  assert.throws(()=>s.createDocument(input({kind:'other',customKind:'Інша назва'})),error('DOCUMENT_NUMBER_CONFLICT'))
-  const next=s.createDocument(input({issuedOn:'2027-01-01',note:'  ',number:'  0015-к  '}));assert.equal(next.note,null);assert.equal(next.number,'0015-к')
-  assert.equal(s.createDocument(input({number:'15-к'})).number,'15-к')
-  assert.equal(s.createDocument(input({number:'123/2026'})).number,'123/2026')
-  const a=s.createDocument(input({number:'А  Б',title:'  Заголовок  '}));assert.equal(a.title,'Заголовок')
-  assert.throws(()=>s.createDocument(input({number:'а\u00a0\u00a0б'})),error('DOCUMENT_NUMBER_CONFLICT'))
-  s.createDocument(input({number:'и\u0306'}));assert.throws(()=>s.createDocument(input({number:'Й'})),error('DOCUMENT_NUMBER_CONFLICT'))
-  assert.equal(s.listDocuments().length,10);assert.equal('note' in s.listDocuments()[0],false)
-  integrity(f.db)
-})
 
-test('input validation rejects malformed kinds, dates, lengths, duplicate/missing employees and privileged fields',async t=>{
-  const f=await fixture(t),s=f.service
-  for(const change of [{kind:'bad'},{kind:'other'},{kind:'other',customKind:' '},{kind:'head_order',customKind:'Назва'},
-    {issuedOn:'2026-02-29'},{issuedOn:'2026-04-31'},{issuedOn:'01.01.2026'},{issuedOn:'0000-01-01'},
-    {number:''},{number:'№'},{number:'x'.repeat(81)},{title:' '},{title:'x'.repeat(501)},{note:'x'.repeat(2001)},
-    {kind:'other',customKind:'x'.repeat(121)},{employeeIds:['bad']},{employeeIds:[f.a.id,f.a.id]},
-    {revision:5},{createdAt:new Date().toISOString()},{updatedAt:new Date().toISOString()},{requestId:'bad'}]) {
-    assert.throws(()=>s.createDocument(input(change)),error('INVALID_ARGUMENTS'),JSON.stringify(change))
-  }
-  assert.throws(()=>s.createDocument(input({employeeIds:[randomUUID()]})),error('DOCUMENT_EMPLOYEE_NOT_FOUND'))
-  assert.equal(s.listDocuments().length,0)
-  assert.equal(s.createDocument(input({issuedOn:'2024-02-29'})).issuedOn,'2024-02-29')
-  assert.equal(s.createDocument(input({number:'limit',issuedOn:'9999-12-31'})).issuedOn,'9999-12-31')
-})
+
+
 
 test('CRUD controls revisions and references; idempotent retries preserve actual updates without extra writes',async t=>{
   const f=await fixture(t),s=f.service,v=input({employeeIds:[f.b.id,f.a.id]}),doc=s.createDocument(v)
@@ -132,41 +104,4 @@ test('employee RESTRICT and controlled deletion are atomic; documents never muta
   f.db.pragma('query_only=ON');s.listDocuments();s.getDocument(doc.id);f.db.pragma('query_only=OFF')
   s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,note:'Тест'});s.deleteDocument(doc.id,1)
   assert.deepEqual(snapshot(),before);f.personnel.deleteEmployee(f.a.id);assert.throws(()=>f.personnel.getEmployee(f.a.id),error('NOT_FOUND'));integrity(f.db)
-})
-
-test('same live service reads after reopen and actual backup/restore; BUSY/unavailable/errors are controlled',async t=>{
-  const f=await fixture(t),s=f.service,original=input({employeeIds:[f.a.id]}),doc=s.createDocument(original)
-  f.storage.close();await f.storage.reopen();assert.deepEqual(s.getDocument(doc.id),doc);assert.deepEqual(s.createDocument(original),doc)
-  const backup=new BackupService(f.storage);t.after(()=>{backup.stop();backup.invalidateSelections()})
-  const folders=[join(f.root,'one'),join(f.root,'two')];folders.forEach(path=>mkdirSync(path))
-  const a=await backup.chooseFolder(1,async()=>folders[0]),b=await backup.chooseFolder(2,async()=>folders[1]);await backup.saveConfig([a.token,b.token]);await backup.runManual()
-  const copy=join(folders[0],readdirSync(folders[0]).find(name=>name.includes('-manual-')&&name.endsWith('.db')))
-  s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,title:'Після копії'})
-  const selected=await backup.chooseRestore(async()=>copy);assert.deepEqual(await backup.confirmRestore(selected.token,async()=>true),{restored:true})
-  assert.deepEqual(s.getDocument(doc.id),doc);assert.deepEqual(s.createDocument(original),doc);assert.deepEqual(s.createDocument(input({requestId:randomUUID(),number:'new'})).revision,0)
-  assert.throws(()=>new DocumentsService(f.storage,()=>true).listDocuments(),error('BUSY'))
-  assert.throws(()=>new DocumentsService({getDatabase(){throw Error('secret path')}},()=>false).listDocuments(),error('STORAGE_UNAVAILABLE'))
-  assert.throws(()=>new DocumentsService({getDatabase:()=>({transaction(){throw Error('private SQL')}})},()=>false).listDocuments(),error('INTERNAL_ERROR'))
-  integrity(f.db)
-})
-
-test('preload and typed IPC validate input/output, sender/frame/URL and return only controlled errors',async t=>{
-  const f=await fixture(t),handlers=new Map(),url='file:///hr/index.html',contents={isDestroyed:()=>false,mainFrame:{url}}
-  const event={sender:contents,senderFrame:contents.mainFrame}
-  registerIpcHandlers({handle:(c,h)=>handlers.set(c,h)},()=>({isDestroyed:()=>false,webContents:contents}),url,()=>({}),()=>({}),{},()=>{},f.personnel,new LeaveService(f.storage,()=>false),undefined,undefined,undefined,undefined,undefined,f.service)
-  let api
-  runInNewContext(readFileSync(new URL('../dist-electron/preload.cjs',import.meta.url),'utf8'),{require:()=>({contextBridge:{exposeInMainWorld:(key,value)=>{api=value.documents}},ipcRenderer:{invoke:(c,...args)=>handlers.get(c)(event,...args)}})})
-  const v=input(),created=await api.createDocument(v);assert.equal(created.ok,true)
-  const doc=created.data;assert.equal((await api.getDocument(doc.id)).data.id,doc.id);assert.equal((await api.listDocuments()).data.length,1)
-  assert.equal((await api.createDocument(v)).data.id,doc.id)
-  assert.deepEqual(await api.createDocument({...v,revision:10}),{ok:false,error:{code:'INVALID_ARGUMENTS'}})
-  assert.deepEqual(await api.createDocument({...v,requestId:randomUUID()}),{ok:false,error:{code:'DOCUMENT_NUMBER_CONFLICT'}})
-  for(const bad of [{...event,sender:{}},{...event,senderFrame:{}},{...event,senderFrame:{url:'https://evil.example'}}])assert.deepEqual(handlers.get(ipcChannels.documentsList)(bad),{ok:false,error:{code:'FORBIDDEN'}})
-  assert.deepEqual(await api.getDocument('bad'),{ok:false,error:{code:'INVALID_ARGUMENTS'}})
-  assert.equal((await api.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,title:'Оновлено'})).data.revision,1)
-  assert.deepEqual(await api.deleteDocument(doc.id,0),{ok:false,error:{code:'STALE_REVISION'}})
-  assert.equal((await api.deleteDocument(doc.id,1)).ok,true)
-  assert.deepEqual(await api.getDocument(doc.id),{ok:false,error:{code:'NOT_FOUND'}})
-  f.service.getDocument=()=>{throw Error('private database error')};assert.deepEqual(await api.getDocument(randomUUID()),{ok:false,error:{code:'INTERNAL_ERROR'}})
-  f.service.listDocuments=()=>[{private:'invalid response'}];assert.deepEqual(await api.listDocuments(),{ok:false,error:{code:'INTERNAL_ERROR'}})
 })

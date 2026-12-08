@@ -40,13 +40,7 @@ function setup(getInfo = () => info, allowedUrl = url, personnel) {
   }
 }
 
-test('explicit diagnostic succeeds in built and dev, returns only public fields', () => {
-  for (const allowedUrl of [url, 'http://127.0.0.1:5176/']) {
-    const fixture = setup(() => info, allowedUrl)
-    assert.deepEqual(fixture.call(), { ok: true, data: info })
-    assert.equal(fixture.executions(), 1)
-  }
-})
+
 
 test('Zod rejects every unexpected argument before execution', () => {
   const fixture = setup()
@@ -56,13 +50,7 @@ test('Zod rejects every unexpected argument before execution', () => {
   assert.equal(fixture.executions(), 0)
 })
 
-test('only allowlisted channel is registered; arbitrary channels have no handler', () => {
-  const { handlers } = setup()
-  assert.deepEqual([...handlers.keys()].sort(), Object.values(ipcChannels).sort())
-  for (const channel of ['system:delete', 'employees:list', '__proto__', 'invoke']) {
-    assert.equal(handlers.has(channel), false)
-  }
-})
+
 
 test('recovery retry and quit retain sender/frame/URL checks and reject arbitrary filesystem arguments', async () => {
   const fixture = setup()
@@ -80,42 +68,13 @@ test('recovery retry and quit retain sender/frame/URL checks and reject arbitrar
   assert.equal((await fixture.handlers.get(ipcChannels.storageRetry)(fixture.event)).data.state, 'ready')
 })
 
-test('foreign WebContents is rejected even with the trusted URL and frame', () => {
-  const fixture = setup()
-  assert.deepEqual(fixture.call({ ...fixture.event, sender: { mainFrame: fixture.event.senderFrame } }),
-    { ok: false, error: { code: 'FORBIDDEN' } })
-  assert.equal(fixture.executions(), 0)
-})
 
-test('subframe, missing frame and unexpected document are rejected', () => {
-  const fixture = setup()
-  for (const senderFrame of [{ url }, null]) {
-    assert.deepEqual(fixture.call({ ...fixture.event, senderFrame }), { ok: false, error: { code: 'FORBIDDEN' } })
-  }
-  fixture.contents.mainFrame.url = 'https://example.com/'
-  assert.deepEqual(fixture.call(), { ok: false, error: { code: 'FORBIDDEN' } })
-  assert.equal(fixture.executions(), 0)
-})
 
-test('closed, destroyed and replaced windows cannot invoke', () => {
-  for (const replacement of [null, { isDestroyed: () => true }, {
-    isDestroyed: () => false, webContents: { isDestroyed: () => false, mainFrame: { url } },
-  }]) {
-    const fixture = setup()
-    fixture.replaceWindow(replacement)
-    assert.deepEqual(fixture.call(), { ok: false, error: { code: 'FORBIDDEN' } })
-    assert.equal(fixture.executions(), 0)
-  }
-  const fixture = setup()
-  fixture.contents.isDestroyed = () => true
-  assert.deepEqual(fixture.call(), { ok: false, error: { code: 'FORBIDDEN' } })
-})
 
-test('exceptions and invalid output become controlled errors without leaked details', () => {
-  for (const operation of [() => { throw new Error('secret path') }, () => ({ ...info, path: 'secret' }), () => ({ ...info, mode: 'other' })]) {
-    assert.deepEqual(setup(operation).call(), { ok: false, error: { code: 'INTERNAL_ERROR' } })
-  }
-})
+
+
+
+
 
 function preload(invoke) {
   const exposed = new Map()
@@ -132,39 +91,11 @@ function preload(invoke) {
   return exposed.get('hromadaHR')
 }
 
-test('built preload exposes only the typed method and invokes the real handler', async () => {
-  const fixture = setup()
-  const calls = []
-  const api = preload(async (channel, ...args) => {
-    calls.push([channel, ...args])
-    return fixture.handlers.get(channel)(fixture.event, ...args)
-  })
-  assert.deepEqual(Object.keys(api).sort(), ['backup', 'documents', 'leave', 'personnel', 'personnelControl', 'seniorityRanks', 'storage', 'system'])
-  assert.deepEqual(Object.keys(api.backup).sort(), ['chooseFolder', 'chooseRestore', 'confirmRestore', 'getHistory', 'getStatus', 'listCopies', 'openBackupFolder', 'runManual', 'saveConfig', 'selectCopy'])
-  assert.deepEqual(Object.keys(api.system).sort(), ['getInfo', 'getZoom', 'openContact', 'quit', 'setZoom'])
-  assert.deepEqual(Object.keys(api.storage).sort(), ['getStatus', 'retry'])
-  assert.deepEqual(await api.system.getInfo(), { ok: true, data: info })
-  // JS callers cannot smuggle a channel/arguments through the public method.
-  await api.system.getInfo('system:delete', { path: 'secret' })
-  assert.deepEqual(calls, [[ipcChannels.systemGetInfo], [ipcChannels.systemGetInfo]])
-  assert.deepEqual(await api.storage.getStatus(), { ok: true, data: { state: 'ready', created: false, schemaVersion: 1 } })
-  for (const key of ['invoke', 'send', 'on', 'ipcRenderer', 'require', 'fs']) assert.equal(api[key], undefined)
-})
 
-test('preload normalizes transport rejection', async () => {
-  const api = preload(async () => { throw new Error('private transport details') })
-  assert.equal(JSON.stringify(await api.system.getInfo()), JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE' } }))
-  assert.equal(JSON.stringify(await api.storage.getStatus()), JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE' } }))
-})
 
-test('storage status uses the same sender, frame and argument validation', () => {
-  const fixture = setup()
-  const call = fixture.handlers.get(ipcChannels.storageGetStatus)
-  assert.deepEqual(call(fixture.event), { ok: true, data: { state: 'ready', created: false, schemaVersion: 1 } })
-  assert.deepEqual(call(fixture.event, {}), { ok: false, error: { code: 'INVALID_ARGUMENTS' } })
-  assert.deepEqual(call({ ...fixture.event, sender: {} }), { ok: false, error: { code: 'FORBIDDEN' } })
-  assert.deepEqual(call({ ...fixture.event, senderFrame: { url } }), { ok: false, error: { code: 'FORBIDDEN' } })
-})
+
+
+
 
 test('every backup operation rejects foreign sender, subframe and foreign URL before execution', async () => {
   const fixture = setup()
@@ -186,22 +117,7 @@ test('every backup operation rejects foreign sender, subframe and foreign URL be
   }
 })
 
-test('backup IPC validates tokens and operation signatures rather than accepting paths, SQL or confirmed flags', async () => {
-  const { handlers, event } = setup()
-  for (const [channel, args] of [
-    [ipcChannels.backupGetStatus, ['C:\\private']], [ipcChannels.backupChooseFolder, ['C:\\private']],
-    [ipcChannels.backupChooseFolder, [3]], [ipcChannels.backupSaveConfig, [['C:\\first', 'C:\\second']]],
-    [ipcChannels.backupSaveConfig, [[null, null], { sql: 'DELETE' }]],
-    [ipcChannels.backupRunManual, [{ path: 'C:\\private' }]],
-    [ipcChannels.backupChooseRestore, ['C:\\private.db']],
-    [ipcChannels.backupConfirmRestore, [{ confirmed: true, path: 'C:\\private.db' }]],
-    [ipcChannels.backupConfirmRestore, ['not-a-token']],
-  ]) assert.deepEqual(await handlers.get(channel)(event, ...args), { ok: false, error: { code: 'INVALID_ARGUMENTS' } })
-  for (const channel of ['fs:read', 'fs:write', 'backup:delete', 'sql:exec', 'invoke']) assert.equal(handlers.has(channel), false)
-  const api = preload(async () => { throw new Error('private details') })
-  for (const key of ['fs', 'readFile', 'writeFile', 'exec', 'invoke', 'sql', 'delete']) assert.equal(api.backup[key], undefined)
-  assert.equal((await api.backup.runManual()).error.code, 'UNAVAILABLE')
-})
+
 
 test('every personnel channel enforces sender/frame/URL and strict argument schemas', async () => {
   let executions = 0
@@ -240,33 +156,9 @@ test('every personnel channel enforces sender/frame/URL and strict argument sche
   }
 })
 
-test('personnel IPC validates responses and preserves controlled domain errors without leaking exceptions', async () => {
-  for (const [operation, expected] of [
-    [() => [], { ok: true, data: [] }],
-    [() => [{ id: 'bad', path: 'secret' }], { ok: false, error: { code: 'INTERNAL_ERROR' } }],
-    [() => { throw new Error('private SQL') }, { ok: false, error: { code: 'INTERNAL_ERROR' } }],
-    [() => { throw new PersonnelError('CONFLICT') }, { ok: false, error: { code: 'CONFLICT' } }],
-    [() => { throw new PersonnelError('STORAGE_UNAVAILABLE') }, { ok: false, error: { code: 'STORAGE_UNAVAILABLE' } }],
-  ]) {
-    const f = setup(() => info, url, { listEmployees: operation })
-    assert.deepEqual(await f.handlers.get(ipcChannels.personnelListEmployees)(f.event), expected)
-  }
-})
 
-test('preload personnel methods expose exactly the allowlist and fixed argument signatures', async () => {
-  const calls = []
-  const api = preload(async (channel, ...args) => { calls.push([channel, ...args]); return { ok: true, data: null } })
-  const methods = Object.values(ipcChannels).filter(c => c.startsWith('personnel:')).map(c => c.split(':')[1])
-  assert.deepEqual(Object.keys(api.personnel).sort(), methods.sort())
-  const sizes = { updateEmployee: 3, getDictionary: 1, renameDictionaryEntry: 4, deleteDictionaryEntry: 3, reorderDictionary: 3 }
-  for (const method of methods) {
-    const args = ['id', 'input', 'third', 'fourth', 'extra']
-    await api.personnel[method](...args)
-    const expectedArgs = args.slice(0, sizes[method] ?? (method.startsWith('list') ? 0 : method.startsWith('update') ? 2 : 1))
-    assert.deepEqual(calls.at(-1), [`personnel:${method}`, ...expectedArgs])
-  }
-  for (const key of ['invoke', 'sql', 'fs', 'database', 'send']) assert.equal(api.personnel[key], undefined)
-})
+
+
 
 test('built preload → IPC → personnel → isolated SQLite supports current employee CRUD', async t => {
   const root = mkdtempSync(join(tmpdir(), 'hromadahr-personnel-ipc-'))

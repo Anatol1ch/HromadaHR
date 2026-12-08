@@ -37,11 +37,7 @@ async function fixture(t, manifest = migrations) {
     durationExplanation: null, allocations, ...extra })
   return { root, file, connection, handles, personnel, person, employee, leave, period, register }
 }
-test('calendar arithmetic includes endpoints, leap day and year boundaries', () => {
-  assert.equal(calendarDays('2027-04-05','2027-04-20'),16)
-  assert.equal(calendarDays('2028-02-28','2028-03-01'),3)
-  assert.equal(calendarDays('2027-12-31','2028-01-02'),3)
-})
+
 test('FIFO, manual allocation, idempotency and available values survive reopen and restore', async t => {
   const f = await fixture(t)
   const periods = f.leave.savePeriods(f.employee.id,[f.period('2024-01-01',5),f.period('2025-01-01',12),f.period('2026-01-01',18)])
@@ -106,48 +102,8 @@ test('IMMEDIATE registration rolls back header and all allocations on injected s
   assert.equal(f.connection.database.prepare('SELECT count(*) n FROM leave_records').get().n,0)
   assert.equal(f.connection.database.prepare('SELECT count(*) n FROM leave_allocations').get().n,0)
 })
-test('employee deletion cascades registrations and allocations atomically',async t=>{
-  const f=await fixture(t)
-  const [p]=f.leave.savePeriods(f.employee.id,[f.period('2024-01-01',30)])
-  f.register([{periodId:p.id,days:16}])
-  const other=f.person()
-  f.connection.database.exec("CREATE TRIGGER fail_delete BEFORE DELETE ON leave_period_balances BEGIN SELECT RAISE(ABORT,'fail'); END")
-  assert.throws(()=>f.personnel.deleteEmployee(f.employee.id))
-  assert.equal(f.leave.listRecords(f.employee.id).length,1)
-  f.connection.database.exec('DROP TRIGGER fail_delete')
-  f.personnel.deleteEmployee(f.employee.id)
-  assert.equal(f.leave.listRecords(null).length,0)
-  assert.equal(f.connection.database.prepare('SELECT count(*) n FROM leave_allocations').get().n,0)
-  assert.equal(f.personnel.getEmployee(other.id).id,other.id)
-  assert.deepEqual(f.connection.database.pragma('foreign_key_check'),[])
-})
-test('v6 to v12 preserves balances and fails closed without protective snapshot',async t=>{
-  const f=await fixture(t,migrations.slice(0,6))
-  const db=f.connection.database
-  db.prepare(`INSERT INTO leave_period_balances VALUES (?,?,?,?,?,?,?,?)`).run(randomUUID(),f.employee.id,'annual_main','2024-01-01','2024-12-31','initial_balance',7,null)
-  const ledger=db.prepare('SELECT * FROM schema_migrations ORDER BY version').all()
-  f.connection.close()
-  const protection=join(f.root,'data','protection')
-  renameSync(protection,protection+'-saved')
-  writeFileSync(protection,'blocked')
-  await assert.rejects(openStorageSafely(f.file))
-  const check=new Database(f.file,{readonly:true})
-  assert.equal(check.pragma('user_version',{simple:true}),6)
-  check.close()
-  rmSync(protection)
-  const broken = [...migrations.slice(0,6), { ...migrations[6], sql: migrations[6].sql + ' INVALID SQL;' }]
-  await assert.rejects(openStorageSafely(f.file, broken),code('MIGRATION_FAILED'))
-  const unchanged = new Database(f.file,{readonly:true})
-  assert.equal(unchanged.prepare("SELECT 1 FROM sqlite_schema WHERE name='leave_records'").get(),undefined)
-  assert.equal(unchanged.pragma('user_version',{simple:true}),6)
-  unchanged.close()
-  const updated=await openStorageSafely(f.file)
-  f.handles.push(updated)
-  assert.equal(updated.schemaVersion,27)
-  assert.equal(updated.database.prepare('SELECT confirmed_days FROM leave_period_balances').get().confirmed_days,7)
-  assert.deepEqual(updated.database.prepare('SELECT * FROM schema_migrations WHERE version<=6 ORDER BY version').all(),ledger)
-  assert.ok(readdirSync(protection).some(name=>name.includes('protect-migration-v7-')))
-})
+
+
 
 test('stale availability cannot overspend; cancelled records do not consume days or block dates', async t => {
   const f = await fixture(t)

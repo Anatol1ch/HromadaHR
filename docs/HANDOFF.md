@@ -1,8 +1,8 @@
 # Поточний стан HromadaHR
 
-## Етап 9.13.1 — аудит і оптимізація тестів
+## Етап 9.13.1.1 — компактний критичний набір тестів
 
-Migration mismatch у `document-numbering.test.mjs` виявився помилкою тестової підготовки: legacy fixture на schema v20 викликав актуальний `LeaveService.saveRights`, який потребує `duration_days` із v27. Fixture тепер вставляє історичний запис за v20 schema; production, опубліковані міграції та їх checksum не змінені. Повний тест до скорочення: 311/311 пройшли та Electron Main storage smoke успішний. Після аудиту вилучено п'ять некритичних UI/source-shape сценаріїв; інші незалежні гарантії залишені, тому ціль 70–99 не досягнута з міркувань цілісності даних. Див. `tests/README.md` для фінальних лічильників. Звичайна UI/UX-зміна вимагає typecheck/build/diff і приймається візуально замовником; повний набір лишається для критичних інфраструктурних і кадрових змін.
+Набір скорочено з 306 до 95 виконуваних сценаріїв разом з Electron Main storage smoke (−68,95%); лишилося 94 node:test сценарії у 34 файлах та один Main smoke. Маніфест восьми модулів виконує кожний наявний test-файл без прихованих винятків. Критичне ядро охоплює SQLite/migrations/IPC, backup+restore+recovery, employee CRUD/зв'язки, стаж/ранги/пороги, leave periods/FIFO/manual allocation/registration/edit/cancel/special leave, документні claims та links, контрольні строки, close/busy/date guards. Свідомо прибрані повторні matrix/negative cases, другорядні presentation/draft/helper/UI сценарії та проміжні migration-hop дублікати; практичне UI приймання виконує замовник. Залишені сценарії повністю пройшли: 94/94, пропусків немає; Electron storage smoke успішний. Детальний розподіл модулів і компроміси — `tests/README.md`.
 
 ## Етап 9.13 — кнопки верхньої панелі
 
