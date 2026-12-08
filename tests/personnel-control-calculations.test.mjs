@@ -37,8 +37,8 @@ test('calendar shifts, priority order and shared control reads remain determinis
  const gate=new Promise(resolve=>{release=resolve}),accepted=[]
  const fetch=()=>requests.read(async revision=>{reads++;if(reads===1)await gate;if(requests.current(revision))accepted.push(revision)})
  const first=fetch(),same=fetch();assert.equal(reads,1)
- requests.invalidate();const afterInvalidation=fetch();release()
- await Promise.all([first,same,afterInvalidation]);assert.equal(reads,2);assert.equal(accepted.length,1);assert.equal(accepted[0],requests.revision())
+ requests.invalidate();const afterInvalidation=fetch();requests.invalidate();const afterSecondInvalidation=fetch();requests.invalidate();const afterThirdInvalidation=fetch();release()
+ await Promise.all([first,same,afterInvalidation,afterSecondInvalidation,afterThirdInvalidation]);assert.equal(reads,2);assert.equal(accepted.length,1);assert.equal(accepted[0],requests.revision())
 
  let releaseMutationRead
  const mutationGate=new Promise(resolve=>{releaseMutationRead=resolve})
@@ -47,5 +47,33 @@ test('calendar shifts, priority order and shared control reads remain determinis
  releaseMutationRead();await staleRead
  assert.equal(reads,3);assert.equal(accepted.length,1)
  requests.acceptMutation();requests.endMutation();assert.equal(requests.current(requests.revision()),true)
+
+ // A response started before a restore-like invalidation cannot replace the
+ // snapshot from the post-restore read, regardless of IPC response order.
+ let releasePreRestore,releasePostRestore,postRestoreStarted
+ const preRestoreGate=new Promise(resolve=>{releasePreRestore=resolve})
+ const postRestoreGate=new Promise(resolve=>{releasePostRestore=resolve})
+ const postStarted=new Promise(resolve=>{postRestoreStarted=resolve})
+ let appliedSnapshot='restored',database='old database',restoreReads=0
+ const runRestoreRead=async revision=>{const snapshot=database;reads++;restoreReads++;if(restoreReads===1)await preRestoreGate;else{postRestoreStarted();await postRestoreGate}if(requests.current(revision))appliedSnapshot=snapshot}
+ const preRestore=requests.read(runRestoreRead)
+ requests.invalidate()
+ database='restored database'
+ const postRestore=requests.read(runRestoreRead)
+ releasePreRestore();await postStarted;releasePostRestore();await Promise.all([preRestore,postRestore])
+ assert.equal(reads,5);assert.equal(appliedSnapshot,'restored database')
+
+ // A read completing after a successful mutation cannot overwrite its snapshot.
+ let releaseLateRead
+ const lateGate=new Promise(resolve=>{releaseLateRead=resolve})
+ const lateRead=requests.read(async revision=>{reads++;await lateGate;if(requests.current(revision))appliedSnapshot='stale read'})
+ const appliedMutation=requests.beginMutation();assert.notEqual(appliedMutation,null)
+ requests.acceptMutation();appliedSnapshot='mutation snapshot';requests.endMutation()
+ releaseLateRead();await lateRead;assert.equal(appliedSnapshot,'mutation snapshot')
+
+ // Rejected reads clear the active slot and permit a subsequent retry.
+ await assert.rejects(requests.read(async()=>{reads++;throw new Error('read failed')}),/read failed/)
+ await requests.read(async revision=>{reads++;if(requests.current(revision))appliedSnapshot='retry snapshot'})
+ assert.equal(appliedSnapshot,'retry snapshot')
  requests.stop();assert.equal(requests.mounted(),false)
 })
