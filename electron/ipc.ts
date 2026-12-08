@@ -220,7 +220,10 @@ export function registerIpcHandlers(
             ipcChannels.senioritySaveServiceAccounting,ipcChannels.seniorityClearServiceAccounting,ipcChannels.senioritySaveAllowance,ipcChannels.seniorityClearAllowance,ipcChannels.senioritySaveRank,ipcChannels.seniorityClearRank,
             ipcChannels.leaveSaveServiceLeaveStart,ipcChannels.leaveSaveRights,ipcChannels.leaveSavePeriods,ipcChannels.leaveDeletePeriod,ipcChannels.backupConfirmRestore,
           ])
-          if(channels.has(channel))try{contents.send?.('personnelControl:changed')}catch{/* A refresh failure cannot undo a successful mutation. */}
+          // setReminderState returns the complete post-mutation snapshot to its
+          // sole authorized renderer, so that renderer applies the IPC result.
+          // Other personnel mutations still publish invalidation events.
+          if(channels.has(channel)&&channel!==ipcChannels.controlSetState)try{contents.send?.('personnelControl:changed')}catch{/* A refresh failure cannot undo a successful mutation. */}
         }
         const accept=(data:IpcOperations[Channel]['result'])=>{const value=resultSchema.parse(data);notify();return {ok:true as const,data:value}}
         const result = execute(parsed.data)

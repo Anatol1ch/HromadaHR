@@ -106,7 +106,7 @@ export default function App() {
     return () => media.removeEventListener('change', update)
   }, [])
   const control=usePersonnelControl(startupReady&&storage.state==='ready')
-  useEffect(()=>{if(active==='overview')void control.refresh()},[active,control.refresh])
+  useEffect(()=>{if(active==='overview')control.ensureFresh()},[active,control.ensureFresh])
   const openControlEmployee=(issue:PersonnelIssue,done:()=>void=()=>{})=>requestEmployeeNavigation(issue,++intentSequence.current,navigationGuard.current,intent=>{setEmployeeProfileLabel(undefined);setEmployeeIntent(intent);setActive('employees')},done)
   useEffect(() => {
     let alive = true, pending = false, settled = false
@@ -190,7 +190,7 @@ export default function App() {
               </>:<li className="crumb-current"><ChevronRight size={15} aria-hidden="true" /><span aria-current="page">{current.label}</span></li>}
             </ol>
           </nav>
-          <PersonnelControlBell model={control} onOpen={openControlEmployee} onOverview={done=>navigationGuard.current(()=>{done();setEmployeeProfileLabel(undefined);setActive('overview');void control.refresh()})}/>
+          <PersonnelControlBell model={control} onOpen={openControlEmployee} onOverview={done=>navigationGuard.current(()=>{done();setEmployeeProfileLabel(undefined);setActive('overview')})}/>
         </div>
       </header>
       <DocumentNavigationContext.Provider value={openDocument}><main id="workspace-content" tabIndex={-1}

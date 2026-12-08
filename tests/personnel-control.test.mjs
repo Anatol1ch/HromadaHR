@@ -61,5 +61,15 @@ test('overview is read-only; states expire, repeat on due, ignore technical stam
  assert.ok(control.getOverview().issues.some(i=>i.employeeId===quality.id&&i.category==='data_incomplete'))
  assert.equal(control.getOverview().activeCount,1)
  control.setReminderState({id:updated.id,fingerprint:updated.fingerprint,state:'reviewed'})
+ const handlers=new Map(),events=[],url='file:///synthetic/index.html',frame={url}
+ const contents={isDestroyed:()=>false,mainFrame:frame,send:channel=>events.push(channel)}
+ const win={isDestroyed:()=>false,webContents:contents}
+ registerIpcHandlers({handle:(channel,handler)=>handlers.set(channel,handler)},()=>win,url,()=>({}),()=>({}),{},()=>{},f.p,f.leave,undefined,undefined,undefined,f.s,f.control)
+ const current=control.getOverview().issues.find(i=>i.category!=='data_incomplete')
+ const event={sender:contents,senderFrame:frame}
+ const mutation=handlers.get(ipcChannels.controlSetState)(event,{id:current.id,fingerprint:current.fingerprint,state:'active'})
+ assert.equal(mutation.ok,true);assert.equal(mutation.data.issues.find(i=>i.id===current.id).state,'active');assert.deepEqual(events,[])
+ const settings=handlers.get(ipcChannels.controlSaveSettings)(event,{horizonDays:30})
+ assert.equal(settings.ok,true);assert.deepEqual(events,['personnelControl:changed'])
  f.p.deleteEmployee(f.e.id);assert.equal(f.db.prepare('SELECT count(*) AS n FROM personnel_reminder_states').get().n,0);integrity(f.db)
 })
