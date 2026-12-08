@@ -130,7 +130,7 @@
 .leave-history-combined,.leave-history-records { min-width:0; padding:0; border:0; border-radius:0; background:transparent; }
 .leave-history-combined .employee-group-heading { --profile-leave-section-divider-color:color-mix(in srgb,var(--accent) 40%,transparent); margin:0; }
 .leave-history-combined .employee-group-heading h2 { font-size:16px; }
-.leave-history-combined .aid-toolbar { margin:var(--space-3) 0 0; }
+.leave-history-combined .registry-tools-toolbar { margin:var(--space-3) 0 0; }
 .leave-history-records .dictionary-table { min-width:760px; }
 .leave-history-records .dictionary-table :is(th,td):not(:first-child) { position:relative; }
 .leave-accounting-table :is(th,td):not(:first-child)::before,

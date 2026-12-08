@@ -7,6 +7,7 @@ import { formatDate } from '../../lib/dates'
 import DictionaryTable from '../DictionaryTable'
 import SearchField from '../SearchField'
 import Select from '../Select'
+import RegistryFilterPanel from '../RegistryFilterPanel'
 import HelpTip from './HelpTip'
 import LeaveRecordAction from './LeaveRecordAction'
 import { leaveLabels, leaveGroupOptions, specialOptions } from './presentation'
@@ -54,14 +55,14 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
     <div className={profilePresentation?'dashboard-panel leave-history-workspace':'leave-journal-layout'}>
     <section className={`dashboard-panel aid-registry-panel employee-registry-tools${profilePresentation?' leave-history-combined':''}`}>
       {profilePresentation&&!history.error&&!history.loading&&<header className="employee-group-heading"><h2>Історія відпусток</h2><span>{recordCountLabel(visible.length,scopedRecords.length,!!count||!!filters.query.trim())}</span></header>}
-      <div className="aid-toolbar">
+      <div className={`aid-toolbar${profilePresentation ? ' registry-tools-toolbar' : ''}`}>
       <SearchField label={employeeId ? "Пошук за розпорядженням" : "Пошук за ПІБ або розпорядженням"} placeholder={employeeId ? "Номер розпорядження" : "ПІБ або номер розпорядження"} value={filters.query} onChange={query=>setFilters(current=>({...current,query}))}/>
       <button type="button" className="secondary-button aid-filter-toggle" aria-expanded={open} aria-controls={panelId} onClick={()=>view ? setContextView({ ...view, open: !open }) : setNormalOpen(!open)} tabIndex={-1}><SlidersHorizontal size={18}/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>
       <button type="button" className="secondary-button aid-filter-reset" disabled={!count&&!filters.query} onClick={()=>setFilters(() => emptyLeaveFilters)} tabIndex={-1}><FilterX size={17}/>Очистити фільтри</button>
       <button type="button" className="secondary-button aid-sort-reset" disabled={sort.key==='startDate'&&sort.direction==='desc'} onClick={()=>setSort({key:'startDate',direction:'desc'})} tabIndex={-1}><ListRestart size={17}/>Скинути сортування</button>
       {context ? <button ref={resumeButton} type="button" className="primary-button" onClick={onResume} tabIndex={-1}>{contextReturnLabel}</button>
         : onRegister&&<button type="button" className="primary-button" onClick={onRegister} tabIndex={-1}><Plus size={18}/>Зареєструвати відпустку</button>}
-    </div><div id={panelId} className="aid-filter-panel" hidden={!open}><div className="aid-filter-grid">{visibleFields.map(field=><div key={field.key} className="employee-field"><span>{field.label}</span><Select label={field.label} searchable={field.key==='employee'} value={filters[field.key]} options={[{value:'',label:'Усі'},...field.options]} advanceOnSelect={false} onChange={value=>setFilters(current=>({...current,[field.key]:value}))}/></div>)}</div></div></section>
+    </div><RegistryFilterPanel id={panelId} open={open} animated={profilePresentation}><div className={`aid-filter-grid${profilePresentation ? ' registry-filter-grid' : ''}`}>{visibleFields.map(field=><div key={field.key} className="employee-field"><span>{field.label}</span><Select label={field.label} searchable={field.key==='employee'} value={filters[field.key]} options={[{value:'',label:'Усі'},...field.options]} advanceOnSelect={false} onChange={value=>setFilters(current=>({...current,[field.key]:value}))}/></div>)}</div></RegistryFilterPanel></section>
     {!history.error && !history.loading && <section className={`${profilePresentation?'leave-history-records':'dashboard-panel employee-register-panel'}`} aria-busy={history.loading || undefined}>{!profilePresentation&&<header className="employee-group-heading"><h2>{employeeId ? "Історія відпусток" : "Журнал відпусток"}</h2><span>{recordCountLabel(visible.length,scopedRecords.length,!!count||!!filters.query.trim())}</span></header>}
 
     <DictionaryTable label={employeeId ? "Історія відпусток" : "Журнал відпусток"} className="hr-employee-table leave-register-table" filtered={!!count||!!filters.query} columns={[...columns.map(c=>({...sortable(c.key,c.label),className:c.key==='type'?'leave-journal-type':c.key==='startDate'||c.key==='endDate'?'leave-journal-date':c.key==='days'?'leave-journal-days':undefined})),{label:'Розпорядження',className:'leave-journal-order'},{...sortable('status','Статус'),className:'leave-journal-status'},{label:'Дії',className:'employee-actions-heading'}]} empty={visible.length?undefined:'Зареєстрованих відпусток не знайдено.'}>

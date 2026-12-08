@@ -5,6 +5,7 @@
 .danger-action { color: #8b534f !important; }
 .danger-action:hover:not(:disabled):not([aria-busy="true"]):not([aria-disabled="true"]) { color: #713d39 !important; }
 .employees-workspace { min-width: 0; container-type: inline-size; }
+.employee-registry-tools { container: registry-filter-panel / inline-size; }
 
 /* Toolbar/filter/sort composition from HromadaAID AidRegistry/styles @33eca107. */
 .aid-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 17px; }
@@ -19,12 +20,18 @@
 .aid-filter-count { min-width: 21px; height: 21px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: 20px; background: var(--accent); color: var(--surface-card); font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; }
 .aid-filter-panel { margin: 0 0 17px; border: 1px solid var(--border-surface); border-radius: var(--radius-table); background: var(--surface-panel); padding: 15px; }
 .aid-filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px var(--space-4); align-items: start; }
+.registry-tools-toolbar { flex-wrap: wrap; justify-content: flex-start; gap: 10px; min-width: 0; margin: 0; }
+.registry-tools-toolbar .registry-search { flex: 1 1 240px; min-width: 0; width: auto; background: var(--surface-card); }
+.registry-tools-toolbar > :is(.secondary-button,.primary-button) { box-sizing: border-box; flex: none; height: var(--control-height); min-height: var(--control-height); max-width: 100%; }
+.registry-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.aid-filter-panel-collapse { display: grid; grid-template-rows: 0fr; min-width: 0; margin: 0; transition: grid-template-rows 200ms ease, margin-top 200ms ease, margin-bottom 200ms ease; }
+.aid-filter-panel-collapse.is-open { grid-template-rows: 1fr; margin-top: var(--space-3); }
+.aid-filter-panel-clip { min-height: 0; overflow: hidden; opacity: 0; transform: translateY(-5px); transition: opacity 160ms ease, transform 200ms ease; }
+.aid-filter-panel-collapse.is-open .aid-filter-panel-clip { opacity: 1; transform: translateY(0); }
+.aid-filter-panel-collapse .aid-filter-panel { margin: 0; }
+.registry-filter-grid .employee-field { min-width: 0; }
 .employee-registry { display: grid; gap: var(--space-3); min-width: 0; }
 .employee-registry .employee-heading { margin: 0; }
-.employee-registry .aid-toolbar { flex-wrap: wrap; justify-content: flex-start; gap: 10px; margin-bottom: 0; }
-.employee-registry .aid-toolbar .registry-search { flex: 1 1 240px; }
-.employee-registry .aid-toolbar button { max-width: 100%; }
-.employee-registry .aid-filter-panel { margin: var(--space-3) 0 0; }
 .employee-registry .employee-group-heading h2 { font-size:20px; font-weight:700; }
 .employee-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
 .employee-group-heading h2 { margin: 0; min-width: 0; color: var(--color-text); font-size: 18px; line-height: 1.45; }
@@ -32,10 +39,16 @@
 .registry-sort-label { min-width: 0; }
 .hr-employee-table .registry-sort-button { width: 100%; min-width: 0; line-height: 1.5; }
 .hr-employee-table th[aria-sort] .registry-sort-button > span[aria-hidden="true"] { color: var(--accent); }
-@container (max-width: 580px) {
-  .employee-registry .aid-filter-grid { grid-template-columns: minmax(0, 1fr); }
-  .employee-registry .aid-toolbar .registry-search { flex-basis: 100%; }
-  .employee-registry .aid-toolbar button { white-space: normal; height: auto; padding-block: 9px; }
+@container registry-filter-panel (max-width: 52rem) {
+  .registry-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container registry-filter-panel (max-width: 32rem) {
+  .registry-filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .registry-tools-toolbar .registry-search { flex-basis: 100%; }
+  .registry-tools-toolbar > :is(.secondary-button,.primary-button) { height: auto; white-space: normal; padding-block: var(--space-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aid-filter-panel-collapse, .aid-filter-panel-clip { transition: none; }
 }
 .employee-heading { align-items: center; flex-wrap: wrap; }
 .employee-register-panel { padding: 22px; }
