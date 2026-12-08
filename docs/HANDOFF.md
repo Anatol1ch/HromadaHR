@@ -2,7 +2,7 @@
 
 ## Етап 9.13.1.1 — компактний критичний набір тестів
 
-Набір скорочено з 306 до 95 виконуваних сценаріїв разом з Electron Main storage smoke (−68,95%); лишилося 94 node:test сценарії у 34 файлах та один Main smoke. Маніфест восьми модулів виконує кожний наявний test-файл без прихованих винятків. Критичне ядро охоплює SQLite/migrations/IPC, backup+restore+recovery, employee CRUD/зв'язки, стаж/ранги/пороги, leave periods/FIFO/manual allocation/registration/edit/cancel/special leave, документні claims та links, контрольні строки, close/busy/date guards. Свідомо прибрані повторні matrix/negative cases, другорядні presentation/draft/helper/UI сценарії та проміжні migration-hop дублікати; практичне UI приймання виконує замовник. Залишені сценарії повністю пройшли: 94/94, пропусків немає; Electron storage smoke успішний. Детальний розподіл модулів і компроміси — `tests/README.md`.
+Набір скорочено з 307 (306 node:test + Electron Main storage smoke) до 95 (94 + smoke), тобто на 69,06%; node:test окремо скорочено на 69,28%. Маніфест восьми модулів виконує кожний наявний test-файл без прихованих винятків. Критичне ядро охоплює SQLite/migrations/IPC, backup+restore+recovery, employee CRUD/зв'язки, стаж/ранги/пороги, leave periods/FIFO/manual allocation/registration/edit/cancel/special leave, документні claims та links, контрольні строки, close/busy/date guards. Свідомо прибрані повторні matrix/negative cases, другорядні presentation/draft/helper/UI сценарії та проміжні migration-hop дублікати; практичне UI приймання виконує замовник. Залишені сценарії повністю пройшли: 94/94, пропусків немає; Electron storage smoke успішний. Детальний розподіл модулів і компроміси — `tests/README.md`.
 
 ## Етап 9.13 — кнопки верхньої панелі
 
