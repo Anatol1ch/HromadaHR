@@ -80,7 +80,7 @@ function overviewAlert(issue: PersonnelIssue) {
   if (issue.direction === 'rank') return { title: 'Присвоєння чергового рангу', text: 'Перевірте результати роботи та інші підстави для присвоєння чергового рангу. Це лише можливість і не означає автоматичного чи безумовного присвоєння.' }
   return {
     title: 'Додаткова відпустка за стаж ОМС',
-    text: `Звірте право на додаткову відпустку та її нормативну тривалість.${issue.category === 'review_needed' ? ' Виявлена розбіжність потребує перевірки підстав і не є висновком про помилку.' : ''} Нормативна тривалість не є залишком невикористаної відпустки; прогнозна дата орієнтовна.`,
+    text: `Звірте право на додаткову відпустку та її нормативну тривалість.${issue.category === 'review_needed' ? ' Виявлена розбіжність потребує перевірки підстав і не є висновком про помилку.' : ''} Нормативна тривалість не є залишком невикористаної відпустки.`,
   }
 }
 
@@ -90,22 +90,23 @@ function DetailSide({ title, value, icon: Icon, note, noteIcon: NoteIcon, date, 
   title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string; className?: string
 }) {
   return <div className={`control-detail-side${className ? ` ${className}` : ''}`}>
-    <strong className="control-detail-side-title">{title}</strong>
-    <div className="control-detail-side-value"><span className="control-detail-metric-icon"><Icon size={20} aria-hidden="true"/></span><span>{value}</span></div>
-    {note && <span className="control-detail-side-note">{NoteIcon && <NoteIcon size={15} aria-hidden="true"/>}{note}</span>}
+    <span className="control-detail-metric-icon"><Icon size={20} aria-hidden="true"/></span>
+    <strong className={`control-detail-side-value${value === 'Не внесено' ? ' is-missing' : ''}`}>{value}</strong>
+    <span className="control-detail-side-title">{title}</span>
+    <span className="control-detail-side-note">{NoteIcon && <NoteIcon size={15} aria-hidden="true"/>}{note ?? <span aria-hidden="true">&nbsp;</span>}</span>
     {date && <span className="control-detail-side-date"><CalendarDays size={16} aria-hidden="true"/>{formatDate(date)}</span>}
   </div>
 }
 
 function DetailDate({ value }: { value: string }) {
-  return <div className="control-detail-date"><strong>Орієнтовна дата</strong><span><CalendarDays size={20} aria-hidden="true"/>{formatDate(value)}</span></div>
+  return <DetailSide title="Орієнтовна дата" value={formatDate(value)} icon={CalendarDays}/>
 }
 
 function DetailArrow() {
-  return <span className="control-detail-arrow" aria-hidden="true"><ArrowRight size={18}/></span>
+  return <span className="control-detail-arrow" aria-hidden="true"><span className="control-detail-arrow-segment"/><span className="control-detail-arrow-icon"><ArrowRight size={18}/></span><span className="control-detail-arrow-segment"/></span>
 }
 
-type DetailSideData = { title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string }
+type DetailSideData = { title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string; className?: string }
 
 export function IssueSummary({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
   return <><div className="control-issue-heading"><strong>{issue.title}</strong><span>{summaryCategoryLabels[issue.category]}</span></div>
@@ -218,7 +219,7 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
     const currentRank = confirmed.find(metric => metric.label === 'Поточний ранг')
     const nextRank = sourceMetrics.find(metric => metric.kind === 'forecast' && metric.label === 'Можливий наступний ранг')
     if (currentRank) leftSide = { title: 'Внесений ранг', value: metricValue(issue, currentRank.label, currentRank.value), icon: Award }
-    if (nextRank) rightSide = { title: 'Черговий ранг · можливий', value: metricValue(issue, nextRank.label, nextRank.value), icon: TrendingUp, note: 'Потребує перевірки підстав' }
+    if (nextRank) rightSide = { title: 'Можливий черговий ранг', value: metricValue(issue, nextRank.label, nextRank.value), icon: TrendingUp }
     if (!leftSide && rightSide) { leftSide = rightSide; rightSide = undefined }
     dateSide = nextRank?.relatedDate ?? issue.date ?? undefined
   } else {
@@ -230,12 +231,12 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
     const thresholdText = currentThreshold?.label.slice('Поріг відпустки · '.length)
     let currentNote = thresholdText ? `${thresholdText.charAt(0).toUpperCase()}${thresholdText.slice(1)} стажу` : undefined
     if (currentThreshold && calculatedLeave && currentThreshold.value !== calculatedLeave.value) currentNote = `${currentNote} · порогова тривалість ${durationValue(currentThreshold.value)}`
-    if (calculatedLeave) leftSide = { title: 'Поточний розрахунок', value: durationValue(calculatedLeave.value), icon: Umbrella, note: currentNote, noteIcon: currentThreshold ? History : undefined, date: currentThreshold?.relatedDate }
-    else if (currentThreshold) leftSide = { title: 'Поточний поріг', value: durationValue(currentThreshold.value), icon: Umbrella, note: currentNote, noteIcon: History, date: currentThreshold.relatedDate }
-    else if (confirmedLeave[0]) leftSide = { title: 'Підтверджена тривалість', value: durationValue(confirmedLeave[0].value), icon: Umbrella, note: 'Календарні дні' }
+    if (calculatedLeave) leftSide = { title: 'Поточний розрахунок', value: durationValue(calculatedLeave.value), icon: Umbrella, note: currentNote, noteIcon: currentThreshold ? History : undefined, date: currentThreshold?.relatedDate, className: 'is-leave-side' }
+    else if (currentThreshold) leftSide = { title: 'Поточний поріг', value: durationValue(currentThreshold.value), icon: Umbrella, note: currentNote, noteIcon: History, date: currentThreshold.relatedDate, className: 'is-leave-side' }
+    else if (confirmedLeave[0]) leftSide = { title: 'Підтверджена тривалість', value: durationValue(confirmedLeave[0].value), icon: Umbrella, note: 'Календарні дні', className: 'is-leave-side' }
     for (const metric of nextThresholds) {
       const threshold = metric.label.slice('Поріг відпустки · '.length)
-      const side: DetailSideData = { title: 'Наступний поріг', value: durationValue(metric.value), icon: Umbrella, note: `${threshold.charAt(0).toUpperCase()}${threshold.slice(1)} стажу`, noteIcon: History, date: metric.relatedDate }
+      const side: DetailSideData = { title: 'Наступний поріг', value: durationValue(metric.value), icon: Umbrella, note: `${threshold.charAt(0).toUpperCase()}${threshold.slice(1)} стажу`, noteIcon: History, date: metric.relatedDate, className: 'is-leave-side' }
       if (!rightSide) rightSide = side
       else extraDetails.push(`${side.title}: ${side.note} · ${side.value} — орієнтовно ${formatDate(side.date!)}`)
     }
@@ -283,13 +284,14 @@ function IssueRows({ issue, busy, mutate, onOpen, onMutationDone }: {
               <span>{alertText}</span>
             </Alert>
             {hasUsefulMetrics && (leftSide || rightSide) && <div className="control-details-metrics" aria-label="Кадрові показники">
-              <div className={`control-detail-comparison${dateSide ? ' has-date' : ''}`}>
+              <div className={`control-detail-comparison${leftSide && rightSide ? dateSide ? ' is-three-part' : ' is-pair' : dateSide ? ' is-date-pair' : ' is-single'}${issue.direction === 'service_leave' ? ' is-leave-comparison' : ''}`}>
                 {leftSide && <DetailSide {...leftSide}/>}
                 {leftSide && rightSide && <DetailArrow/>}
                 {rightSide && <DetailSide {...rightSide}/>}
-                {dateSide && <DetailDate value={dateSide}/>}
+                {dateSide && <><span className="control-detail-separator"/><DetailDate value={dateSide}/></>}
               </div>
               {extraDetails.length > 0 && <div className="control-detail-facts">{extraDetails.map((detail, index) => <span key={`${index}-${detail}`}>{detail}</span>)}</div>}
+              {issue.direction === 'service_leave' && <div className="control-detail-footer">Нормативна тривалість у календарних днях. Дати орієнтовні.</div>}
             </div>}
           </div>
         </div>
