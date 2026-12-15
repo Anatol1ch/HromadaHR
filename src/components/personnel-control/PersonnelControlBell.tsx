@@ -110,12 +110,9 @@ export default function PersonnelControlBell({ model, onOpen, onOverview }: {
           action={<button type="button" tabIndex={-1} onClick={() => void model.refresh()}>Повторити</button>}>
           Не вдалося завантажити сповіщення.
         </Alert> : !model.data ? <DataState kind="loading" compact message="Завантаження сповіщень…"/>
-          : items.length ? <>
-            <ul className="control-notification-list">{items.slice(0, 5).map(issue => <li key={issue.id}>
+          : items.length ? <ul className="control-notification-list">{items.map(issue => <li key={issue.id}>
               <NotificationItem issue={issue} onOpen={() => onOpen(issue, close)}/>
-            </li>)}</ul>
-            {items.length > 5 && <p className="control-notification-more">Показано 5 із {items.length} {notificationWord(items.length)}</p>}
-          </> : <DataState kind="empty" className="control-notification-empty" message="Усе гаразд"
+            </li>)}</ul> : <DataState kind="empty" className="control-notification-empty" message="Усе гаразд"
             description="Немає актуальних кадрових нагадувань" icon={<span className="control-notification-empty-icon"><CheckCircle2 size={22} aria-hidden="true"/></span>}/>}
       </div>
       <footer className="control-notification-footer">
