@@ -19,9 +19,6 @@ export const directionLabels: Record<ControlDirection, string> = {
 const categoryLabels: Record<ControlCategory, string> = {
   due: 'Час перевірити', review_needed: 'Потребує уточнення', upcoming: 'Незабаром', data_incomplete: 'Неповні відомості',
 }
-const summaryCategoryLabels: Record<ControlCategory, string> = {
-  due: 'Настав строк перевірки', review_needed: 'Потребує звірки', upcoming: 'Наближається перевірка', data_incomplete: 'Неповні дані',
-}
 
 const categories: { value: ControlCategory; title: string; icon: typeof CircleAlert; tone: string }[] = [
   { value: 'due', title: 'Час перевірити', icon: CircleAlert, tone: 'due' },
@@ -45,7 +42,7 @@ function metricValue(issue: PersonnelIssue, label: string, value: string) {
   return value
 }
 
-function overviewIssueTitle(issue: PersonnelIssue) {
+export function overviewIssueTitle(issue: PersonnelIssue) {
   if (issue.category === 'data_incomplete') {
     const missing = issue.metrics?.find(metric => metric.kind === 'incomplete')
     if (missing?.label === 'Поточний ранг' && missing.value === 'Не внесено') return 'Не внесено поточний ранг'
@@ -122,16 +119,6 @@ function DetailArrow() {
 }
 
 type DetailSideData = { title: string; value: string; icon: typeof Award; note?: string; noteIcon?: typeof Award; date?: string; className?: string }
-
-export function IssueSummary({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
-  return <><div className="control-issue-heading"><strong>{issue.title}</strong><span>{summaryCategoryLabels[issue.category]}</span></div>
-    <p>{issue.employeeName} · {directionLabels[issue.direction]}</p><p className="employee-hint">{issue.explanation}</p>
-    {issue.dates.length > 0 && <ul className="control-dates">{issue.dates.map(date => <li key={date.source + date.date}>Орієнтовний прогноз: {formatDate(date.date)}</li>)}</ul>}
-    {issue.state === 'snoozed' && issue.snoozedUntil && <p className="employee-hint">Відкладено до {formatDate(issue.snoozedUntil)}</p>}
-    {issue.state === 'reviewed' && <p className="employee-hint">Переглянуто. Це не підтверджує оформлення кадрового рішення.</p>}
-    <button type="button" className="secondary-button" onClick={() => onOpen(issue)} tabIndex={-1}>Відкрити картку</button>
-  </>
-}
 
 function EmployeeLink({ issue, onOpen }: { issue: PersonnelIssue; onOpen: (issue: PersonnelIssue) => void }) {
   return <button type="button" className="control-employee-link employee-name" tabIndex={-1} onClick={() => onOpen(issue)}>

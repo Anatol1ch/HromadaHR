@@ -1,5 +1,67 @@
 .control-bell { flex-shrink: 0; }
+.control-bell.is-open { background:var(--accent-soft); color:var(--accent-hover); }
 .control-bell-count { position: absolute; top: 3px; right: 3px; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding-inline: 4px; border: 1px solid var(--surface-card); border-radius: 999px; background: var(--accent); color: var(--color-on-accent); font-size: 10px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
+.control-bell-count { animation:control-count-in var(--motion-duration-fast) ease-out; }
+@keyframes control-count-in { from { opacity:.65; transform:scale(.92); } to { opacity:1; transform:scale(1); } }
+
+/* The notification panel is portalled outside the shell so its list can scroll independently. */
+.control-notification-panel {
+  position:fixed; z-index:20; display:flex; flex-direction:column; box-sizing:border-box;
+  width:min(460px, calc(100vw - 24px)); overflow:hidden; padding:var(--space-4);
+  border:1px solid var(--border-surface); border-radius:var(--radius-modal);
+  background:var(--surface-card); color:var(--color-text); box-shadow:var(--shadow-popover);
+  opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-4px);
+  transition:opacity var(--motion-duration-page) ease, transform var(--motion-duration-page) ease,
+    visibility 0s linear var(--motion-duration-page);
+}
+.control-notification-panel.is-open {
+  opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0);
+  transition:opacity var(--motion-duration-page) ease, transform var(--motion-duration-page) ease, visibility 0s;
+}
+@starting-style {
+  .control-notification-panel.is-open { opacity:0; transform:translateY(-4px); }
+}
+.control-notification-header { display:flex; flex:none; align-items:center; gap:var(--space-3); padding-bottom:var(--space-3); border-bottom:1px solid var(--border-surface); }
+.control-notification-header-icon { display:grid; flex:none; place-items:center; width:40px; height:40px; border-radius:var(--radius-control); color:var(--accent-hover); background:var(--accent-soft); }
+.control-notification-header > div { flex:1; min-width:0; }
+.control-notification-header h2 { margin:0; font-size:18px; font-weight:600; line-height:1.35; }
+.control-notification-header p { margin:2px 0 0; color:var(--color-text-secondary); font-size:13px; line-height:1.4; }
+.control-notification-close { flex:none; }
+.control-notification-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-block:var(--space-3); }
+.control-notification-list { display:grid; gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.control-notification-item {
+  --notice-bg:var(--feedback-info-bg); --notice-border:var(--feedback-info-border); --notice-text:var(--feedback-info-text);
+  display:block; width:100%; min-width:0; padding:var(--space-3); text-align:left; font:inherit;
+  border:1px solid color-mix(in srgb, var(--notice-border) 55%, var(--border-surface));
+  border-radius:var(--radius-card); background:color-mix(in srgb, var(--notice-bg) 65%, var(--surface-card));
+  color:var(--color-text); cursor:pointer;
+  transition:background-color var(--motion-duration-fast) ease, border-color var(--motion-duration-fast) ease;
+}
+.control-notification-item.tone-due { --notice-bg:var(--feedback-error-bg); --notice-border:var(--feedback-error-border); --notice-text:var(--feedback-error-text); }
+.control-notification-item.tone-review { --notice-bg:var(--feedback-warning-bg); --notice-border:var(--feedback-warning-border); --notice-text:var(--feedback-warning-text); }
+.control-notification-item.tone-upcoming { --notice-bg:var(--personnel-upcoming-bg); --notice-border:var(--personnel-upcoming-border); --notice-text:var(--personnel-upcoming-text); }
+.control-notification-item:hover { background:var(--notice-bg); border-color:var(--notice-border); }
+.control-notification-item:focus-visible, .control-notification-overview:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
+.control-notification-item-main { display:flex; align-items:center; gap:var(--space-3); }
+.control-notification-icon { display:grid; flex:none; place-items:center; width:36px; height:36px; border-radius:var(--radius-control); color:var(--notice-text); background:color-mix(in srgb, var(--notice-border) 22%, var(--surface-card)); }
+.control-notification-copy { display:grid; flex:1; min-width:0; gap:2px; overflow-wrap:anywhere; }
+.control-notification-copy strong { font-size:14px; font-weight:600; line-height:1.4; }
+.control-notification-copy > span { color:var(--color-text-secondary); font-size:13px; line-height:1.4; }
+.control-notification-chevron { flex:none; color:var(--color-text-muted); }
+.control-notification-item-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-2); margin-top:var(--space-2); padding-top:var(--space-2); border-top:1px solid color-mix(in srgb, var(--notice-border) 40%, var(--border-surface)); }
+.control-notification-date { display:inline-flex; align-items:center; gap:var(--space-1); color:var(--color-text-secondary); font-size:12px; font-variant-numeric:tabular-nums; }
+.control-notification-more { margin:var(--space-2) 0 0; color:var(--color-text-secondary); font-size:12px; text-align:center; }
+.control-notification-footer { flex:none; padding-top:var(--space-3); border-top:1px solid var(--border-surface); }
+.control-notification-overview { display:flex; align-items:center; justify-content:center; gap:var(--space-2); width:100%; min-height:var(--control-height-compact); padding:var(--space-2) var(--space-3); border:1px solid var(--border-accent); border-radius:var(--radius-control); background:var(--accent-soft); color:var(--accent-hover); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background-color var(--motion-duration-fast) ease; }
+.control-notification-overview:hover { background:color-mix(in srgb, var(--accent-soft) 75%, var(--border-accent)); }
+.control-notification-empty.ui-data-state { display:flex; flex-direction:column; align-items:center; gap:var(--space-2); padding:var(--space-4) var(--space-2); text-align:center; }
+.control-notification-empty-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:var(--radius-card); background:var(--feedback-success-bg); color:var(--feedback-success-text); }
+.control-notification-empty .control-notification-empty-icon { display:grid; margin:0; }
+.control-notification-error { margin:0; }
+@media (prefers-reduced-motion:reduce) {
+  .control-notification-panel, .control-notification-panel.is-open, .control-notification-item, .control-notification-overview { transition:none; transform:none; }
+  .control-bell-count { animation:none; }
+}
 .control-filters { flex-wrap: wrap; gap: var(--space-3); }
 .control-filters > span, .control-horizon { width: min(100%, 260px); }
 .control-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
