@@ -2,7 +2,7 @@
 
 ## Компактний критичний набір 9.13.1.1
 
-На початку цього етапу було 306 сценаріїв node:test у 44 файлах та один Electron Main storage smoke (307 разом). Після повторного аудиту лишилося **94 виконувані сценарії node:test у 34 файлах + 1 Electron Main storage smoke = 95**. Загальне скорочення становить **69,06%**; node:test скорочено з 306 до 94 (**69,28%**). Від первісного baseline 311 node-сценаріїв плюс smoke (312) скорочення становить 69,55%. Ціль 80–95 досягнута без skip/todo, фільтрів за назвою або виключення файлів з маніфесту. До runner входить рівно кожний наявний `*.test.mjs`; фізично видалені сценарії не лишаються прихованими.
+Після етапу 11.1 лишилося **87 виконуваних сценаріїв node:test у 32 файлах + 1 Electron Main storage smoke = 88**. Раніше було 94 node-сценарії у 34 файлах + smoke. Вилучено 8 сценаріїв і два test-файли, що перевіряли серії/claims та структурні document–leave links. Додано один інтеграційний сценарій, який перевіряє restore бази v27, protected v28 migration та збереження документа і працівника. Жодні сценарії не приховані через skip/todo/only або винятки runner; manifest точно відповідає наявним файлам.
 
 | Модуль runner | Файлів | Сценаріїв | Основні лишені гарантії |
 |---|---:|---:|---|
@@ -11,10 +11,10 @@
 | personnel | 2 | 4 | Міграція збережених кадрових фактів, атомарний CRUD, appointment facts та ізоляція інших даних стажу/відпусток. |
 | seniority | 4 | 8 | Підтверджений/розрахунковий стаж, календарне підсумовування, нормативні пороги та їх прогнозування, ключова міграція й progression rank. |
 | leaves | 12 | 34 | Періодні дати, права для видів, explicit zero vs missing, FIFO/manual allocations, реєстрація/edit/cancel, rollback/overspend, річні special leave та підтвердження дитячої відпустки. |
-| documents | 4 | 12 | CRUD/revisions, номера та claims без повторного використання, конкурентне присвоєння, транзакційний rollback, зв'язки з відпустками й duplicate-mutation guard. |
+| documents | 2 | 5 | v27→v28 із збереженням документів, працівників і відпусток; ручний CRUD із дублікатами номерів; незалежне редагування реквізитів відпустки; restore v27 з міграцією; pending/idempotency форми документа. |
 | control | 2 | 3 | Read-only факти, строки/повтор задач, дедуплікація та проєктовані пороги. |
 | ui | 2 | 5 | Єдиний discard guard вкладених Modal, busy/unload guard, безпечні межі DateField→IPC та узгоджені client/Main валідації. |
-| **Разом** | **34** | **95** | 94 виконані node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
+| **Разом** | **32** | **88** | 87 виконаних node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
 
 ### Що об'єднано або прибрано
 
@@ -29,7 +29,7 @@
 ## Запуск
 
 ```powershell
-pnpm test                  # усі 94 node сценарії + Electron Main storage smoke
+pnpm test                  # усі 87 node сценарії + Electron Main storage smoke
 pnpm test all              # те саме явно
 pnpm test documents        # тільки документальний модуль
 pnpm test leaves seniority # потрібні модулі
@@ -37,7 +37,7 @@ pnpm test ui               # discard/date/data-boundary сценарії
 node tests/run-tests.mjs --list
 ```
 
-Runner спочатку збирає Main/preload; потім виконує кожний файл із manifest один раз і передає реальний exit code node:test. Повний запуск та модуль infrastructure додають Electron storage smoke. Manifest строгий: набір manifest-файлів дорівнює наявним `tests/*.test.mjs`; невідомий, пропущений або дубльований файл — помилка.
+Runner спочатку збирає Main/preload; потім виконує кожний файл із manifest один раз і передає реальний exit code node:test. Повний запуск та модуль infrastructure додають Electron storage smoke. Manifest строгий: набір manifest-файлів дорівнює наявним `tests/*.test.mjs`; невідомий, пропущений або дубльований файл — помилка. У 11.1 фізично видалені document-numbering і document-leave-links тести; `documents-core` перевіряє v27→v28, зокрема збереження однакових номерів з різних серій, employee links і незалежних leave facts.
 
 ## Правило майбутніх змін
 

@@ -10,7 +10,7 @@ const modules = {
   personnel: ['personnel', 'current-appointment'],
   seniority: ['service-baseline', 'service-calculations', 'rank-projection', 'seniority-ranks'],
   leaves: ['leave', 'leave-registration', 'leave-rights', 'leave-corrections', 'special-leaves', 'service-leave-calculations', 'service-leave-projection', 'leave-usage', 'leave-presentation', 'leave-draft', 'leave-ipc', 'leave-confirmation'],
-  documents: ['documents-core', 'document-numbering', 'document-leave-links', 'documents-ui'],
+  documents: ['documents-core', 'documents-ui'],
   control: ['personnel-control', 'personnel-control-calculations'],
   ui: ['ui-foundation', 'ui-contracts'],
 }

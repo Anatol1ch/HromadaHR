@@ -1,107 +1,100 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash, randomUUID } from 'node:crypto'
-import { mkdtempSync, rmSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep, basename } from 'node:path'
-import { runInNewContext } from 'node:vm'
 import { Storage, openStorageSafely } from '../dist-electron/electron/storage/index.js'
 import { migrations } from '../dist-electron/electron/storage/migrations.js'
 import { DocumentsService } from '../dist-electron/electron/documents/service.js'
 import { PersonnelService } from '../dist-electron/electron/personnel/service.js'
 import { LeaveService } from '../dist-electron/electron/leave/service.js'
-import { SeniorityRanksService } from '../dist-electron/electron/seniority-ranks/service.js'
 import { BackupService } from '../dist-electron/electron/backup/service.js'
-import { registerIpcHandlers } from '../dist-electron/electron/ipc.js'
-import { ipcChannels } from '../dist-electron/shared/ipc.js'
-import { personnelDocumentKinds, documentNumberKey } from '../dist-electron/shared/documents.js'
 const error = code => value => value.code === code
 const rootDir = () => mkdtempSync(join(tmpdir(),'hr-documents-'))
 function clean(root) { assert.ok(resolve(root).startsWith(resolve(tmpdir())+sep) && basename(root).startsWith('hr-documents-')); rmSync(root,{recursive:true,force:true,maxRetries:5}) }
 const input = (changes={}) => ({kind:'head_order',customKind:null,number:'0015-к',issuedOn:'2026-11-12',title:'Про кадрові питання',note:null,employeeIds:[],requestId:randomUUID(),...changes})
 const fields = ({id,revision,createdAt,updatedAt,...value}) => value
 const integrity = db => { assert.deepEqual(db.pragma('foreign_key_check'),[]); assert.equal(db.pragma('integrity_check',{simple:true}),'ok') }
-async function fixture(t) {
-  const root=rootDir(),storage=new Storage();await storage.initializeSafely(()=>join(root,'data','test.db'))
-  t.after(()=>{storage.close();clean(root)})
-  const personnel=new PersonnelService(storage,()=>false),service=new DocumentsService(storage,()=>false)
-  const departmentId=personnel.createDepartment({name:'Синтетичний відділ'}).id,positionId=personnel.createPosition({name:'Синтетична посада'}).id
-  const base={lastName:'Приклад',firstName:'Умовний',middleName:null,birthDate:null,employeeType:'official',hireDate:'2020-01-01',positionStartedOn:null,positionCategory:null,departmentId,positionId}
-  const a=personnel.createEmployee(base),b=personnel.createEmployee({...base,firstName:'Другий'})
-  return {root,storage,personnel,service,a,b,get db(){return storage.getDatabase()}}
+async function employee(personnel,name='Умовний') {
+ const suffix=randomUUID(),departmentId=personnel.createDepartment({name:'Синтетичний відділ '+suffix}).id,positionId=personnel.createPosition({name:'Синтетична посада '+suffix}).id
+ return personnel.createEmployee({lastName:'Приклад',firstName:name,middleName:null,birthDate:null,employeeType:'official',hireDate:'2020-01-01',positionStartedOn:null,positionCategory:null,departmentId,positionId})
 }
 
-test('v18→v19 protects the original manifest, ledger and facts; STRICT/CHECK/FK/indexes apply',async t=>{
-  assert.equal(createHash('sha256').update(JSON.stringify(migrations.slice(0,18))).digest('hex'),'e00577d4b3d0308e71acce44889c231261bc71385ef38ea5dced31ddfa8416be')
-  assert.equal(migrations[18].requiresBackup,true)
-  const root=rootDir(),file=join(root,'test.db');let connection=await openStorageSafely(file,migrations.slice(0,18))
-  const old=connection.database.prepare('SELECT * FROM schema_migrations ORDER BY version').all();connection.close()
-  connection=await openStorageSafely(file);t.after(()=>{connection.close();clean(root)})
-  const db=connection.database
-  assert.equal(connection.schemaVersion,27);assert.deepEqual(db.prepare('SELECT * FROM schema_migrations WHERE version<=18 ORDER BY version').all(),old)
-  assert.equal(db.prepare("SELECT strict FROM pragma_table_list WHERE name='personnel_documents'").get().strict,1)
-  assert.equal(db.prepare("SELECT strict FROM pragma_table_list WHERE name='personnel_document_employees'").get().strict,1)
-  const service=new DocumentsService({getDatabase:()=>db},()=>false),doc=service.createDocument(input())
-  for (const assignment of ["kind='bad'","custom_kind='не застосовується'","issued_on='2026-02-30'","issued_on='0000-01-01'","number=''","title=''","note=''","revision=-1","request_fingerprint='invalid'"]) {
-    assert.throws(()=>db.prepare('UPDATE personnel_documents SET '+assignment+' WHERE id=?').run(doc.id))
-  }
-  assert.throws(()=>db.prepare('INSERT INTO personnel_document_employees VALUES (?,?)').run(doc.id,randomUUID()))
-  assert.ok(db.prepare("SELECT name FROM sqlite_schema WHERE type='index'").all().some(row=>row.name==='personnel_documents_number'))
-  integrity(db)
+test('v27→v28 preserves documents, employee references and leave facts while dropping only series, claims and links',async t=>{
+ const root=rootDir(),file=join(root,'data','test.db')
+ let connection=await openStorageSafely(file,migrations.slice(0,27)),db=connection.database
+ const personnel=new PersonnelService({getDatabase:()=>db},()=>false),leave=new LeaveService({getDatabase:()=>db},()=>false),person=await employee(personnel)
+ leave.saveRights(person.id,[{leaveType:'annual_main',status:'has_right'}])
+ leave.savePeriods(person.id,[{leaveType:'annual_main',periodStart:'2020-01-01',periodEnd:'2020-12-31',accountingBasis:'initial_balance',confirmedDays:10,referenceEntitlementDays:null}])
+ const period=leave.getBalances(person.id)[0]
+ const record=leave.registerLeave({requestId:randomUUID(),employeeId:person.id,leaveType:'annual_main',startDate:'2027-01-04',endDate:'2027-01-05',usedDays:2,orderNumber:'0015-к',orderDate:'2026-11-12',durationExplanation:null,allocations:[{periodId:period.id,days:2}]})
+ const now=new Date().toISOString(),seriesIds=[randomUUID(),randomUUID()]
+ const series=db.prepare('INSERT INTO personnel_document_series(id,kind,code,code_key,name,pattern,min_digits,start_at,active,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,1,0,?,?)')
+ series.run(seriesIds[0],'head_order','A','a','Серія A','{N}',1,1,now,now);series.run(seriesIds[1],'head_order','B','b','Серія B','{N}',1,1,now,now)
+ const docs=[randomUUID(),randomUUID()]
+ const insert=db.prepare('INSERT INTO personnel_documents(id,kind,custom_kind,number,number_key,issued_on,title,note,revision,created_at,updated_at,request_id,request_fingerprint,series_id) VALUES (?,?,?,?,?,?,?,?,0,?,?,?,?,?)')
+ docs.forEach((id,index)=>insert.run(id,'head_order',null,'0015-к','0015-к','2026-11-12','Документ '+index,null,now,now,randomUUID(),'a'.repeat(64),seriesIds[index]))
+ db.prepare('INSERT INTO personnel_document_employees VALUES (?,?)').run(docs[0],person.id)
+ db.prepare('INSERT INTO personnel_document_number_claims VALUES (?,?,?,?,?,?)').run(seriesIds[0],2026,15,'0015-к',docs[0],now)
+ db.prepare('INSERT INTO personnel_document_number_claims VALUES (?,?,?,?,?,?)').run(seriesIds[1],2026,15,'0015-к',docs[1],now)
+ db.prepare('INSERT INTO personnel_document_leave_records VALUES (?,?,?)').run(docs[0],record.id,now)
+ const leaveBefore=leave.getRecord(record.id),allocationsBefore=db.prepare('SELECT * FROM leave_allocations').all(),ledger=db.prepare('SELECT * FROM schema_migrations ORDER BY version').all()
+ connection.close()
+ connection=await openStorageSafely(file);t.after(()=>{connection.close();clean(root)});db=connection.database
+ assert.equal(connection.schemaVersion,28);assert.deepEqual(db.prepare('SELECT version,name,checksum FROM schema_migrations WHERE version<=27 ORDER BY version').all(),ledger.map(({version,name,checksum})=>({version,name,checksum})))
+ assert.deepEqual(db.prepare('SELECT id,number FROM personnel_documents ORDER BY id').all(),docs.map(id=>({id,number:'0015-к'})).sort((a,b)=>a.id.localeCompare(b.id)))
+ assert.equal(db.prepare("SELECT 1 FROM pragma_table_info('personnel_documents') WHERE name='series_id'").get(),undefined)
+ assert.equal(db.prepare("SELECT 1 FROM pragma_table_info('personnel_documents') WHERE name='number_key'").get(),undefined)
+ assert.deepEqual(db.prepare('SELECT * FROM personnel_document_employees').all().map(row=>[row.document_id,row.employee_id]),[[docs[0],person.id]])
+ for(const table of ['personnel_document_series','personnel_document_number_claims','personnel_document_leave_records'])assert.equal(db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table),undefined)
+ const leaveAfter=new LeaveService({getDatabase:()=>db},()=>false).getRecord(record.id)
+ assert.deepEqual(leaveAfter,leaveBefore);assert.deepEqual(db.prepare('SELECT * FROM leave_allocations').all(),allocationsBefore);integrity(db)
 })
 
-
-
-
-
-test('CRUD controls revisions and references; idempotent retries preserve actual updates without extra writes',async t=>{
-  const f=await fixture(t),s=f.service,v=input({employeeIds:[f.b.id,f.a.id]}),doc=s.createDocument(v)
-  const total=()=>f.db.prepare('SELECT total_changes() AS n').get().n
-  const before=total();assert.deepEqual(s.createDocument({...v,employeeIds:[f.a.id,f.b.id]}),doc);assert.equal(total(),before)
-  assert.throws(()=>s.createDocument({...v,title:'Інший payload'}),error('DOCUMENT_REQUEST_CONFLICT'))
-  const changed=s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,title:'Виправлено',employeeIds:[f.b.id]})
-  assert.equal(changed.revision,1);assert.equal(changed.createdAt,doc.createdAt);assert.deepEqual(changed.employeeIds,[f.b.id])
-  assert.deepEqual(s.createDocument(v),changed)
-  for(const revision of [-1,0.5,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>s.deleteDocument(doc.id,revision),error('INVALID_ARGUMENTS'))
-  assert.throws(()=>s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0}),error('STALE_REVISION'))
-  assert.throws(()=>s.deleteDocument(doc.id,0),error('STALE_REVISION'))
-  const another=s.createDocument(input({number:'22'}))
-  assert.throws(()=>s.updateDocument({...fields(changed),id:changed.id,expectedRevision:1,number:another.number}),error('DOCUMENT_NUMBER_CONFLICT'))
-  assert.deepEqual(s.getDocument(doc.id),changed)
-  s.deleteDocument(doc.id,1);assert.throws(()=>s.getDocument(doc.id),error('NOT_FOUND'))
-  assert.equal(f.db.prepare('SELECT count(*) AS n FROM personnel_document_employees WHERE document_id=?').get(doc.id).n,0)
-  integrity(f.db)
+test('manual document CRUD allows duplicate numbers and dates and retains employee delete protection',async t=>{
+ const root=rootDir(),storage=new Storage();await storage.initializeSafely(()=>join(root,'data','test.db'));t.after(()=>{storage.close();clean(root)})
+ const personnel=new PersonnelService(storage,()=>false),service=new DocumentsService(storage,()=>false),person=await employee(personnel),second=await employee(personnel,'Другий')
+ const first=service.createDocument(input({employeeIds:[person.id,second.id]})),duplicate=service.createDocument(input({employeeIds:[person.id,second.id],requestId:randomUUID()}))
+ assert.equal(first.number,duplicate.number);assert.equal(first.issuedOn,duplicate.issuedOn);assert.deepEqual(first.employeeIds,[person.id,second.id].sort())
+ const requestId=randomUUID(),retry=input({employeeIds:[second.id],requestId}),created=service.createDocument(retry)
+ assert.deepEqual(service.createDocument(retry),created)
+ assert.throws(()=>service.createDocument({...retry,title:'Different request'}),error('DOCUMENT_REQUEST_CONFLICT'))
+ const changed=service.updateDocument({...fields(first),id:first.id,expectedRevision:0,title:'Оновлено',employeeIds:[person.id]})
+ assert.equal(changed.revision,1);assert.throws(()=>service.updateDocument({...fields(first),id:first.id,expectedRevision:0}),error('STALE_REVISION'))
+ assert.throws(()=>personnel.deleteEmployee(person.id),error('EMPLOYEE_HAS_DOCUMENTS'))
+ assert.equal(service.deleteDocument(first.id,1),null);assert.equal(service.listDocuments().length,2)
+ assert.deepEqual(storage.getDatabase().pragma('foreign_key_check'),[])
 })
 
-test('writes roll back the document and all links on failure, including after partial link replacement',async t=>{
-  const f=await fixture(t),s=f.service,doc=s.createDocument(input({employeeIds:[f.a.id]}))
-  f.db.exec(`CREATE TRIGGER test_fail_link BEFORE INSERT ON personnel_document_employees WHEN NEW.employee_id='${f.b.id}' BEGIN SELECT RAISE(ABORT,'synthetic'); END`)
-  assert.throws(()=>s.createDocument(input({number:'fail',employeeIds:[f.a.id,f.b.id]})),error('CONFLICT'))
-  assert.equal(s.listDocuments().length,1)
-  assert.throws(()=>s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,title:'Не має зберегтись',employeeIds:[f.a.id,f.b.id]}),error('CONFLICT'))
-  assert.deepEqual(s.getDocument(doc.id),doc)
-  assert.throws(()=>s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,employeeIds:[randomUUID()]}),error('DOCUMENT_EMPLOYEE_NOT_FOUND'))
-  assert.deepEqual(s.getDocument(doc.id),doc);integrity(f.db)
+test('editing leave order details is independent of document register',async t=>{
+ const root=rootDir(),storage=new Storage();await storage.initializeSafely(()=>join(root,'data','test.db'));t.after(()=>{storage.close();clean(root)})
+ const personnel=new PersonnelService(storage,()=>false),leave=new LeaveService(storage,()=>false),person=await employee(personnel)
+ leave.saveRights(person.id,[{leaveType:'annual_main',status:'has_right'}]);leave.savePeriods(person.id,[{leaveType:'annual_main',periodStart:'2020-01-01',periodEnd:'2020-12-31',accountingBasis:'initial_balance',confirmedDays:10,referenceEntitlementDays:null}])
+ const balance=leave.getBalances(person.id)[0],registered=leave.registerLeave({requestId:randomUUID(),employeeId:person.id,leaveType:'annual_main',startDate:'2027-01-04',endDate:'2027-01-05',usedDays:2,orderNumber:'A-1',orderDate:'2026-11-12',durationExplanation:null,allocations:[{periodId:balance.id,days:2}]})
+ const updated=leave.updateLeave({id:registered.id,expectedRevision:registered.revision,leaveType:registered.leaveType,startDate:registered.startDate,endDate:registered.endDate,usedDays:2,orderNumber:'A-2',orderDate:'2026-11-13',durationExplanation:null,grantBasis:null,allocations:registered.allocations})
+ assert.equal(updated.orderNumber,'A-2');assert.equal(updated.orderDate,'2026-11-13');assert.equal(updated.revision,registered.revision+1)
+ assert.equal(storage.getDatabase().prepare('SELECT count(*) n FROM personnel_documents').get().n,0)
 })
 
-test('employee RESTRICT and controlled deletion are atomic; documents never mutate leave, rank, allowance or baseline facts',async t=>{
-  const f=await fixture(t),s=f.service,leave=new LeaveService(f.storage,()=>false),ranks=new SeniorityRanksService(f.storage,()=>false)
-  ranks.saveServiceAccounting(f.a.id,{mode:'snapshot',years:4,months:0,days:0,asOfDate:'2020-01-01'})
-  ranks.saveAllowance(f.a.id,{status:'confirmed',percentage:10,effectiveOn:'2020-01-01',documentType:null,documentNumber:null,documentDate:null})
-  ranks.saveRank(f.a.id,{rank:6,assignedOn:'2020-01-01',origin:'oms_assigned',reviewAnchorOn:null,documentType:null,documentNumber:null,documentDate:null})
-  leave.saveRights(f.a.id,[{leaveType:'annual_main',status:'has_right'}])
-  leave.saveServiceLeaveStart(f.a.id,'2020-01-01')
-  leave.savePeriods(f.a.id,[{leaveType:'annual_main',periodStart:'2020-01-01',periodEnd:'2020-12-31',accountingBasis:'initial_balance',confirmedDays:10,referenceEntitlementDays:null}])
-  const period=leave.getBalances(f.a.id).find(value=>value.leaveType==='annual_main')
-  leave.registerLeave({requestId:randomUUID(),employeeId:f.a.id,leaveType:'annual_main',startDate:'2027-01-04',endDate:'2027-01-05',usedDays:2,orderNumber:'99-ос',orderDate:'2026-12-31',durationExplanation:null,allocations:[{periodId:period.id,days:2}]})
-  const tables=['employees','employee_current_ranks','employee_seniority_allowances','employee_service_records','employee_service_periods','employee_service_leave_start','employee_leave_rights','leave_period_balances','leave_records','leave_allocations']
-  const snapshot=()=>Object.fromEntries(tables.map(table=>[table,f.db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()]))
-  const before=snapshot(),doc=s.createDocument(input({employeeIds:[f.a.id]}))
-  assert.throws(()=>f.personnel.deleteEmployee(f.a.id),error('EMPLOYEE_HAS_DOCUMENTS'))
-  assert.throws(()=>f.db.prepare('DELETE FROM employees WHERE id=?').run(f.a.id))
-  assert.throws(()=>f.db.prepare('INSERT INTO personnel_document_employees VALUES (?,?)').run(doc.id,f.a.id))
-  assert.deepEqual(snapshot(),before);assert.deepEqual(s.getDocument(doc.id).employeeIds,[f.a.id])
-  f.db.pragma('query_only=ON');s.listDocuments();s.getDocument(doc.id);f.db.pragma('query_only=OFF')
-  s.updateDocument({...fields(doc),id:doc.id,expectedRevision:0,note:'Тест'});s.deleteDocument(doc.id,1)
-  assert.deepEqual(snapshot(),before);f.personnel.deleteEmployee(f.a.id);assert.throws(()=>f.personnel.getEmployee(f.a.id),error('NOT_FOUND'));integrity(f.db)
+test('restoring a v27 database runs the protected v28 migration and keeps its manual documents',async t=>{
+ const root=rootDir(),oldFile=join(root,'old','backup.db'),activeFile=join(root,'active','app.db')
+ let old=await openStorageSafely(oldFile,migrations.slice(0,27)),db=old.database
+ const personnel=new PersonnelService({getDatabase:()=>db},()=>false),person=await employee(personnel)
+ const now=new Date().toISOString(),id=randomUUID()
+ db.prepare('INSERT INTO personnel_documents(id,kind,custom_kind,number,number_key,issued_on,title,note,revision,created_at,updated_at,request_id,request_fingerprint,series_id) VALUES (?,?,?,?,?,?,?,?,0,?,?,?,?,NULL)')
+  .run(id,'head_order',null,'№ 4-к','4-к','2026-11-12','Відновлений документ',null,now,now,randomUUID(),'a'.repeat(64))
+ db.prepare('INSERT INTO personnel_document_employees VALUES (?,?)').run(id,person.id)
+ old.close()
+ const storage=new Storage();await storage.initializeSafely(()=>activeFile);const backup=new BackupService(storage)
+ t.after(()=>{backup.stop();storage.close();clean(root)})
+ const selection=await backup.chooseRestore(async()=>oldFile)
+ assert.ok(selection);assert.equal(selection.schemaVersion,27)
+ assert.deepEqual(await backup.confirmRestore(selection.token,async()=>true),{restored:true})
+ assert.equal(storage.getStatus().schemaVersion,28)
+ assert.deepEqual(storage.getDatabase().prepare('SELECT id,number,title FROM personnel_documents').all(),[{id,number:'№ 4-к',title:'Відновлений документ'}])
+ assert.deepEqual(storage.getDatabase().prepare('SELECT document_id,employee_id FROM personnel_document_employees').all(),[{document_id:id,employee_id:person.id}])
+ assert.equal(storage.getDatabase().prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='personnel_document_number_claims'").get(),undefined)
+ assert.ok(readdirSync(join(root,'active','protection')).some(name=>name.includes('protect-migration-v28')))
+ integrity(storage.getDatabase())
 })

@@ -1,5 +1,6 @@
 import { documentNumberingSql } from './document-numbering-migration.js'
 import { documentLeaveLinksSql } from './document-leave-links-migration.js'
+import { documentSimplificationSql } from './document-simplification-migration.js'
 import { documentsSql } from './documents-migration.js'
 import { currentAppointmentSql } from './current-appointment-migration.js'
 import { serviceBaselineSql } from './service-baseline-migration.js'
@@ -225,7 +226,7 @@ BEGIN
 END;
 ` }, {version:27,name:'children_leave_duration',requiresBackup:true,sql:`
 ALTER TABLE employee_leave_rights ADD COLUMN duration_days INTEGER CHECK(duration_days IS NULL OR duration_days IN (10,17));
-` }]
+` }, {version:28,name:'simplify_personnel_documents',requiresBackup:true,sql:documentSimplificationSql}]
 
 function checksum(migration: Migration) {
   return createHash('sha256').update(`${migration.name}\n${migration.sql}`).digest('hex')

@@ -17,7 +17,7 @@ test('a pending document mutation admits no second invocation; definitive errors
  const state=attempt();let complete,calls=0
  const api={createDocument:()=>{calls++;return new Promise(resolve=>{complete=resolve})}}
  const first=submitDocument(api,state,payload());assert.equal(state.pending,true)
- assert.equal(await submitDocument(api,state,payload()),null);assert.equal(calls,1)
- complete(fail('DOCUMENT_NUMBER_CONFLICT'));assert.equal((await first).error.code,'DOCUMENT_NUMBER_CONFLICT')
+ assert.equal((await submitDocument(api,state,payload())).error.code,'BUSY');assert.equal(calls,1)
+ complete(fail('CONFLICT'));assert.equal((await first).error.code,'CONFLICT')
  assert.equal(state.pending,false);assert.equal(state.unresolved,null)
 })

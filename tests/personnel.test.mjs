@@ -60,8 +60,8 @@ test('v4 → v13 preserves directories and service tables and protects the origi
   assert.equal(migrations[4].requiresBackup, true)
   const current = await f.open()
   const db = current.database
-  assert.equal(current.schemaVersion, 27)
-  assert.deepEqual(tables(db), ['backup_config', 'backup_state', 'departments', 'employee_current_ranks', 'employee_leave_rights', 'employee_seniority_allowances', 'employee_service_leave_start','employee_service_periods','employee_service_records', 'employees', 'leave_allocations', 'leave_initial_balance_reviews', 'leave_period_balances', 'leave_records', 'personnel_control_settings', 'personnel_dictionary_order', 'personnel_document_employees', 'personnel_document_leave_records', 'personnel_document_number_claims', 'personnel_document_series', 'personnel_documents', 'personnel_reminder_states', 'positions', 'schema_migrations'])
+  assert.equal(current.schemaVersion, 28)
+  assert.deepEqual(tables(db), ['backup_config', 'backup_state', 'departments', 'employee_current_ranks', 'employee_leave_rights', 'employee_seniority_allowances', 'employee_service_leave_start','employee_service_periods','employee_service_records', 'employees', 'leave_allocations', 'leave_initial_balance_reviews', 'leave_period_balances', 'leave_records', 'personnel_control_settings', 'personnel_dictionary_order', 'personnel_document_employees', 'personnel_documents', 'personnel_reminder_states', 'positions', 'schema_migrations'])
   assert.deepEqual(db.pragma('table_info(employees)').map(column => column.name),
     ['id', 'last_name', 'first_name', 'middle_name', 'birth_date', 'employee_type', 'hire_date', 'position_id', 'department_id', 'position_started_on', 'position_category'])
   assert.equal(db.pragma('table_list').find(row => row.name === 'employees').strict, 1)
@@ -89,7 +89,7 @@ test('fresh v13 validates and updates the current employee atomically with an in
   const f = fixture(t)
   const connection = await f.open()
   assert.equal(connection.created, true)
-  assert.equal(connection.schemaVersion, 27)
+  assert.equal(connection.schemaVersion, 28)
   const db = connection.database
   const service = new PersonnelService({ getDatabase: () => db }, () => false)
   assert.deepEqual(service.listEmployees(), [])

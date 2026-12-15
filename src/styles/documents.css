@@ -25,12 +25,6 @@
  .personnel-documents-registry .aid-toolbar button { height:auto; min-height:var(--control-height); white-space:normal; }
 }
 
-.document-leave-selector input[type="radio"] { accent-color:var(--accent); width:var(--space-4); height:var(--space-4); }
-.document-leave-selector input[type="radio"]:focus-visible { outline:2px solid var(--border-focus); outline-offset:var(--space-1); }
-.document-leave-selector small { display:block; color:var(--color-text-secondary); }
-
-:is(.personnel-documents-table,.employee-documents-table) .document-series-caption { display: block; color: var(--color-text-muted); overflow-wrap: anywhere; margin-top: .2rem; }
-
 .employee-documents-table td { overflow-wrap:anywhere; max-width:26rem; }
 .employee-profile-general-content .employee-documents-table { min-width:620px; }
 .employee-profile-general-content .employee-documents-table thead th { font-size:13px; font-weight:650; text-align:center; }
@@ -71,6 +65,3 @@
  .employee-document-link > svg { transition:none; }
  .employee-profile-general-content .employee-documents-table tbody td:last-child > .employee-document-link:hover > svg { transform:none; }
 }
-.personnel-dictionaries .document-series-workspace { min-width:0; }
-.document-series-workspace td { overflow-wrap:anywhere; max-width:24rem; }
-.document-series-workspace .registry-row-actions { flex-wrap:wrap; }

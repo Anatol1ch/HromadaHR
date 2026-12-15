@@ -20,7 +20,7 @@ export default function PersonnelDocumentsPanel({active,navigationGuard,initialI
         onCreate={()=>navigationGuard.current(()=>{opener.current=remember();setEditor({})})}/>
     </div>
     {selected&&<PersonnelDocumentDetails key={selected} id={selected} active={active} revision={revision} navigationGuard={navigationGuard} onBack={back}
-      onEdit={()=>{opener.current=remember();setEditor({id:selected})}} onDeleted={back} onChanged={()=>setRevision(v=>v+1)}/>}
+      onEdit={()=>{opener.current=remember();setEditor({id:selected})}} onDeleted={back}/>}
     {active&&editor&&<PersonnelDocumentEditor key={editor.id??'new'} id={editor.id} navigationGuard={navigationGuard} returnFocus={opener.current} onClose={closeEditor}
       onSaved={value=>{setEditor(null);setSelected(value.id);setRevision(v=>v+1);restore(opener.current)}}/>}
   </div>

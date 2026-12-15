@@ -64,7 +64,7 @@ test('working-year periods use clamped calendar-year arithmetic and retain the 2
 test('initial balance completeness is explicit and invalidated transactionally by initial-balance changes', async t => {
   const f=fixture(t),storage=await f.open(),{employee:person}=await employee(storage)
   const leave=new LeaveService({getDatabase:()=>storage.database},()=>false)
-  assert.equal(storage.schemaVersion,27)
+  assert.equal(storage.schemaVersion,28)
   assert.deepEqual(leave.listInitialBalanceReviews(person.id),[])
   assert.equal(storage.database.prepare('SELECT count(*) n FROM leave_period_balances').get().n,0)
   leave.savePeriods(person.id,[annual('2024-06-15','2025-06-14',5),annual('2025-06-15','2026-06-14',10)])
