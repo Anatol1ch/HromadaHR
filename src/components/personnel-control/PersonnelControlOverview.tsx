@@ -384,7 +384,7 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
           <div className="dictionary-table-wrap control-table-wrap" role="region" aria-label={`${stateLabels[state]} кадрові питання`} tabIndex={-1}>
             <div className="control-table" role="table" aria-label={`${stateLabels[state]} кадрові питання`}>
               <div className="control-table-head" role="rowgroup"><div className="control-table-header-row" role="row">
-                {['ПІБ', 'Категорія', 'Кадрове питання', 'Статус', 'Орієнтовна дата', 'Дії'].map((label, index) => <div key={label} role="columnheader" className={index === 1 || index === 3 || index === 4 || index === 5 ? 'control-table-centered' : ''}>{label}</div>)}
+                {['ПІБ', 'Категорія', 'Кадрове питання', 'Статус', 'Орієнтовна дата', 'Дії'].map(label => <div key={label} role="columnheader" className="control-table-centered">{label}</div>)}
               </div></div>
               <div className="control-table-body" role="rowgroup">
                 {items.length > 0 ? items.map(issue => <IssueRows key={issue.id} issue={issue} busy={model.busy} mutate={model.mutate} onOpen={onOpen} onMutationDone={focusStateTab}/>)
