@@ -56,7 +56,10 @@ function NavigationItem({ section, active, onNavigate, reminderCount }: {
     onClick={() => onNavigate(section.id)} tabIndex={-1}>
     <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
     <span className="nav-item-label">{section.label}</span>
-    {visibleReminderCount && <span className="nav-reminder-count" aria-hidden="true">{visibleReminderCount}</span>}
+    {visibleReminderCount && <>
+      <span className="nav-reminder-count nav-reminder-count-expanded" aria-hidden="true">{visibleReminderCount}</span>
+      <span className="nav-reminder-count nav-reminder-count-compact" aria-hidden="true">{visibleReminderCount}</span>
+    </>}
   </button>
 }
 
@@ -177,7 +180,7 @@ export default function App() {
       <div className="sidebar-bottom">
         <button type="button" className="nav-item" aria-label="Допомога та підтримка"
           title="Допомога та підтримка" onClick={() => setHelpOpen(true)} tabIndex={-1}>
-          <CircleHelp size={20} strokeWidth={1.8} aria-hidden="true"/><span>Допомога та підтримка</span>
+          <CircleHelp size={20} strokeWidth={1.8} aria-hidden="true"/><span className="nav-item-label">Допомога та підтримка</span>
         </button>
         <nav className="sidebar-system-nav" aria-label="Системні налаштування">
           <NavigationItem section={settingsSection} active={active} onNavigate={navigate} />
