@@ -29,22 +29,34 @@ const sections = [
   { id: 'settings', label: 'Налаштування', icon: Settings },
 ] as const
 
+// Temporary product choice. Set to true to restore the accepted bell UI.
+const PERSONNEL_CONTROL_BELL_ENABLED = false
+
 type SectionId = typeof sections[number]['id']
 type Section = typeof sections[number]
 
 const settingsSection = sections.find(section => section.id === 'settings')!
-function NavigationItem({ section, active, onNavigate }: {
+function NavigationItem({ section, active, onNavigate, reminderCount }: {
   section: Section
   active: SectionId
   onNavigate: (id: SectionId) => void
+  reminderCount?: number
 }) {
   const Icon = section.icon
-  return <button type="button" className={`nav-item${active === section.id ? ' active' : ''}`}
-    aria-label={section.label} title={section.label}
+  const hasReminderCount = section.id === 'overview' && reminderCount !== undefined
+  const visibleReminderCount = section.id === 'overview' && reminderCount !== undefined && reminderCount > 0
+    ? (reminderCount > 99 ? '99+' : String(reminderCount))
+    : null
+  const accessibleLabel = hasReminderCount && reminderCount !== undefined
+    ? `${section.label}. Активних кадрових нагадувань: ${reminderCount}`
+    : section.label
+  return <button type="button" className={`nav-item${active === section.id ? ' active' : ''}${visibleReminderCount ? ' has-reminder-count' : ''}`}
+    aria-label={accessibleLabel} title={accessibleLabel}
     aria-current={active === section.id ? 'page' : undefined}
     onClick={() => onNavigate(section.id)} tabIndex={-1}>
     <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-    <span>{section.label}</span>
+    <span className="nav-item-label">{section.label}</span>
+    {visibleReminderCount && <span className="nav-reminder-count" aria-hidden="true">{visibleReminderCount}</span>}
   </button>
 }
 
@@ -158,7 +170,8 @@ export default function App() {
       </div>
       <nav className="nav-list" aria-label="Робочий простір">
         {sections.filter(section => section.id !== 'settings').map(section =>
-          <NavigationItem key={section.id} section={section} active={active} onNavigate={navigate} />)}
+          <NavigationItem key={section.id} section={section} active={active} onNavigate={navigate}
+            reminderCount={section.id === 'overview' && !control.error ? control.data?.activeCount : undefined} />)}
       </nav>
       <div className="sidebar-spacer" aria-hidden="true" />
       <div className="sidebar-bottom">
@@ -190,7 +203,7 @@ export default function App() {
               </>:<li className="crumb-current"><ChevronRight size={15} aria-hidden="true" /><span aria-current="page">{current.label}</span></li>}
             </ol>
           </nav>
-          <PersonnelControlBell model={control} onOpen={openControlEmployee} onOverview={done=>navigationGuard.current(()=>{done();setEmployeeProfileLabel(undefined);setActive('overview')})}/>
+          {PERSONNEL_CONTROL_BELL_ENABLED && <PersonnelControlBell model={control} onOpen={openControlEmployee} onOverview={done=>navigationGuard.current(()=>{done();setEmployeeProfileLabel(undefined);setActive('overview')})}/>}
         </div>
       </header>
       <DocumentNavigationContext.Provider value={openDocument}><main id="workspace-content" tabIndex={-1}
