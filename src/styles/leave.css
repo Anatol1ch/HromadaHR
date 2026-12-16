@@ -162,6 +162,30 @@
 .leave-register-table .registry-row-actions { justify-content:center; }
 .leave-register-table td:last-child { white-space:nowrap; }
 
+.leave-global-panel { container:registry-filter-panel / inline-size; display:grid; gap:var(--space-3); min-width:0; }
+.leave-global-panel .journal-registry-heading { align-items:center; margin-bottom:0; }
+.leave-global-table { min-width:1190px; table-layout:fixed; }
+.leave-global-table :is(th,td) { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.leave-global-table .registry-sort-button { width:100%; min-width:0; }
+.leave-global-table .leave-global-person,
+.leave-global-table .leave-global-type,
+.leave-global-table .leave-global-order-number { text-align:left; }
+.leave-global-table .leave-global-type-label { display:inline-block; max-width:calc(100% - 22px); overflow:hidden; text-overflow:ellipsis; vertical-align:middle; white-space:nowrap; }
+.leave-global-table .leave-journal-warning { display:inline-flex; width:16px; margin-inline-start:5px; color:var(--feedback-warning-text); vertical-align:middle; }
+.leave-global-table .leave-journal-period,
+.leave-global-table .leave-global-order-date { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.leave-global-table .leave-journal-days,
+.leave-global-table .leave-global-order-date,
+.leave-global-table .leave-journal-status,
+.leave-global-table .employee-actions-heading { text-align:center; }
+.leave-global-table .leave-journal-days { font-variant-numeric:tabular-nums; }
+.leave-global-table .leave-record-status.is-cancelled { background:var(--surface-panel); color:var(--color-text-secondary); }
+.leave-global-table .employee-actions-cell { text-align:center; }
+.leave-global-table .registry-row-actions { justify-content:center; flex-wrap:nowrap; gap:var(--space-1); }
+.leave-journal-person-link { display:inline-block; max-width:100%; overflow:hidden; padding:0; border:0; background:transparent; color:var(--color-text); font:inherit; font-weight:600; text-align:left; text-overflow:ellipsis; vertical-align:middle; white-space:nowrap; }
+.leave-journal-person-link:hover { color:var(--accent-hover); text-decoration:underline; }
+.leave-journal-person-link:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
+
 .leave-record-card { display:grid; gap:var(--space-3); min-width:0; }
 
 /* 4.6.6: shared employee search, compact rights, and distinct accounting modes. */

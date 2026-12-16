@@ -1,10 +1,19 @@
 .documents-workspace { display:grid; gap:var(--space-3); min-width:0; container:documents-workspace / inline-size; }
 .documents-workspace [hidden] { display:none !important; }
 .documents-workspace > .settings-section-nav { flex-wrap:wrap; }
-.personnel-documents-panel, .personnel-documents-registry, .personnel-document-details { display:grid; gap:var(--space-3); min-width:0; }
-.personnel-documents-table { min-width:740px; }
-.personnel-documents-table td { overflow-wrap:anywhere; max-width:26rem; }
-.personnel-documents-registry .dictionary-table-wrap { max-width:100%; overflow-x:auto; }
+.personnel-documents-panel, .personnel-document-details { display:grid; gap:var(--space-3); min-width:0; }
+.personnel-documents-registry { gap:var(--space-3); }
+.journal-registry-heading { align-items:center; margin-bottom:0; }
+.journal-documents-table { min-width:1100px; table-layout:fixed; }
+.journal-documents-table :is(th,td) { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.journal-documents-table .registry-sort-button { width:100%; min-width:0; }
+.journal-documents-table .document-date,.journal-documents-table .document-number { font-variant-numeric:tabular-nums; }
+.journal-documents-table .document-date,.journal-documents-table .document-number { text-align:left; }
+.journal-documents-table .document-kind,.journal-documents-table .document-title,.journal-documents-table .document-person { text-align:left; }
+.journal-documents-table .employee-actions-heading,.journal-documents-table .employee-actions-cell { text-align:center; }
+.journal-documents-table .employee-actions-cell { padding-inline:4px; }
+.leave-global-panel .dictionary-table-wrap,.personnel-documents-registry .dictionary-table-wrap { max-width:100%; min-width:0; overflow-x:auto; }
+.leave-global-panel .aid-filter-panel-collapse.is-open,.personnel-documents-registry .aid-filter-panel-collapse.is-open { margin-top:0; }
 .document-context-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
 .document-context-actions button { height:auto; min-height:var(--control-height); white-space:normal; }
 .document-empty-actions { padding:var(--space-3); }

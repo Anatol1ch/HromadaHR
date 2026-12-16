@@ -5,12 +5,20 @@ import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName } from '../../employees/model'
 import { formatDate } from '../../lib/dates'
 import Alert from '../Alert'
-import DataState from '../DataState'
 import DictionaryTable from '../DictionaryTable'
 import SearchField from '../SearchField'
 import Select from '../Select'
-import { documentKindOptions, documentMessage, documentRows, emptyDocumentFilters, kindLabel, type DocumentSort } from './model'
+import RegistryFilterPanel from '../RegistryFilterPanel'
+import { documentKindOptions, documentMessage, documentRows, emptyDocumentFilters, type DocumentSort } from './model'
 
+const compactKindLabels: Record<'head_order'|'employer_order'|'executive_decision'|'council_decision',string> = {
+  head_order:'Розпорядження', employer_order:'Наказ', executive_decision:'Рішення виконкому', council_decision:'Рішення ради',
+}
+function documentCountLabel(found:number,total:number,filtered:boolean) {
+  if(filtered)return `Знайдено: ${found} із ${total}`
+  const form=new Intl.PluralRules('uk-UA').select(found)
+  return `${found} ${form==='one'?'документ':form==='few'?'документи':'документів'}`
+}
 export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCreate}:{active:boolean;revision:number;onOpen:(id:string)=>void;onCreate:()=>void}) {
   const [filters,setFilters]=useState(emptyDocumentFilters),[open,setOpen]=useState(false)
   const [sort,setSort]=useState<DocumentSort>({key:'issuedOn',direction:'desc'})
@@ -32,33 +40,48 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
   const current=state?.key===key?state:undefined
   const people=current?.people??[],names=new Map(people.map(person=>[person.id,fullName(person)]))
   const rows=current?.rows,visible=documentRows(rows??[],people,filters,sort)
-  const count=Object.entries(filters).filter(([key,value])=>key!=='query'&&value).length
-  const missingLinks=rows?.some(row=>row.employeeIds.some(id=>!names.has(id)))
+  const count=Object.entries(filters).filter(([field,value])=>field!=='query'&&value).length
   const filtered=!!count||!!filters.query.trim()
-  const reset=()=>setFilters(emptyDocumentFilters)
   const years=[...new Set(rows?.map(row=>row.issuedOn.slice(0,4)))].sort().reverse()
-  function sortable(key:DocumentSort['key'],label:string){return {label:<button type="button" className="registry-sort-button" onClick={()=>setSort({key,direction:sort.key===key&&sort.direction==='asc'?'desc':'asc'})} tabIndex={-1}>{label}<span aria-hidden="true">{sort.key===key?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button>,sort:sort.key===key?(sort.direction==='asc'?'ascending' as const:'descending' as const):undefined}}
-  return <section className="personnel-documents-registry">
-    <section className="dashboard-panel aid-registry-panel employee-registry-tools">
-      <div className="aid-toolbar">
-        <SearchField label="Пошук кадрових документів" placeholder="Номер, назва або працівник" value={filters.query} onChange={query=>setFilters(value=>({...value,query}))}/>
-        <button type="button" className="secondary-button aid-filter-toggle" aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(!open)} tabIndex={-1}><SlidersHorizontal size={17}/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>
-        <button type="button" className="secondary-button" disabled={!filtered} onClick={reset} tabIndex={-1}><FilterX size={17}/>Очистити фільтри</button>
-        <button type="button" className="primary-button" onClick={onCreate} tabIndex={-1}><Plus size={17}/>Додати документ</button>
-      </div>
-      <div id={panelId} className="aid-filter-panel" hidden={!open}><div className="aid-filter-grid">
+  const reset=()=>setFilters(emptyDocumentFilters)
+  function sortable(sortKey:DocumentSort['key'],label:string){return {label:<button type="button" className="registry-sort-button" onClick={()=>setSort({key:sortKey,direction:sort.key===sortKey&&sort.direction==='asc'?'desc':'asc'})} tabIndex={-1}><span>{label}</span><span aria-hidden="true">{sort.key===sortKey?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button>,sort:sort.key===sortKey?(sort.direction==='asc'?'ascending' as const:'descending' as const):undefined}}
+  const countLabel=current?.error?'Дані недоступні':!rows?'Завантаження…':documentCountLabel(visible.length,rows.length,filtered)
+  const tableEmpty=rows?.length?'Документів за обраними умовами не знайдено.':'Документів ще не зареєстровано.'
+  const missingLinks=rows?.some(row=>row.employeeIds.some(id=>!names.has(id)))
+  const employeeOptions=people.map(person=>({value:person.id,label:fullName(person)}))
+  return <section className="dashboard-panel employee-register-panel employee-registry-tools personnel-documents-registry" aria-label="Реєстр кадрових документів">
+    <header className="employee-group-heading journal-registry-heading"><h2>Реєстр кадрових документів</h2><span>{countLabel}</span></header>
+    <div className="aid-toolbar registry-tools-toolbar">
+      <SearchField label="Пошук кадрових документів" placeholder="Номер, назва або працівник" value={filters.query} onChange={query=>setFilters(value=>({...value,query}))}/>
+      <button type="button" className={`secondary-button aid-filter-toggle${open?' expanded':''}`} aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(value=>!value)} tabIndex={-1}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>
+      <button type="button" className="secondary-button aid-filter-reset" disabled={!filtered} onClick={reset} tabIndex={-1}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>
+      <button type="button" className="primary-button" onClick={onCreate} tabIndex={-1}><Plus size={17} aria-hidden="true"/>Додати документ</button>
+    </div>
+    <RegistryFilterPanel id={panelId} open={open} animated>
+      <div className="aid-filter-grid registry-filter-grid">
         {([{key:'kind',label:'Вид документа',options:documentKindOptions},{key:'year',label:'Календарний рік',options:years.map(value=>({value,label:value}))},
-          {key:'employee',label:'Пов’язаний працівник',options:people.map(person=>({value:person.id,label:fullName(person)}))}] as const).map(field=><div className="employee-field" key={field.key}><span>{field.label}</span><Select label={field.label} value={filters[field.key]} options={[{value:'',label:'Усі'},...field.options]} searchable={field.key==='employee'} advanceOnSelect={false} onChange={value=>setFilters(current=>({...current,[field.key]:value}))}/></div>)}
-      </div></div>
-    </section>
-    {missingLinks&&<Alert variant="warning" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Оновити відомості</button>}>Відомості про окремих пов’язаних працівників недоступні. Зв’язки не видалено.</Alert>}
-    {current?.error?<Alert variant="error" action={<button type="button" onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{current.error}</Alert>
-      :!rows?<DataState kind="loading" message="Завантаження кадрових документів…"/>
-      :<section className="dashboard-panel employee-register-panel"><header className="employee-group-heading"><h2>Реєстр кадрових документів</h2><span>Знайдено: {visible.length}</span></header>
-        <DictionaryTable label="Кадрові документи" className="personnel-documents-table" filtered={filtered} columns={[sortable('issuedOn','Дата'),sortable('number','Номер'),sortable('kind','Вид документа'),sortable('title','Назва документа'),{label:'Працівник'},{label:'Дії'}]} empty={!visible.length?(rows.length?'Документів за обраними фільтрами не знайдено.':'Кадрових документів ще немає.'):undefined}>
-          {visible.map(row=><tr key={row.id}><td className="employee-date">{formatDate(row.issuedOn)}</td><td>{row.number}</td><td>{kindLabel(row)}</td><td>{row.title}</td><td>{row.employeeIds.length>1?'Кілька працівників':row.employeeIds.length?(names.get(row.employeeIds[0])??'Працівник недоступний'):'Не зазначено'}</td><td><button type="button" className="icon-button" aria-label={'Переглянути документ № '+row.number} title="Переглянути" onClick={()=>onOpen(row.id)} tabIndex={-1}><Eye size={17}/></button></td></tr>)}
-        </DictionaryTable>
-        {!visible.length&&<div className="document-empty-actions"><button type="button" className="secondary-button" onClick={rows.length?reset:onCreate} tabIndex={-1}>{rows.length?'Очистити фільтри':'Додати перший документ'}</button></div>}
-      </section>}
+          {key:'employee',label:'Працівник',options:employeeOptions}] as const).map(field=><div className="employee-field" key={field.key}><span>{field.label}</span><Select label={field.label} value={filters[field.key]} options={[{value:'',label:'Усі'},...field.options]} searchable={field.key==='employee'} advanceOnSelect={false} onChange={value=>setFilters(current=>({...current,[field.key]:value}))}/></div>)}
+      </div>
+    </RegistryFilterPanel>
+    {missingLinks&&<Alert variant="warning" action={<button type="button" onClick={()=>setRetry(value=>value+1)} tabIndex={-1}>Оновити відомості</button>}>Відомості про окремих пов’язаних працівників недоступні. Зв’язки не видалено.</Alert>}
+    <DictionaryTable label="Кадрові документи" className="personnel-documents-table journal-documents-table" filtered={filtered}
+      columns={[{...sortable('issuedOn','Дата'),width:'9.5%',className:'document-date'},{...sortable('number','Номер'),width:'10.5%',className:'document-number'},
+        {...sortable('kind','Вид документа'),width:'14.5%',className:'document-kind'},{...sortable('title','Назва документа'),width:'38%',className:'document-title'},
+        {label:'Працівник',width:'22%',className:'document-person'},{label:'Дії',width:'58px',className:'employee-actions-heading'}]}
+      loading={!rows&&!current?.error} empty={!visible.length?tableEmpty:undefined} error={current?.error} onRetry={()=>setRetry(value=>value+1)}>
+      {visible.map(row=>{
+        const linkedNames=row.employeeIds.map(id=>names.get(id)??'Працівник недоступний')
+        const employeeLabel=linkedNames.length>1?'Кілька працівників':linkedNames[0]??'Загальний документ'
+        const fullKind=row.kind==='other'?row.customKind||'Інший документ':compactKindLabels[row.kind]
+        return <tr key={row.id}>
+          <td className="document-date">{formatDate(row.issuedOn)}</td>
+          <td className="document-number" title={row.number}>{row.number}</td>
+          <td className="document-kind" title={fullKind}>{fullKind}</td>
+          <td className="document-title" title={row.title}>{row.title}</td>
+          <td className="document-person" title={linkedNames.length>1?linkedNames.join(', '):employeeLabel}>{employeeLabel}</td>
+          <td className="employee-actions-cell"><button type="button" className="table-action" aria-label={`Переглянути документ № ${row.number}`} title="Переглянути" onClick={()=>onOpen(row.id)} tabIndex={-1}><Eye size={17} aria-hidden="true"/></button></td>
+        </tr>
+      })}
+    </DictionaryTable>
   </section>
 }

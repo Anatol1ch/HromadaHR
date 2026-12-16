@@ -13,7 +13,7 @@ import LeaveRegistrationForm from '../leave/LeaveRegistrationForm'
 import type { LeaveJournalContext, RegistrationHistory } from '../leave/registry'
 
 /** Global leave journal; LeaveRecord is not a separate personnel document. */
-export default function LeaveDocumentsJournal({ navigationGuard, active }: { navigationGuard: RefObject<NavigationGuard>; active:boolean }) {
+export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenEmployeeLeave }: { navigationGuard: RefObject<NavigationGuard>; active:boolean; onOpenEmployeeLeave:(employeeId:string)=>void }) {
   const [revision, setRevision] = useState(0)
   const [employeeRevision, setEmployeeRevision] = useState(0)
   const [records, setRecords] = useState<{ revision: number; data?: LeaveRecord[]; error?: string }>()
@@ -73,10 +73,8 @@ export default function LeaveDocumentsJournal({ navigationGuard, active }: { nav
   }
 
   return <div ref={heading} tabIndex={-1} className="leave-workspace">
-    {history.error && <Alert variant="error" action={<button type="button" onClick={history.retry} tabIndex={-1}>Повторити</button>}>{history.error}</Alert>}
-    {history.loading && <DataState kind="loading" compact message="Завантаження журналу…"/>}
     <LeaveJournal active={active} records={history.records} employeeRows={people} navigationGuard={navigationGuard} history={history} context={context}
-      onChanged={refresh} onRegister={register} onResume={() => setContext(null)}/>
+      onChanged={refresh} onRegister={register} onResume={() => setContext(null)} onOpenEmployee={onOpenEmployeeLeave}/>
     {active && creating && (!currentEmployees?.data ? <Modal title="Зареєструвати відпустку" onClose={closeRegistration} returnFocus={opener.current}>
       {currentEmployees?.error ? <Alert variant="error" action={<button type="button" onClick={reloadEmployees} tabIndex={-1}>Повторити</button>}>{currentEmployees.error}</Alert>
         : <DataState kind="loading" message="Завантаження актуального переліку працівників…"/>}

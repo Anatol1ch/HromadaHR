@@ -2,7 +2,7 @@
 
 ## Компактний критичний набір 9.13.1.1
 
-Після етапу 11.1 лишилося **87 виконуваних сценаріїв node:test у 32 файлах + 1 Electron Main storage smoke = 88**. Раніше було 94 node-сценарії у 34 файлах + smoke. Вилучено 8 сценаріїв і два test-файли, що перевіряли серії/claims та структурні document–leave links. Додано один інтеграційний сценарій, який перевіряє restore бази v27, protected v28 migration та збереження документа і працівника. Жодні сценарії не приховані через skip/todo/only або винятки runner; manifest точно відповідає наявним файлам.
+Після 11.3 у наборі **88 виконуваних сценаріїв node:test у 32 файлах + 1 Electron Main storage smoke = 89**. До підетапу було 87 node-сценаріїв + smoke. Для глобального реєстру відпусток до наявного leave-presentation модуля додано одну функціональну перевірку точного відбору всіх шести видів і перетину року; косметичні перевірки UI не додавалися. Після 11.1 вилучено 8 сценаріїв і два test-файли, що перевіряли серії/claims та структурні document–leave links. Додано один інтеграційний сценарій, який перевіряє restore бази v27, protected v28 migration та збереження документа і працівника. Жодні сценарії не приховані через skip/todo/only або винятки runner; manifest точно відповідає наявним файлам.
 
 | Модуль runner | Файлів | Сценаріїв | Основні лишені гарантії |
 |---|---:|---:|---|
@@ -10,11 +10,11 @@
 | backup | 4 | 13 | Валідний WAL snapshot, дві теки й repair, ротація, immutable restore/token, захисна копія, rollback і аварійний journal recovery. |
 | personnel | 2 | 4 | Міграція збережених кадрових фактів, атомарний CRUD, appointment facts та ізоляція інших даних стажу/відпусток. |
 | seniority | 4 | 8 | Підтверджений/розрахунковий стаж, календарне підсумовування, нормативні пороги та їх прогнозування, ключова міграція й progression rank. |
-| leaves | 12 | 34 | Періодні дати, права для видів, explicit zero vs missing, FIFO/manual allocations, реєстрація/edit/cancel, rollback/overspend, річні special leave та підтвердження дитячої відпустки. |
+| leaves | 12 | 35 | Періодні дати, права для видів, exact journal type/calendar-overlap filter, explicit zero vs missing, FIFO/manual allocations, реєстрація/edit/cancel, rollback/overspend, річні special leave та підтвердження дитячої відпустки. |
 | documents | 2 | 5 | v27→v28 із збереженням документів, працівників і відпусток; ручний CRUD із дублікатами номерів; незалежне редагування реквізитів відпустки; restore v27 з міграцією; pending/idempotency форми документа. |
 | control | 2 | 3 | Read-only факти, строки/повтор задач, дедуплікація та проєктовані пороги. |
 | ui | 2 | 5 | Єдиний discard guard вкладених Modal, busy/unload guard, безпечні межі DateField→IPC та узгоджені client/Main валідації. |
-| **Разом** | **32** | **88** | 87 виконаних node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
+| **Разом** | **32** | **89** | 88 виконаних node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
 
 ### Що об'єднано або прибрано
 

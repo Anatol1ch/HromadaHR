@@ -9,6 +9,18 @@ import { leaveWorkspaceLabels, rightLabels } from '../src/components/leave/prese
 import { leaveTypes } from '../shared/leave.ts'
 
 
+test('global leave journal filters each concrete leave type while keeping calendar-year overlap', () => {
+  const records = leaveTypes.map((leaveType,index) => ({
+    id:String(index),employeeId:'employee',leaveType,startDate:'2027-12-25',endDate:'2028-01-07',orderNumber:'',usedDays:7,status:'active',
+  }))
+  for (const leaveType of leaveTypes) {
+    const rows=journalRows(records,[],{...emptyLeaveFilters,type:leaveType,year:'2028'},'startDate','desc',false,true)
+    assert.deepEqual(rows.map(row=>row.leaveType),[leaveType])
+  }
+  assert.deepEqual(journalRows(records,[],{...emptyLeaveFilters,type:'annual_main',year:'2027'},'startDate','desc',false,true).map(row=>row.leaveType),['annual_main'])
+})
+
+
 test('accounting table totals exclude proposals and keep incomplete remaining unknown', () => {
   const periods = [
     { status:'confirmed', confirmedDays:17, usedDays:5, availableDays:12 },

@@ -123,6 +123,7 @@ export default function App() {
   const control=usePersonnelControl(startupReady&&storage.state==='ready')
   useEffect(()=>{if(active==='overview')control.ensureFresh()},[active,control.ensureFresh])
   const openControlEmployee=(issue:PersonnelIssue,done:()=>void=()=>{})=>requestEmployeeNavigation(issue,++intentSequence.current,navigationGuard.current,intent=>{setEmployeeProfileLabel(undefined);setEmployeeIntent(intent);setActive('employees')},done)
+  const openEmployeeLeave=(employeeId:string)=>requestEmployeeNavigation({employeeId,tab:'leave'},++intentSequence.current,navigationGuard.current,intent=>{setEmployeeProfileLabel(undefined);setEmployeeIntent(intent);setDocumentIntent(undefined);setActive('employees')})
   useEffect(() => {
     let alive = true, pending = false, settled = false
     let timer: number | undefined
@@ -214,7 +215,7 @@ export default function App() {
         {active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
-          <DocumentsWorkspace initialIntent={documentIntent} navigationGuard={navigationGuard} /> : active === 'settings' ? <SettingsPage navigationGuard={navigationGuard}/> :
+          <DocumentsWorkspace initialIntent={documentIntent} navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> : active === 'settings' ? <SettingsPage navigationGuard={navigationGuard}/> :
           active==='overview'?<PersonnelControlOverview model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
           <DictionariesWorkspace navigationGuard={navigationGuard}/>}
       </main></DocumentNavigationContext.Provider>

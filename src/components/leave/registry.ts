@@ -18,12 +18,13 @@ export function contextualLeaveFilters(context: LeaveJournalContext): LeaveFilte
 }
 const normalize = (text: string) => text.normalize('NFC').toLocaleLowerCase('uk-UA').trim()
 export const personName = (employee: EmployeeCard) => [employee.lastName,employee.firstName,employee.middleName].filter(Boolean).join(' ')
-export function journalRows(records: LeaveRecord[], employees: EmployeeCard[], filters: LeaveFilters, key: LeaveSortKey, direction: 'asc' | 'desc', context = false) {
+export function journalRows(records: LeaveRecord[], employees: EmployeeCard[], filters: LeaveFilters, key: LeaveSortKey, direction: 'asc' | 'desc', context = false, exactType = false) {
   const people = new Map(employees.map(employee => [employee.id,employee]))
   const rows = records.filter(record => {
     const person = people.get(record.employeeId)
     const haystack = normalize((person ? personName(person) : '') + ' ' + (record.orderNumber ?? ''))
-    const typeMatches = context && filters.type !== 'other' ? !filters.type || record.leaveType === filters.type : matchesLeaveGroup(record.leaveType, filters.type)
+    const typeMatches = exactType ? !filters.type || record.leaveType === filters.type
+      : context && filters.type !== 'other' ? !filters.type || record.leaveType === filters.type : matchesLeaveGroup(record.leaveType, filters.type)
     const yearMatches = context ? !filters.year || record.startDate.slice(0, 4) === filters.year : overlapsYear(record, filters.year)
     return normalize(filters.query).split(/\s+/).every(word => haystack.includes(word)) &&
       (!filters.department || person?.department.id === filters.department) && (!filters.position || person?.position.id === filters.position) &&
