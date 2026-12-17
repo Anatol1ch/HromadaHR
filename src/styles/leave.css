@@ -381,10 +381,16 @@
   display:flex; align-items:center; gap:var(--space-1); width:auto; padding-inline:var(--space-1);
 }
 .leave-allocation-visibility-count {
-  display:inline-block; width:7ch; text-align:center; font-size:.75rem;
+  display:inline-block; min-width:4ch; width:max-content; text-align:center; font-size:.75rem;
   font-weight:650; font-variant-numeric:tabular-nums;
 }
+.leave-allocation-tools .leave-help button.leave-help-action:disabled:has(.leave-allocation-visibility-count) { opacity:1; }
 .leave-allocation-progress { flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.leave-allocation-line > .leave-allocation-progress { gap:var(--space-2); }
+.leave-allocation-ratio { font-variant-numeric:tabular-nums; line-height:1; }
+.leave-allocation-progress > svg { flex:none; }
+.leave-allocation-table tfoot :is(th,td) { padding-block:5px; vertical-align:middle; }
+.leave-allocation-table tfoot .leave-help button { width:22px; height:22px; padding:0; }
 .leave-allocation-track {
   display:inline-block; width:56px; height:5px; overflow:hidden; border-radius:999px;
   background:var(--border-surface);
@@ -404,14 +410,17 @@
   background:var(--surface-card); color:var(--color-text-secondary);
 }
 .leave-special-availability > svg { color:var(--accent-hover); flex:none; }
-.leave-special-availability > div { display:grid; gap:2px; flex:1 1 12rem; }
-.leave-special-availability small { font-size:.75rem; }
-.leave-special-availability > span { font-weight:600; }
-.leave-special-availability > .is-available { color:var(--feedback-success-text); }
+.leave-special-availability > strong { font-size:.875rem; font-weight:600; }
+.leave-special-availability > .leave-help { display:flex; align-items:center; }
+.leave-special-availability > .leave-help button { width:22px; height:22px; padding:0; }
+.leave-special-availability .leave-special-status { display:inline-flex; align-items:center; gap:var(--space-1); margin-inline-start:auto; font-size:.875rem; font-weight:600; }
+.leave-special-status.is-available { color:var(--feedback-success-text); }
+.leave-special-status.is-review, .leave-special-status.is-right { color:var(--feedback-warning-text); }
+.leave-special-status.is-error { color:var(--feedback-error-text); }
 
 .leave-system-value {
   box-sizing:border-box; display:flex; align-items:center; min-height:var(--control-height);
   padding:0 11px; border:1px solid var(--border-surface); border-radius:var(--radius-control);
-  background:var(--surface-panel); color:var(--color-text-secondary); font-size:13px;
+  background:var(--surface-panel); color:var(--color-text); font-size:13px;
   font-weight:400; font-variant-numeric:tabular-nums;
 }

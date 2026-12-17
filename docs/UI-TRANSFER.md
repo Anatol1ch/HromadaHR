@@ -1089,3 +1089,7 @@ Read-only HromadaAID `src/components/Select.tsx` на SHA `364f547200ebd63f9a2fe
 ## 11.6.3 — Використані патерни
 
 Збережено InfoSection і спільний Alert. Read-only перевірено [Alert HromadaAID](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Alert.tsx) на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Використано чинні семантичні стани HromadaHR.
+
+## 11.6.4 — Уточнення чинних патернів
+
+Повторно використано HelpTip, семантичні токени та Lucide-іконки HromadaHR для річної доступності. Нових компонентів і механізмів кадрового обліку не додано.

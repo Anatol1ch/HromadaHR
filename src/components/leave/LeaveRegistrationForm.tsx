@@ -2,7 +2,7 @@ import { allocationDraft, allocatablePeriods, futureAllocationPeriod, recommende
 import useAccountingDate from './useAccountingDate'
 import HelpTip from './HelpTip'
 import InfoSection from '../InfoSection'
-import { CalendarCheck, CalendarDays, FileText, Wallet } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CircleAlert, CircleCheck, CircleMinus, FileText, LoaderCircle, Wallet } from 'lucide-react'
 import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import type { LeaveRecord, LeaveUpdate } from '../../../shared/leave'
 import { matchesUpdate } from './corrections'
@@ -111,6 +111,16 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     (sameSavedSpecialYear
       ? specialYearState.kind !== 'used' && specialYearState.kind !== 'review'
       : eventYear >= today.slice(0,4) && selectedSpecialRight === 'has_right' && specialYearState.kind === 'available'))
+  const specialAvailabilityState = availability.status === 'error' || history.error || selectedSpecialRight === 'error' ? 'error'
+    : availability.status === 'loading' || history.loading || !specialYearState ? 'loading'
+    : specialYearState.kind === 'review' ? 'review' : specialYearState.kind === 'used' ? 'used'
+    : sameSavedSpecialYear ? 'current' : selectedSpecialRight !== 'has_right' ? 'right'
+    : !specialRegistrationAllowed ? 'review' : 'available'
+  const specialAvailabilityLabel = {
+    error: 'Не вдалося перевірити', loading: 'Перевірка…', review: 'Потребує перевірки', used: 'Використано',
+    current: 'Поточне надання', right: selectedSpecialRight === 'no_right' ? 'Права немає' : 'Право не підтверджено',
+    available: 'Доступно ' + limit + ' дн.'
+  }[specialAvailabilityState]
   const omsRegistrationAllowed=type!=='oms_service_additional'||record?.leaveType===type||currentOmsRight?.decision?.status==='has_right'
   const needsExplanation = limit === null && days !== length
   const key = JSON.stringify([employeeId, record?.id, record?.revision, type, days, start, end, retry])
@@ -377,23 +387,19 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         </>}
       </div>
       {limit !== null && <>
-        {selectedSpecialRight === 'loading' && <DataState kind="loading" compact message="Перевірка права на відпустку…"/>}
         {selectedSpecialRight === 'unknown' && !eventYear && <Alert variant="info" action={onManageType && <button type="button" className="secondary-button" disabled={busy || !!uncertain}
           onClick={event => onManageType(type, event.currentTarget)}>Керувати правом</button>}>Право не перевірено. Перевірте його перед реєстрацією.</Alert>}
         {eventYear && eventYear < today.slice(0,4) && !sameSavedSpecialYear && <Alert variant="info">Поточний статус права не підтверджує доступність за минулий рік.</Alert>}
         {history.error && <Alert variant="error" action={<button type="button" onClick={history.retry}>Повторити</button>}>Не вдалося перевірити історію надань.</Alert>}
         {eventYear && <div className="leave-special-availability">
           <CalendarCheck size={19} aria-hidden="true"/>
-          <div><strong>Доступність у {eventYear} році</strong><small>Одне надання повної тривалості за рік початку.</small></div>
-          <span className={specialRegistrationAllowed && !sameSavedSpecialYear ? 'is-available' : ''}>
-            {availability.status === 'error' || history.error ? 'Не вдалося перевірити' :
-              availability.status === 'loading' || history.loading || !specialYearState ? 'Перевірка…' :
-              specialYearState.kind === 'review' ? 'Потребує перевірки' :
-              specialYearState.kind === 'used' ? 'Використано' :
-              sameSavedSpecialYear ? 'Поточне надання' :
-              selectedSpecialRight === 'no_right' ? 'Права немає' :
-              selectedSpecialRight !== 'has_right' ? 'Право не підтверджено' :
-              eventYear < today.slice(0,4) ? 'Потребує перевірки' : 'Доступно ' + limit + ' дн.'}
+          <strong>Доступність у {eventYear} році</strong>
+          <HelpTip keyboardAccessible label="Правила річної доступності" text={`Відпустка надається повною тривалістю (${limit} календарних днів) один раз за календарний рік початку. Перехід через межу року не змінює року обліку`}/>
+          <span className={'leave-special-status is-' + specialAvailabilityState} role="status">
+            {specialAvailabilityState === 'available' ? <CircleCheck size={16} aria-hidden="true"/>
+              : specialAvailabilityState === 'loading' ? <LoaderCircle size={16} className="formation-spinner" aria-hidden="true"/>
+              : specialAvailabilityState === 'used' || specialAvailabilityState === 'current' ? <CircleMinus size={16} aria-hidden="true"/>
+              : <CircleAlert size={16} aria-hidden="true"/>}{specialAvailabilityLabel}
           </span>
           {!sameSavedSpecialYear && (selectedSpecialRight === 'unknown' || selectedSpecialRight === 'no_right') && onManageType &&
             <button type="button" className="secondary-button" disabled={busy || !!uncertain}
@@ -420,7 +426,6 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       {type === 'study_leave' && <label className="recipient-field">Підстава надання<ValidatedTextarea required maxLength={1000} disabled={busy || !!uncertain}
         placeholder="Наприклад, довідка-виклик № 12 від 01.02.2027" value={grantBasis} onChange={event => setGrantBasis(event.target.value)} /></label>}
       {limit !== null && <>
-        {limit !== null && <p className="leave-muted">Повна тривалість — {limit} календарних днів; один активний запис за рік початку. Перехід через межу року відноситься до року початку.</p>}
         {limit !== null && days > limit && <Alert variant="warning">Для цього виду допустимо не більше {limit} календарних днів.</Alert>}
       </>}
       </InfoSection>

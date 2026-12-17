@@ -43,7 +43,8 @@ export default function LeaveAllocationSection({ preview, drafts, days, today, m
       <HelpTip label={visibilityDescription} text={visibilityDescription} onClick={() => setShowAll(!showAll)}
         disabled={disabled || editing || !hidden} keyboardAccessible pressed={showAll || editing}
         icon={<><span aria-hidden="true">{showAll || editing ? <EyeOff size={20}/> : <Eye size={20}/>}</span>
-          <span className="leave-allocation-visibility-count" aria-hidden="true">{visibleCount}/{periods.length}</span></>}/>
+          <span className="leave-allocation-visibility-count" aria-hidden="true"
+            style={{ minWidth: `max(4ch, ${String(periods.length).length * 2 + 1}ch)` }}>{visibleCount}/{periods.length}</span></>}/>
       {divider}
       {action(editing ? 'Вийти з режиму коригування' : 'Коригувати розподіл', <Pencil size={20}/>, () => setEditing(!editing), disabled || !periods.length, editing)}
       {divider}
@@ -53,7 +54,7 @@ export default function LeaveAllocationSection({ preview, drafts, days, today, m
       <div className="leave-allocation-line" aria-live="polite"><strong>{label}</strong>
         <span className={'leave-allocation-progress leave-allocation-' + tone}>
           <span className="leave-allocation-track" aria-hidden="true"><span style={{ width: progress + '%' }}/></span>
-          <span aria-hidden="true">{preview.valid ? preview.debit : '—'} / {days}</span>
+          <span className="leave-allocation-ratio" aria-hidden="true">{preview.valid ? preview.debit : '—'}/{days}</span>
           {preview.complete ? <CircleCheck size={16} aria-hidden="true"/> : tone === 'error'
             ? <CircleAlert size={16} aria-hidden="true"/> : <TriangleAlert size={16} aria-hidden="true"/>}
           {!preview.complete && preview.state !== 'shortfall' && <span>{status}</span>}
@@ -67,7 +68,9 @@ export default function LeaveAllocationSection({ preview, drafts, days, today, m
         { label: 'Обліковий період', width: '40%' }, { label: 'Доступно', width: '20%' },
         { label: 'Списати', width: '20%' }, { label: 'Залишиться', width: '20%' }
       ]} footer={<tr className="leave-accounting-totals"><th scope="row" title="Підсумок за всіма допустимими підтвердженими періодами незалежно від видимості">
-        <span className="leave-accounting-total-label"><Wallet size={16} aria-hidden="true"/> Усього ({periods.length})</span>
+        <span className="leave-accounting-total-label"><Wallet size={16} aria-hidden="true"/> Усього
+          {rows.length < periods.length && <HelpTip keyboardAccessible label="Періоди підсумку"
+            text={'Підсумок враховує всі ' + periods.length + ' доступних періодів, незалежно від їх видимості.'}/>}</span>
         <span className="leave-allocation-sr">Підсумок за всіма допустимими підтвердженими періодами незалежно від видимості.</span></th>
         <td>{preview.available}</td><td className={preview.state === 'excess' ? 'leave-allocation-error' : undefined}>{preview.entered ?? '—'}</td><td>{preview.remaining ?? '—'}</td></tr>}>
         {rows.length === 0 && !infoPeriod && <tr><td colSpan={4}>Немає запланованих списань.</td></tr>}
