@@ -1,12 +1,16 @@
+import { Ban, CalendarArrowDown, CalendarArrowUp, CalendarRange, CircleMinus, FileText, History, MessageSquareText, TriangleAlert, Wallet, type LucideIcon } from 'lucide-react'
+import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import LeaveRecordView from './LeaveRecordView'
-import HelpTip from './HelpTip'
+import LeaveTypeIcon from './LeaveTypeIcon'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { LeaveRecord, PeriodBalance } from '../../../shared/leave'
 import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName, personnelMessage } from '../../employees/model'
 import { formatDate, formatDateTime } from '../../lib/dates'
 import Alert from '../Alert'
-import ConfirmDialog from '../ConfirmDialog'
+import AsyncActionButton from '../AsyncActionButton'
+import InfoItem from '../InfoItem'
+import InfoSection from '../InfoSection'
 import DataState from '../DataState'
 import Modal from '../Modal'
 import { ValidatedTextarea } from '../ValidatedInput'
@@ -14,6 +18,7 @@ import { notifySystemToast } from '../SystemToastHost'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
 import LeaveRegistrationForm from './LeaveRegistrationForm'
 import { leaveLabels } from './presentation'
+import { formatLeaveDays } from './summary'
 import { leaveRecordBelongsToEmployee, type RegistrationHistory } from './registry'
 
 export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, onChanged, history, expectedEmployeeId }: {
@@ -69,6 +74,16 @@ export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, 
       <LeaveRecordView record={record} employee={employee} balances={balances} />
     </Modal>
   }
+  if (data.record.status === 'cancelled' && kind === 'cancel') return <Modal title="Реєстрацію вже скасовано" onClose={refreshAndClose}
+    className="leave-cancel-dialog" returnFocus={opener.current}
+    footer={<div className="leave-dialog-actions"><button type="button" className="secondary-button" onClick={refreshAndClose}>Закрити</button></div>}>
+    <div className="leave-cancel-content">
+      <InfoSection title="Скасування" icon={<CircleMinus size={17}/>}>
+        <p className="leave-cancel-history">{data.record.cancelledAt ? formatDateTime(data.record.cancelledAt).split(' ')[0] : 'Не зазначено'}</p>
+        <p className="leave-cancel-history">{data.record.cancelReason || 'Причину не зазначено'}</p>
+      </InfoSection>
+    </div>
+  </Modal>
   if (data.record.status === 'cancelled') return <Modal title="Реєстрацію вже скасовано" onClose={refreshAndClose}>
     <p>{data.record.cancelReason ?? 'Причину не зазначено у старому записі.'}</p>
     <p>{formatDateTime(data.record.cancelledAt)}</p>
@@ -77,11 +92,21 @@ export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, 
   return kind === 'edit' ? <LeaveRegistrationForm employeeId={data.employee.id} employeeName={fullName(data.employee)}
     hireDate={data.employee.hireDate} initialType={data.record.leaveType} record={data.record} navigationGuard={navigationGuard}
     onClose={refreshAndClose} onSaved={changed} onReloadRecord={reload} returnFocus={opener.current} history={history} savedBalances={data.balances} /> :
-    <CancelRegistration record={data.record} employeeName={fullName(data.employee)} navigationGuard={navigationGuard} onClose={refreshAndClose} onChanged={changed} />
+    <CancelRegistration record={data.record} employeeName={fullName(data.employee)} navigationGuard={navigationGuard}
+      returnFocus={opener.current} onClose={refreshAndClose} onChanged={changed} />
 }
 
-function CancelRegistration({ record, employeeName, navigationGuard, onClose, onChanged }: {
+function CancelMetric({ icon: Icon, label, value, accent = false }: {
+  icon: LucideIcon; label: string; value: string; accent?: boolean
+}) {
+  return <div className={'leave-cancel-metric' + (accent ? ' is-accent' : '')}>
+    <Icon size={18} aria-hidden="true"/><dl><InfoItem label={label} value={value}/></dl>
+  </div>
+}
+
+function CancelRegistration({ record, employeeName, navigationGuard, returnFocus, onClose, onChanged }: {
   record: LeaveRecord; employeeName: string; navigationGuard: RefObject<NavigationGuard>
+  returnFocus: HTMLElement | null
   onClose: () => void; onChanged: () => void
 }) {
   const [reason, setReason] = useState('')
@@ -108,7 +133,7 @@ function CancelRegistration({ record, employeeName, navigationGuard, onClose, on
     } catch { if (alive.current) setError('Перевірка фактичного запису недоступна. Повторіть перевірку.') }
   }
   async function execute(checkOnly = false) {
-    if (pending.current) return
+    if (pending.current || (!checkOnly && (!reason.trim() || uncertain || stale))) return
     pending.current = true; setBusy(true); setError('')
     try {
       if (checkOnly) { await verify(); return }
@@ -123,15 +148,41 @@ function CancelRegistration({ record, employeeName, navigationGuard, onClose, on
     } catch { await verify() }
     finally { pending.current = false; if (alive.current) setBusy(false) }
   }
-  return <ConfirmDialog title="Скасувати реєстрацію відпустки?" confirmLabel="Скасувати реєстрацію" busyLabel="Скасовуємо…" asyncFeedback
-    message={<div ref={owner} className="leave-layout">
-      <p><strong>{employeeName}</strong> <HelpTip label="Що означає скасування" text="Реєстрація залишається в журналі. Списані за нею дні знову доступні. Скасування запису не скасовує виданий кадровий документ." /></p>
-      <p>{leaveLabels[record.leaveType]} · {formatDate(record.startDate)}–{formatDate(record.endDate)} · {record.usedDays} днів</p>
-      {(record.orderNumber || record.orderDate) && <Alert variant="warning">Скасування реєстрації в HromadaHR саме собою не скасовує виданий кадровий документ.</Alert>}
-      <label className="recipient-field">Причина скасування<ValidatedTextarea required maxLength={1000} value={reason} disabled={busy || uncertain}
-        onChange={event => setReason(event.target.value)} /></label>
-      {uncertain && <button type="button" className="secondary-button" disabled={busy} onClick={() => void execute(true)} tabIndex={-1}>Перевірити фактичний результат</button>}
-    </div>}
-    confirmDisabled={!reason.trim() || busy || uncertain || stale} error={error}
-    onCancel={() => close(onClose)} onConfirm={() => execute()} />
+  return <Modal title="Скасування реєстрації відпустки" className="leave-cancel-dialog" busy={busy}
+    onClose={() => close(onClose)} returnFocus={returnFocus}
+    footer={<div className="leave-dialog-actions">
+      <button type="button" className="secondary-button" disabled={busy} onClick={() => close(onClose)}>Закрити</button>
+      <AsyncActionButton className="danger-button" icon={<Ban size={17} aria-hidden="true"/>}
+        label="Скасувати реєстрацію" pendingLabel="Скасовуємо…" pending={busy}
+        disabled={!reason.trim() || uncertain || stale} onClick={() => void execute()}/>
+    </div>}>
+    <div ref={owner} className="leave-cancel-content">
+      <InfoSection title={leaveLabels[record.leaveType]} icon={<LeaveTypeIcon type={record.leaveType}/>}>
+        <dl className="leave-cancel-employee"><InfoItem label="Працівник" value={employeeName}/></dl>
+        <div className="leave-cancel-metrics">
+          <CancelMetric icon={CalendarArrowDown} label="Початок" value={formatDate(record.startDate)}/>
+          <CancelMetric icon={CalendarArrowUp} label="Завершення" value={formatDate(record.endDate)}/>
+          <CancelMetric icon={CalendarRange} label="Тривалість" value={formatLeaveDays(record.usedDays)} accent/>
+        </div>
+      </InfoSection>
+      <InfoSection title="Наслідки скасування" icon={<TriangleAlert size={17}/>} className="leave-cancel-effects">
+        <ul>
+          <li><History size={17} aria-hidden="true"/><span>Запис залишиться в реєстрі зі статусом «Скасовано».</span></li>
+          {isPeriodLeave(record.leaveType) && record.allocations.some(item => item.days > 0) &&
+            <li><Wallet size={17} aria-hidden="true"/><span>Списані дні знову будуть доступні для використання.</span></li>}
+          {specialLeaveLimit(record.leaveType) !== null &&
+            <li><Wallet size={17} aria-hidden="true"/><span>Запис більше не враховуватиметься як активне річне надання.</span></li>}
+          {(record.orderNumber || record.orderDate) &&
+            <li><FileText size={17} aria-hidden="true"/><span>Видане розпорядження не скасовується автоматично.</span></li>}
+        </ul>
+      </InfoSection>
+      <InfoSection title="Причина скасування" icon={<MessageSquareText size={17}/>}>
+        <ValidatedTextarea className="leave-cancel-reason-input" aria-label="Причина скасування" required maxLength={1000} rows={3}
+          placeholder="Зазначте причину скасування реєстрації відпустки..." value={reason} disabled={busy || uncertain}
+          onChange={event => setReason(event.target.value)}/>
+      </InfoSection>
+      {error && <Alert variant="error">{error}</Alert>}
+      {uncertain && <button type="button" className="secondary-button" disabled={busy} onClick={() => void execute(true)}>Перевірити фактичний результат</button>}
+    </div>
+  </Modal>
 }

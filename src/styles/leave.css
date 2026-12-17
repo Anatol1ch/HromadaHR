@@ -316,6 +316,45 @@
 .leave-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-2); }
 .leave-dialog-actions button { height:auto; min-height:var(--control-height-compact); max-width:100%; white-space:normal; }
 
+.leave-cancel-dialog .leave-cancel-content { display:grid; gap:var(--space-3); min-width:0; }
+.leave-cancel-dialog .info-section > .info-section-heading {
+  padding-bottom:var(--space-2); border-bottom:2px solid color-mix(in srgb,var(--accent) 40%,transparent);
+}
+.leave-cancel-dialog .info-section-icon .leave-type-icon {
+  background:transparent; color:var(--accent); width:18px; height:18px; flex-basis:18px;
+}
+.leave-cancel-dialog .leave-cancel-employee, .leave-cancel-dialog .leave-cancel-metric {
+  margin:0; min-width:0; background:var(--surface-card); border:1px solid var(--border-surface); border-radius:var(--radius-control);
+}
+.leave-cancel-dialog .leave-cancel-employee .info-item { text-align:center; }
+.leave-cancel-dialog .leave-cancel-employee dd { font-size:1.125rem; font-weight:650; }
+.leave-cancel-dialog .leave-cancel-metrics {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap:var(--space-2);
+}
+.leave-cancel-dialog .leave-cancel-metric { display:grid; justify-items:center; align-content:center; padding-top:var(--space-2); color:var(--accent); }
+.leave-cancel-dialog .leave-cancel-metric dl { margin:0; min-width:0; }
+.leave-cancel-dialog .leave-cancel-metric .info-item { text-align:center; }
+.leave-cancel-dialog .leave-cancel-metric dd { font-size:15px; font-weight:600; }
+.leave-cancel-dialog .leave-cancel-metric.is-accent { background:var(--accent-soft); border-color:var(--border-accent); color:var(--accent-hover); }
+.leave-cancel-dialog .leave-cancel-metric.is-accent .info-item { background:transparent; color:var(--accent-hover); }
+.leave-cancel-dialog .leave-cancel-effects {
+  background:var(--feedback-warning-bg); border-color:var(--feedback-warning-border); color:var(--feedback-warning-text);
+}
+.leave-cancel-dialog .leave-cancel-effects .info-section-icon { color:var(--feedback-warning-text); }
+.leave-cancel-dialog .leave-cancel-effects > .info-section-heading { border-color:var(--feedback-warning-border); }
+.leave-cancel-dialog .leave-cancel-effects ul { display:grid; gap:var(--space-2); list-style:none; margin:0; padding:0; }
+.leave-cancel-dialog .leave-cancel-effects li { display:flex; align-items:flex-start; gap:var(--space-2); font-size:.875rem; line-height:1.45; }
+.leave-cancel-dialog .leave-cancel-effects li svg { flex:none; margin-top:2px; }
+.leave-cancel-dialog .leave-cancel-reason-input {
+  box-sizing:border-box; width:100%; min-width:0; resize:vertical; padding:var(--space-2) var(--space-3);
+  border:1px solid var(--border-standard); border-radius:var(--radius-control); background:var(--surface-card);
+  color:var(--color-text-control); font:inherit; font-size:13px; line-height:1.5;
+}
+.leave-cancel-dialog .leave-cancel-reason-input:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
+.leave-cancel-dialog .leave-cancel-reason-input:disabled { background:var(--surface-disabled); color:var(--color-text-disabled); }
+.leave-cancel-dialog .leave-cancel-reason-input[aria-invalid="true"] { border-color:var(--border-error); }
+.leave-cancel-dialog .leave-cancel-history { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+
 .leave-summary-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:var(--space-2); min-width:0; }
 .leave-registration .leave-right-notice { align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-3); margin:0; }
 .leave-registration .secondary-button.leave-confirm-period { min-height:var(--control-height-compact); white-space:normal; }

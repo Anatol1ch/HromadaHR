@@ -418,3 +418,7 @@ Read-only перевірено [src/components/DictionaryTable.tsx](https://gith
 ## 11.6.5 — Представлення відпустки
 
 Read-only перевірено [Modal](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Modal.tsx) та [DictionaryTable](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/DictionaryTable.tsx) на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Збережено адаптовані компоненти HromadaHR та його семантичні токени; предметні відомості відпустки формуються локальним представленням.
+
+## 11.6.5.2 — Діалог скасування
+
+[Modal](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Modal.tsx) і [ConfirmDialog](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/ConfirmDialog.tsx) перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Для предметної композиції використано чинний Modal HromadaHR з його захистами та локальними кадровими секціями.
