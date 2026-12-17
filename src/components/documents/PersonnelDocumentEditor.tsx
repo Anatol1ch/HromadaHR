@@ -113,7 +113,6 @@ function DocumentForm({record,people,peopleError,reloadPeople,reloadRecord,...pr
             :<div ref={employeeField} className="recipient-field employee-field"><Select label="Працівник документа" searchable value={draft.employeeIds[0]??''} options={[{value:'',label:'Загальний документ'},...people.map(person=>({value:person.id,label:fullName(person),description:person.position.name+' · '+person.department.name,searchText:person.position.name+' '+person.department.name}))]} advanceOnSelect={false} disabled={locked} onChange={value=>setDraft(v=>selectDocumentEmployee(v,value))} onClear={()=>setDraft(v=>selectDocumentEmployee(v,''))} clearLabel="Очистити вибір працівника"/></div>}
           {missing&&<Alert variant="warning" action={<button type="button" disabled={busy} onClick={reloadPeople}>Оновити перелік</button>}>Збереженого працівника не знайдено. Перевірте зв’язок перед збереженням.</Alert>}
           {!people.length&&<p className="employee-hint">Працівників ще немає. Документ можна зберегти без прив’язки до особи.</p>}
-          {!draft.employeeIds.length&&<p className="employee-hint">Оберіть працівника, якщо документ стосується конкретної особи.</p>}
         </>}
       </InfoSection>
     </form>

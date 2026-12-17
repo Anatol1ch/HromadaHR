@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Trash2, TriangleAlert } from 'lucide-react'
+import { Files, ShieldCheck, Trash2, TriangleAlert, UsersRound } from 'lucide-react'
 import type { PersonnelDocument } from '../../../shared/documents'
 import type { EmployeeCard } from '../../../shared/personnel'
-import { fullName } from '../../employees/model'
 import Alert from '../Alert'
 import AsyncActionButton from '../AsyncActionButton'
 import DataState from '../DataState'
@@ -11,7 +10,7 @@ import Modal from '../Modal'
 import { notifySystemToast } from '../SystemToastHost'
 import type { NavigationGuard } from '../employees/useUnsavedChanges'
 import PersonnelDocumentEditor from './PersonnelDocumentEditor'
-import PersonnelDocumentView, { DocumentIdentity } from './PersonnelDocumentView'
+import PersonnelDocumentView, { DocumentAssociation, DocumentIdentity } from './PersonnelDocumentView'
 import { documentMessage } from './model'
 import { documentDeletionOutcome, uncertainDocumentResult } from './mutations'
 
@@ -119,14 +118,15 @@ function DocumentReadAction({ id, kind, returnFocus, onClose, onDeleted }: {
       current.error ? <Alert variant="error" action={<button type="button" onClick={reload}>Повторити</button>}>{current.error}</Alert> :
       record && (kind === 'view' ? <PersonnelDocumentView record={record} people={current.people ?? []}/> :
         <div className="document-delete-content">
-          <DocumentIdentity record={record}/>
-          <p className="document-delete-person">{record.employeeIds.length
-            ? record.employeeIds.map(personId => { const person = current.people?.find(p => p.id === personId); return person ? fullName(person) : 'Працівник недоступний' }).join('; ')
-            : 'Загальний документ'}</p>
+          <DocumentIdentity record={record}>
+            <DocumentAssociation record={record} people={current.people ?? []}/>
+          </DocumentIdentity>
           <InfoSection className="document-delete-effects" title="Наслідки видалення" icon={<TriangleAlert size={17}/>}>
-            <p>{record.employeeIds.length
-              ? 'Запис буде видалено з реєстру та особових карток пов’язаних працівників. Юридична чинність документа не зміниться.'
-              : 'Запис буде видалено з реєстру. Юридична чинність документа не зміниться.'}</p>
+            <ul>
+              <li><Files size={17} aria-hidden="true"/>Запис буде видалено з реєстру.</li>
+              {!!record.employeeIds.length && <li><UsersRound size={17} aria-hidden="true"/>Документ більше не відображатиметься в особових картках пов’язаних працівників.</li>}
+              <li><ShieldCheck size={17} aria-hidden="true"/>Юридична чинність документа не зміниться.</li>
+            </ul>
           </InfoSection>
         </div>)}
     {error && <Alert variant="error">{error}</Alert>}

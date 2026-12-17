@@ -302,7 +302,6 @@
 .leave-recent-table { min-width:490px; }
 .leave-layout :is(.leave-recent-table, .leave-registration .leave-table) .leave-days-column { text-align:center; }
 .leave-registration .leave-days-field { margin-inline:auto; }
-.leave-registration textarea { font-family:inherit; }
 .leave-record-card .leave-days-column { text-align:center; }
 .leave-record-status { display:inline-block; max-width:100%; padding:2px 7px; border-radius:var(--radius-control); font-size:11px; font-weight:600; }
 .leave-record-status.is-active { background:var(--feedback-success-bg); color:var(--feedback-success-text); }

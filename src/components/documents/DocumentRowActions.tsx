@@ -1,13 +1,13 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react'
-import HelpTip from '../leave/HelpTip'
+import RegistryActionButton from '../RegistryActionButton'
 import type { DocumentActionKind } from './PersonnelDocumentAction'
 
 export default function DocumentRowActions({ id, number, onOpen }: {
   id: string; number: string; onOpen: (kind: DocumentActionKind, id: string) => void
 }) {
   return <div className="registry-row-actions document-row-actions">
-    <HelpTip label={`Переглянути документ № ${number}`} text="Переглянути" icon={<Eye size={17}/>} onClick={() => onOpen('view', id)}/>
-    <HelpTip label={`Редагувати документ № ${number}`} text="Редагувати" icon={<Pencil size={17}/>} onClick={() => onOpen('edit', id)}/>
-    <HelpTip label={`Видалити запис документа № ${number}`} text="Видалити запис" icon={<Trash2 size={17}/>} onClick={() => onOpen('delete', id)}/>
+    <RegistryActionButton label={`Переглянути документ № ${number}`} icon={<Eye size={17} aria-hidden="true"/>} onClick={() => onOpen('view', id)}/>
+    <RegistryActionButton label={`Редагувати документ № ${number}`} icon={<Pencil size={17} aria-hidden="true"/>} onClick={() => onOpen('edit', id)}/>
+    <RegistryActionButton label={`Видалити запис документа № ${number}`} icon={<Trash2 size={17} aria-hidden="true"/>} destructive onClick={() => onOpen('delete', id)}/>
   </div>
 }

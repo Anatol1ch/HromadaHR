@@ -1125,3 +1125,7 @@ Read-only HromadaAID `src/components/Select.tsx` на SHA `364f547200ebd63f9a2fe
 ## 11.7 — Кадрові документи
 
 Read-only HromadaAID `src/components/DecisionFormModal.tsx` перевірено на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Використано чинний HR Modal із власним захистом чернетки, AsyncActionButton та прийняті композиції відпусток. Предметні контракти реєстру залишилися незмінними.
+
+## 11.7.1 — Уточнення патернів
+
+Повторно використано семантичні токени HromadaHR, InfoSection та чинну композицію наслідків скасування. RegistryActionButton забезпечує спільну геометрію дій документів і відпусток. Read-only перевірено HromadaAID [ConfirmDialog](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/ConfirmDialog.tsx) на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Його універсальне підтвердження збережено без змін, для контекстних дій використано локальний HR-патерн.

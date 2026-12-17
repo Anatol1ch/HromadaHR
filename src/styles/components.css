@@ -435,6 +435,17 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   outline:none; box-shadow:none; border:0; background:transparent;
 }
 
+/* Contextual actions in leave and document registries. */
+.registry-action-button {
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  width:32px; height:32px; padding:0; border:0; border-radius:var(--radius-control);
+  background:transparent; color:var(--color-text-secondary);
+}
+.registry-action-button svg { display:block; flex:none; }
+.registry-action-button.is-destructive { color:var(--feedback-error-text); }
+.registry-action-button:hover:not(:disabled) { background:var(--surface-panel); }
+.registry-action-button:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
+
 /* Local presentations keep other confirmation dialogs unchanged. */
 .confirm-dialog-leave-summary { width:min(660px,100%); }
 .confirm-dialog-leave-summary .app-modal-header > div { display:block; }

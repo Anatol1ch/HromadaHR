@@ -81,7 +81,7 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
           <td className="document-kind" title={fullKind}>{fullKind}</td>
           <td className="document-title" title={row.title}>{row.title}</td>
           <td className="document-person" title={linkedNames.length>1?linkedNames.join(', '):employeeLabel}>{employeeLabel}</td>
-          <td className="employee-actions-cell"><div className="registry-row-actions"><DocumentRowActions id={row.id} number={row.number} onOpen={onOpen}/></div></td>
+          <td className="employee-actions-cell"><DocumentRowActions id={row.id} number={row.number} onOpen={onOpen}/></td>
         </tr>
       })}
     </DictionaryTable>

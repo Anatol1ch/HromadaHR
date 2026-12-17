@@ -8,7 +8,7 @@ import DictionaryTable from '../DictionaryTable'
 import SearchField from '../SearchField'
 import Select from '../Select'
 import RegistryFilterPanel from '../RegistryFilterPanel'
-import HelpTip from './HelpTip'
+import RegistryActionButton from '../RegistryActionButton'
 import LeaveRecordAction from './LeaveRecordAction'
 import LeaveStatus from './LeaveStatus'
 import { leaveLabels, leaveGroupOptions, leaveOptions, specialOptions } from './presentation'
@@ -77,8 +77,8 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
     const person=people.get(record.employeeId)
     const fullPersonName=person?personName(person):'Працівник недоступний'
     const controls=<div className="registry-row-actions">
-      <HelpTip label="Переглянути відпустку" text="Переглянути" icon={<Eye size={17}/>} onClick={()=>setAction({id:record.id,kind:'view'})}/>
-      {record.status==='active'&&<><HelpTip label="Редагувати відпустку" text="Редагувати" icon={<Pencil size={16}/>} onClick={()=>setAction({id:record.id,kind:'edit'})}/><HelpTip label="Скасувати реєстрацію" text="Скасувати реєстрацію" icon={<Ban size={16}/>} onClick={()=>setAction({id:record.id,kind:'cancel'})}/></>}
+      <RegistryActionButton label="Переглянути відпустку" icon={<Eye size={17} aria-hidden="true"/>} onClick={()=>setAction({id:record.id,kind:'view'})}/>
+      {record.status==='active'&&<><RegistryActionButton label="Редагувати відпустку" icon={<Pencil size={17} aria-hidden="true"/>} onClick={()=>setAction({id:record.id,kind:'edit'})}/><RegistryActionButton label="Скасувати реєстрацію відпустки" icon={<Ban size={17} aria-hidden="true"/>} destructive onClick={()=>setAction({id:record.id,kind:'cancel'})}/></>}
     </div>
     if(globalJournal) return <tr key={record.id} className={record.status==='cancelled'?'leave-cancelled-row':''}>
       <td className="leave-global-person" title={fullPersonName}>{person&&onOpenEmployee
