@@ -168,6 +168,11 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 .app-select-option[data-active="true"] { background: var(--accent-soft); }
 .app-select-option[aria-selected="true"] { color: var(--accent-hover); font-weight: 600; }
 .app-select-option[aria-disabled="true"] { opacity: .5; cursor: default; }
+.app-select-trailing { margin-inline-start:auto; flex:none; font-size:12px; font-weight:600; white-space:nowrap; }
+.app-select-trailing.is-positive { color:var(--feedback-success-text); }
+.app-select-trailing.is-muted { color:var(--color-text-muted); }
+.app-select-trailing.is-review { color:var(--color-text-secondary); }
+.app-select-option:has(.app-select-trailing) > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .app-select-empty { padding: 17px 10px; color: var(--color-text-secondary); text-align: center; }
 .dictionary-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; }
 .dictionary-toolbar-heading { flex: 0 1 auto; min-width: 0; }

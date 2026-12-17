@@ -7,6 +7,33 @@ import { leaveAttentionPresentation } from '../src/components/leave/presentation
 import { changedLeaveRights, effectiveLeaveRightStatus } from '../src/components/leave/rights-draft.ts'
 import { leaveWorkspaceLabels, rightLabels } from '../src/components/leave/presentation.ts'
 import { leaveTypes } from '../shared/leave.ts'
+import { leaveAvailability } from '../src/components/leave/leave-availability.ts'
+
+test('availability distinguishes confirmed, incomplete and historical balances and OMS decisions', () => {
+  const data = { employeeId:'e', rights:[{leaveType:'children_social_additional',status:'no_right'}],
+    omsServiceProjection:{rightDecision:{status:'not_applicable'}}, records:[], proposals:[],
+    balances:[{id:'p',leaveType:'children_social_additional',periodStart:'2027-01-01',availableDays:7,confirmedDays:10,usedDays:3}] }
+  const options = leaveAvailability(data,'2028-02-01')
+  assert.equal(options.find(o=>o.value==='children_social_additional').trailing.text,'Історичний · 7 дн.')
+  assert.equal(options.some(o=>o.value==='oms_service_additional'),false)
+  assert.equal(options.find(o=>o.value==='annual_main').trailing.text,'Не підтверджено')
+  data.balances.push({id:'a',leaveType:'annual_main',periodStart:'2027-01-01',availableDays:0,confirmedDays:10,usedDays:10})
+  assert.equal(leaveAvailability(data,'2028-02-01').find(o=>o.value==='annual_main').trailing.text,'0 дн.')
+  data.omsServiceProjection.rightDecision.status='requires_review'
+  assert.equal(leaveAvailability(data,'2028-02-01').find(o=>o.value==='oms_service_additional').trailing.text,'Потребує перевірки')
+})
+
+test('annual availability excludes cancelled and edited records and respects the selected year', () => {
+  const record={id:'r',employeeId:'e',leaveType:'veteran_special_leave',startDate:'2027-01-01',endDate:'2027-01-14',usedDays:14,status:'active'}
+  const data={employeeId:'e',rights:[{leaveType:record.leaveType,status:'has_right'}],balances:[],proposals:[],
+    omsServiceProjection:{rightDecision:{status:'no_right'}},records:[record]}
+  const state=(date,editing)=>leaveAvailability(data,date,editing).find(o=>o.value===record.leaveType).trailing.text
+  assert.equal(state('2027-01-01'),'Використано')
+  assert.equal(state('2028-01-01'),'14 дн.')
+  assert.equal(state('2027-01-01',record),'14 дн.')
+  record.status='cancelled'
+  assert.equal(state('2027-01-01'),'14 дн.')
+})
 
 
 test('global leave journal filters each concrete leave type while keeping calendar-year overlap', () => {

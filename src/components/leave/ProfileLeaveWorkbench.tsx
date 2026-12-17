@@ -190,7 +190,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
       onChanged={refresh} onOpenHistory={managerFromRegistration ? undefined : openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
 
     {creating && <LeaveRegistrationForm employeeId={employeeId} employeeName={fullName(employee)} hireDate={employee.hireDate}
-      initialType={preferredType} navigationGuard={navigationGuard} history={history} returnFocus={registrationOpener.current}
+      initialType={preferredType} navigationGuard={navigationGuard} history={history} workspaceData={data} returnFocus={registrationOpener.current}
       managementOpen={managerFromRegistration} onManageType={manageFromRegistration}
       onClose={closeRegistration} onSaved={() => {
         closeRegistration()

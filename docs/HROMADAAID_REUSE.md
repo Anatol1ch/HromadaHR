@@ -402,3 +402,7 @@ Read-only перевірено HromadaAID `src/components/Alert.tsx` і `src/sty
 - Рішення: повторно використати HR `EmployeeRegistry`, профільний `LeaveJournal`, `RegistryFilterPanel`, `DictionaryTable`, поля, токени й стилі. Не переносити AID код, server/auth моделі, типи даних або структуру реєстру.
 - Обґрунтування: глобальний HR журнал має власні календарні перетини, правила дій, контекстну навігацію та багатопрацівникові документальні зв'язки.
 - Стан: read-only оцінку виконано; реалізовано лише в HromadaHR, без runtime-залежності від AID.
+
+## 11.5 — Select
+
+Read-only перевірено `src/components/Select.tsx` HromadaAID на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Джерело підтримує renderOption/renderValue. Для HR додано необов’язковий trailing-текст із семантичним станом, збережено стандартний Check та поведінку решти списків. Код AID не копіювався.

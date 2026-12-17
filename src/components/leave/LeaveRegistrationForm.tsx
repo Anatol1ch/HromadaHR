@@ -6,10 +6,9 @@ import InfoItem from '../InfoItem'
 import { CalendarDays, FileText, List, Wallet } from 'lucide-react'
 import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import type { LeaveRecord, LeaveUpdate } from '../../../shared/leave'
-import type { OmsServiceLeaveRightDecision } from '../../../shared/service-leave-calculations'
 import { matchesUpdate } from './corrections'
 import { useEffect, useId, useRef, useState, type RefObject, type ReactNode, type FormEvent } from 'react'
-import type { AllocationProposal, ConfirmedLeavePeriod, InitialBalanceReview, LeaveRegistration, LeaveType, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
+import type { AllocationProposal, LeaveRegistration, LeaveType, PeriodBalance, PeriodLeaveType } from '../../../shared/leave'
 import { calendarDays } from '../../../shared/leave-calculations'
 import { formatDate, formatDateInput, parseDateInput } from '../../lib/dates'
 import { personnelMessage } from '../../employees/model'
@@ -26,18 +25,23 @@ import Modal from '../Modal'
 import Select from '../Select'
 import ValidatedInput, { ValidatedTextarea } from '../ValidatedInput'
 import useUnsavedChanges, { type NavigationGuard } from '../employees/useUnsavedChanges'
-import { leaveOptions } from './presentation'
+import { leaveAvailability } from './leave-availability'
+import { leaveLabels } from './presentation'
+import { useLeaveAvailabilityData } from './useLeaveAvailabilityData'
+import type { LeaveWorkspaceData } from './workspace-data'
 import { annualUsage } from './usage'
 import type { RegistrationHistory } from './registry'
 
 type LeaveConfirmation = { input: LeaveRegistration; employeeName: string; periods: ConfirmationPeriod[]; update?: LeaveUpdate; changes: string[] }
 const unconfirmedRegistration = 'Результат не підтверджено. Повторіть збереження тих самих даних для безпечної перевірки.'
 
-export default function LeaveRegistrationForm({ employeeId, employeeName, hireDate, initialType, navigationGuard, onClose, onSaved, onReloadRecord, record, employeePicker, returnFocus, history, onManageType, managementOpen=false }: {
+export default function LeaveRegistrationForm({ employeeId, employeeName, hireDate, initialType, navigationGuard, onClose, onSaved, onReloadRecord, record, employeePicker, returnFocus, history, workspaceData, savedBalances, onManageType, managementOpen=false }: {
   record?: LeaveRecord; employeePicker?: ReactNode
   employeeId: string; employeeName?: string; hireDate: string; initialType: LeaveType; navigationGuard: RefObject<NavigationGuard>
   onClose: () => void; onSaved: (type: LeaveType) => void; onReloadRecord?: () => void; returnFocus?: HTMLElement | null
   onManageType?: (type: LeaveType, opener: HTMLElement) => void; managementOpen?: boolean
+  workspaceData?: LeaveWorkspaceData
+  savedBalances?: PeriodBalance[]
   history: RegistrationHistory
 }) {
   const formId = useId()
@@ -54,11 +58,10 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const periodic = isPeriodLeave(type)
   const limit = specialLeaveLimit(type)
   const [orderNumber, setOrderNumber] = useState(record?.orderNumber ?? '')
-  const [proposal, setProposal] = useState<{ key: string; value?: AllocationProposal; periods?: ProposedLeavePeriod[]; initialReviews?: InitialBalanceReview[]; error?: string }>()
+  const [proposal, setProposal] = useState<{ key: string; value?: AllocationProposal; error?: string }>()
   const [allocations, setAllocations] = useState<Record<string, string>>(Object.fromEntries(record?.allocations.map(item => [item.periodId, String(item.days)]) ?? []))
   const [editedAllocation, setEditedAllocation] = useState(false)
   const [confirmFifo, setConfirmFifo] = useState<string | null>(null)
-  const [future, setFuture] = useState<{ key: string; period?: ProposedLeavePeriod | ConfirmedLeavePeriod; error?: string }>()
   const [attempted,setAttempted] = useState(false)
   const [stale, setStale] = useState(false)
   const [uncertain, setUncertain] = useState<LeaveUpdate | null>(null)
@@ -70,8 +73,6 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const [balanceEditorFocusPeriodStart, setBalanceEditorFocusPeriodStart] = useState<string>()
   const [balancesUpdated, setBalancesUpdated] = useState(false)
   const [resumedType, setResumedType] = useState<PeriodLeaveType | null>(null)
-  const [specialRight, setSpecialRight] = useState<{ key: string; status: 'loading' | 'error' | 'unknown' | 'has_right' | 'no_right' }>()
-  const [omsRight,setOmsRight]=useState<{key:string;status:'loading'|'error';decision?:OmsServiceLeaveRightDecision}>()
   const opener = useRef(returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const owner = useRef<HTMLFormElement>(null)
   const pending = useRef(false)
@@ -82,10 +83,14 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const start = parseDateInput(dates.start)
   const eventYear = !periodic && employeeId && start ? start.slice(0, 4) : null
   const eventUsage = eventYear && !history.error && !history.loading ? annualUsage(history.records, employeeId, type, eventYear) : null
-  const specialRightKey = employeeId && limit !== null ? `${employeeId}:${type}` : ''
-  const omsRightKey=employeeId&&type==='oms_service_additional'?`${employeeId}:oms`:''
-  const currentOmsRight=omsRight?.key===omsRightKey?omsRight:undefined
-  const selectedSpecialRight = specialRight?.key === specialRightKey ? specialRight.status : limit !== null ? 'loading' : 'unknown'
+  const availability = useLeaveAvailabilityData(employeeId, start && start > throughDate ? start : throughDate, retry, history.records, workspaceData, throughDate, savedBalances)
+  const options = availability.data ? leaveAvailability(availability.data, start && start >= '2027-01-01' ? start : throughDate, record) : []
+  const selectedSpecialRight = availability.status === 'error' ? 'error' : availability.status === 'loading' ? 'loading' :
+    availability.data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown'
+  const omsDecision = availability.data?.omsServiceProjection.rightDecision
+  const currentOmsRight = availability.status === 'loading' ? { status: 'loading' as const } :
+    availability.status === 'error' ? { status: 'error' as const } : { status: 'success' as const, decision: omsDecision }
+  const typeAvailable = options.some(option => option.value === type)
   const specialYearState = limit !== null && eventYear && !history.loading && !history.error
     ? specialLeaveAnnualAvailability(type as 'veteran_special_leave' | 'chernobyl_special_leave',
       selectedSpecialRight === 'loading' || selectedSpecialRight === 'error' ? 'unknown' : selectedSpecialRight,
@@ -105,10 +110,8 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       : eventYear >= today.slice(0,4) && selectedSpecialRight === 'has_right' && specialYearState.kind === 'available'))
   const omsRegistrationAllowed=type!=='oms_service_additional'||record?.leaveType===type||currentOmsRight?.decision?.status==='has_right'
   const needsExplanation = limit === null && days !== length
-  const key = JSON.stringify([type, days, start, end, retry])
+  const key = JSON.stringify([employeeId, record?.id, record?.revision, type, days, start, end, retry])
   const current = proposal?.key === key ? proposal : undefined
-  const futureKey = JSON.stringify([employeeId, throughDate, retry])
-  const next = type === 'annual_main' && future?.key === futureKey ? future : undefined
   const draftSnapshot = JSON.stringify([type, dates, override, explanation, orderNumber, grantBasis, allocations])
   const initialSnapshot = useRef(draftSnapshot)
   const dirty = draftSnapshot !== initialSnapshot.current
@@ -125,18 +128,14 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     const request = record
       ? window.hromadaHR.leave.proposeEditAllocation(record.id, record.revision, type, days, start, end)
       : window.hromadaHR.leave.proposeAllocation(employeeId, type, days, start, end)
-    const periodRequest = window.hromadaHR.leave.proposePeriods(employeeId, start, type)
-      .then(result => result.ok ? result.data : undefined).catch(() => undefined)
-    const reviewRequest = window.hromadaHR.leave.listInitialBalanceReviews(employeeId)
-      .then(result => result.ok ? result.data : undefined).catch(() => undefined)
-    void Promise.all([request, periodRequest, reviewRequest]).then(([result, periods, reviews]) => {
+    void request.then(result => {
       if (!active) return
       if (!result.ok) {
         if (record && ['STALE_REVISION', 'LEAVE_CANCELLED', 'NOT_FOUND'].includes(result.error.code)) setStale(true)
         setProposal({ key, error: personnelMessage(result.error.code) })
         return
       }
-      setProposal({ key, value: result.data, periods, initialReviews: reviews })
+      setProposal({ key, value: result.data })
     }).catch(() => { if (active) setProposal({ key, error: 'Не вдалося отримати доступні дні.' }) })
     return () => { active = false }
   }, [employeeId, type, days, start, end, key, record, hireDate, balanceEditor])
@@ -148,54 +147,18 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     setAllocations(recommendedAllocationDraft(current.value))
   }, [periodic, current, editedAllocation, recordAllocationUnchanged])
 
-  useEffect(() => {
-    if (balanceEditor || !employeeId || type !== 'annual_main') return
-    let active = true
-    const api = window.hromadaHR.leave
-    const fail = () => { if (active) setFuture({ key: futureKey, error: 'Не вдалося перевірити наступний обліковий період.' }) }
-    void Promise.all([api.proposePeriods(employeeId, throughDate, 'annual_main'), api.listPeriods(employeeId)]).then(([proposed, saved]) => {
-      if (!active) return
-      if (!proposed.ok || !saved.ok) { fail(); return }
-      setFuture({ key: futureKey, period: futureAllocationPeriod(proposed.data, saved.data, throughDate) })
-    }).catch(fail)
-    return () => { active = false }
-  }, [employeeId, type, throughDate, futureKey, balanceEditor])
-
-  useEffect(() => {
-    if (!specialRightKey) { setSpecialRight(undefined); return }
-    let active = true
-    setSpecialRight({ key: specialRightKey, status: 'loading' })
-    void window.hromadaHR.leave.listRights(employeeId).then(result => {
-      if (!active) return
-      if (!result.ok) { setSpecialRight({ key: specialRightKey, status: 'error' }); return }
-      setSpecialRight({ key: specialRightKey, status: result.data.find(right => right.leaveType === type)?.status ?? 'unknown' })
-    }).catch(() => { if (active) setSpecialRight({ key: specialRightKey, status: 'error' }) })
-    return () => { active = false }
-  }, [employeeId, type, specialRightKey, retry])
-
-  useEffect(()=>{
-    if(!omsRightKey){setOmsRight(undefined);return}
-    let active=true
-    setOmsRight({key:omsRightKey,status:'loading'})
-    void window.hromadaHR.leave.getOmsServiceLeaveProjection(employeeId).then(result=>{
-      if(!active)return
-      setOmsRight(result.ok?{key:omsRightKey,status:'loading',decision:result.data.rightDecision}:{key:omsRightKey,status:'error'})
-    }).catch(()=>{if(active)setOmsRight({key:omsRightKey,status:'error'})})
-    return()=>{active=false}
-  },[employeeId,omsRightKey,retry])
-
   const available = allocatablePeriods(current?.value?.balances ?? [], start)
   const allocation = allocationDraft(available, allocations, days, resumedType === type)
   const allocationShortfall = current?.value ? Math.max(allocation.shortfall, current.value.shortfall) : allocation.shortfall
   const unavailableDraft = resumedType === type && allocation.ignored
-  const nextPeriod = next?.period
+  const nextPeriod = availability.data ? futureAllocationPeriod(availability.data.proposals, availability.data.balances, throughDate) : undefined
   const infoPeriod = nextPeriod && !!start && nextPeriod.periodStart <= start &&
     !current?.value?.balances.some(period => period.periodStart === nextPeriod.periodStart) ? nextPeriod : undefined
   const registrationPeriod = current?.value && start
-    ? registrationPeriodAtStart([...current.value.balances, ...(current.periods ?? [])], start) : null
+    ? registrationPeriodAtStart([...current.value.balances, ...(availability.data?.proposals.filter(period => period.leaveType === type) ?? [])], start) : null
   const registrationPeriodBalance = registrationPeriod && current?.value?.balances.find(period => period.periodStart === registrationPeriod.periodStart)
-  const initialReviewConfirmed = current?.initialReviews?.some(review => review.leaveType === type && review.asOfDate === '2027-01-01') ?? false
-  const initialReviewUnavailable = !!current?.value && current.initialReviews === undefined
+  const initialReviewConfirmed = availability.data?.initialBalanceReviews.some(review => review.leaveType === type && review.asOfDate === '2027-01-01') ?? false
+  const initialReviewUnavailable = !!current?.value && !availability.data
   const needsInitialBalance = registrationPeriod?.accountingBasis === 'initial_balance' && !registrationPeriodBalance && !initialReviewConfirmed && !initialReviewUnavailable
   const registrationPeriodLabel = registrationPeriod
     ? `${formatDate(registrationPeriod.periodStart)}–${formatDate(registrationPeriod.periodEnd)}` : null
@@ -241,13 +204,15 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     }
     setDates(current => ({ ...current, start: formatDateInput(startIso), startIso }))
   }
-  const canSave = !!employeeId && !!start && start >= '2027-01-01' && start >= hireDate && !!end && length > 0 && days > 0 && days <= length &&
+  const studyRightAllowed = type !== 'study_leave' || record?.leaveType === type || selectedSpecialRight === 'has_right'
+  const canSave = typeAvailable && studyRightAllowed && availability.status === 'success' && !!employeeId && !!start && start >= '2027-01-01' && start >= hireDate && !!end && length > 0 && days > 0 && days <= length &&
     (limit === null || (days === limit && length === limit) || unchangedLegacySpecial) && specialRegistrationAllowed &&
     (!needsExplanation || !!explanation.trim()) && (limit === null || days <= limit) &&
     omsRegistrationAllowed && (periodic ? !!current?.value && allocation.complete : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
 
-  const blockedReason = !employeeId ? 'Оберіть працівника.' : !start || !end ? 'Вкажіть коректні дати початку й завершення.' :
+  const blockedReason = availability.status === 'error' ? 'Не вдалося завантажити права та залишки.' : !employeeId ? 'Оберіть працівника.' : !start || !end ? 'Вкажіть коректні дати початку й завершення.' :
     start < '2027-01-01' ? 'Початок має бути від 01.01.2027.' : start < hireDate ? 'Початок раніше дати прийняття.' : end < start ? 'Завершення не може передувати початку.' :
+    !studyRightAllowed ? 'Перевірте право на навчальну відпустку.' :
     limit !== null && selectedSpecialRight === 'loading' ? 'Дочекайтеся перевірки права на відпустку.' :
     limit !== null && selectedSpecialRight === 'error' ? 'Не вдалося перевірити право. Повторіть спробу.' :
     limit !== null && !sameSavedSpecialYear && eventYear && eventYear < today.slice(0,4) ? 'Поточний статус права не підтверджує доступність за минулий рік.' :
@@ -374,9 +339,15 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       <InfoSection title="Відомості про відпустку" icon={<CalendarDays size={17}/>}>
       {start && start < '2027-01-01' && <Alert variant="error">Дата початку має бути від 01.01.2027. Перехідні відпустки потребують окремої перевірки залишків.</Alert>}
       <div className={employeePicker ? "info-grid info-grid-two" : undefined}>{employeePicker}
-      <div className="recipient-field"><span>Вид відпустки</span><Select label="Вид відпустки" value={type}
-        options={leaveOptions} disabled={busy || !!uncertain}
+      <div className="recipient-field"><span>Вид відпустки</span><Select label="Вид відпустки" value={type} placeholder={leaveLabels[type]}
+        options={options} disabled={!employeeId || availability.status !== 'success' || busy || !!uncertain}
         onChange={value => changeLeaveType(value as LeaveType)} advanceOnSelect={false} /></div></div>
+      {availability.status === 'loading' && <DataState kind="loading" compact message="Завантаження прав та залишків…"/>}
+      {availability.error && <Alert variant="error" action={<button type="button" onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{availability.error}</Alert>}
+      {availability.status === 'success' && !typeAvailable && <Alert variant="warning">Обраний вид більше недоступний. Оберіть допустимий вид відпустки.</Alert>}
+      {availability.data && ['study_leave', 'children_social_additional'].includes(type) && selectedSpecialRight === 'unknown' &&
+        <Alert variant="info" action={onManageType && <button type="button" className="secondary-button" disabled={busy || !!uncertain}
+          onClick={event => onManageType(type, event.currentTarget)}>Керувати правом</button>}>Право потребує перевірки кадрових відомостей.</Alert>}
       {start && start < hireDate && <Alert variant="warning">Відпустка не може починатися раніше дати прийняття.</Alert>}
       <div className="leave-registration-grid">
         <label className="recipient-field">Початок<DateField required disabled={busy || !!uncertain} value={dates.startIso} initialDraft={dates.start}
@@ -450,7 +421,6 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
           Деякі обрані періоди більше недоступні. Приберіть недоступні списання й уточніть розподіл.
         </Alert> : allocation.ignored && <Alert variant="info">Дні, введені за періоди, яких зараз немає в таблиці, не враховано.</Alert>}
         {resumedType === type && allocation.invalid.size > 0 && <Alert variant="warning">Доступна кількість днів змінилася. Перевірте позначені списання.</Alert>}
-        {next?.error && <Alert variant="error" action={<button type="button" disabled={busy || !!uncertain} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{next.error}</Alert>}
         <div className="leave-allocation-summary">
           <div className="leave-allocation-state" aria-live="polite">
             <strong>{allocation.complete ? `Автоматичний розподіл · ${formatLeaveDays(allocation.total)}` : `Розподілено ${formatLeaveDays(allocation.total)} із ${formatLeaveDays(days)}`}</strong>

@@ -10,11 +10,11 @@
 | backup | 4 | 13 | Валідний WAL snapshot, дві теки й repair, ротація, immutable restore/token, захисна копія, rollback і аварійний journal recovery. |
 | personnel | 2 | 4 | Міграція збережених кадрових фактів, атомарний CRUD, appointment facts та ізоляція інших даних стажу/відпусток. |
 | seniority | 4 | 8 | Підтверджений/розрахунковий стаж, календарне підсумовування, нормативні пороги та їх прогнозування, ключова міграція й progression rank. |
-| leaves | 12 | 35 | Періодні дати, права для видів, exact journal type/calendar-overlap filter, explicit zero vs missing, FIFO/manual allocations, реєстрація/edit/cancel, rollback/overspend, річні special leave та підтвердження дитячої відпустки. |
+| leaves | 12 | 37 | Періодні дати, права для видів, exact journal type/calendar-overlap filter, explicit zero vs missing, FIFO/manual allocations, реєстрація/edit/cancel, rollback/overspend, річні special leave та підтвердження дитячої відпустки. |
 | documents | 2 | 5 | v27→v28 із збереженням документів, працівників і відпусток; ручний CRUD із дублікатами номерів; незалежне редагування реквізитів відпустки; restore v27 з міграцією; pending/idempotency форми документа. |
 | control | 2 | 3 | Read-only факти, строки/повтор задач, дедуплікація та проєктовані пороги. |
 | ui | 2 | 5 | Єдиний discard guard вкладених Modal, busy/unload guard, безпечні межі DateField→IPC та узгоджені client/Main валідації. |
-| **Разом** | **32** | **89** | 88 виконаних node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
+| **Разом** | **32** | **91** | 90 виконаних node:test + Electron Main storage smoke; 0 failed, skipped або todo. |
 
 ### Що об'єднано або прибрано
 
@@ -66,3 +66,5 @@ Runner спочатку збирає Main/preload; потім виконує к�
 Невелике вікно: typecheck/build/diff, наявні цільові тести лише для торкнутої поведінки. Shared UI/Main/SQLite/IPC/розрахунки або значуща інтеграція: повний pnpm test. Новий тест — для підтвердженого дефекту/істотного ризику; не 5–10 сценаріїв на підпис або відступ. Не послаблювати предметну модель для тестів, не створювати GUI snapshots/source regex для очевидного компонування. Дані лише синтетичні/ізольовані, production-профілі не відкривати.
 
 11.4 вилучає тимчасову навігацію з оформлення до історії. Перевірки профільної фільтрації, річного обліку та реєстрації залишаються чинними; кількість сценаріїв не змінюється.
+
+11.5 додає два змістовні сценарії доступності: статуси ОМС, історичні й неповні залишки, а також річне використання з виключенням скасованого/редагованого запису. Разом 90 Node-сценаріїв + 1 Electron smoke = 91.

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { advanceAfterSelection, tabFromPopup } from '../lib/keyboardNavigation'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 
-export type SelectOption = { value: string; label: string; description?: string; searchText?: string; disabled?: boolean }
+export type SelectOption = { value: string; label: string; description?: string; searchText?: string; disabled?: boolean; trailing?: { text: string; tone: 'positive' | 'muted' | 'review' } }
 type Props = {
   label: string; value: string; options: SelectOption[]; onChange: (value: string) => void
   placeholder?: string; required?: boolean; disabled?: boolean; searchable?: boolean; error?: string
@@ -156,7 +156,7 @@ export default function Select({ label, value, options, onChange, placeholder = 
     {open && !disabled && host && createPortal(<div ref={popup} data-keyboard-popup={id} className={actionLabel ? 'app-select-popup app-select-action-popup' : 'app-select-popup'} popover="manual" onKeyDown={keyboard} onClick={(event) => event.stopPropagation()}>
       {canSearch && <div className="app-select-search"><Search size={16} aria-hidden="true"/><input ref={search} role="combobox" aria-label={`Пошук: ${label}`} aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={activeOption ? optionId(activeOption) : undefined} placeholder="Пошук…" value={query} onChange={(event) => { setQuery(event.target.value); setActive('') }}/></div>}
       <div id={listId} role="listbox" aria-label={label} className="app-select-options">
-        {visible.map((option) => <div key={option.value} id={optionId(option)} role="option" aria-selected={option.value === value} aria-disabled={option.disabled || undefined} data-active={option.value === activeValue} className="app-select-option" onPointerMove={() => { if (!option.disabled) setActive(option.value) }} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option)}><span>{option.label}{option.description && <small className="app-select-description">{option.description}</small>}</span>{option.value === value && <Check size={16} aria-hidden="true"/>}</div>)}
+        {visible.map((option) => <div key={option.value} id={optionId(option)} role="option" aria-selected={option.value === value} aria-disabled={option.disabled || undefined} data-active={option.value === activeValue} className="app-select-option" onPointerMove={() => { if (!option.disabled) setActive(option.value) }} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option)}><span>{option.label}{option.description && <small className="app-select-description">{option.description}</small>}</span>{option.trailing && <span className={`app-select-trailing is-${option.trailing.tone}`}>{option.trailing.text}</span>}{option.value === value && <Check size={16} aria-hidden="true"/>}</div>)}
         {!visible.length && <div className="app-select-empty" role="status">Нічого не знайдено</div>}
       </div>
     </div>, host)}
