@@ -1,9 +1,9 @@
-import { allocationDraft, allocatablePeriods, formatLeaveDays, futureAllocationPeriod, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability } from './summary'
+import { allocationDraft, allocatablePeriods, futureAllocationPeriod, recommendedAllocationDraft, registrationPeriodAtStart, specialLeaveAnnualAvailability } from './summary'
 import useAccountingDate from './useAccountingDate'
 import HelpTip from './HelpTip'
 import InfoSection from '../InfoSection'
 import InfoItem from '../InfoItem'
-import { CalendarDays, FileText, List, Wallet } from 'lucide-react'
+import { CalendarDays, FileText, Wallet } from 'lucide-react'
 import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import type { LeaveRecord, LeaveUpdate } from '../../../shared/leave'
 import { matchesUpdate } from './corrections'
@@ -20,7 +20,8 @@ import LeaveConfirmationSummary from './LeaveConfirmationSummary'
 import { confirmationChanges, confirmationPeriods, type ConfirmationPeriod } from './confirmation'
 import RegistrationBalanceEditor from './RegistrationBalanceEditor'
 import DateField from '../DateField'
-import DictionaryTable from '../DictionaryTable'
+import LeaveAllocationSection from './LeaveAllocationSection'
+import { allocationPreview } from './allocation-preview'
 import Modal from '../Modal'
 import Select from '../Select'
 import ValidatedInput, { ValidatedTextarea } from '../ValidatedInput'
@@ -155,6 +156,9 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const allocation = allocationDraft(available, allocations, days, resumedType === type)
   const allocationShortfall = current?.value ? Math.max(allocation.shortfall, current.value.shortfall) : allocation.shortfall
   const unavailableDraft = resumedType === type && allocation.ignored
+  const preview = allocationPreview(available, allocations)
+  const recommended = current?.value ? recommendedAllocationDraft(current.value) : {}
+  const matchesRecommendation = preview.valid && available.every(period => Number(allocations[period.id] || '0') === Number(recommended[period.id] || '0'))
   const nextPeriod = availability.data ? futureAllocationPeriod(availability.data.proposals, availability.data.balances, throughDate) : undefined
   const infoPeriod = nextPeriod && !!start && nextPeriod.periodStart <= start &&
     !current?.value?.balances.some(period => period.periodStart === nextPeriod.periodStart) ? nextPeriod : undefined
@@ -212,7 +216,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const canSave = typeAvailable && studyRightAllowed && availability.status === 'success' && !!employeeId && !!start && start >= '2027-01-01' && start >= hireDate && !!end && length > 0 && days > 0 && days <= length &&
     (limit === null || (days === limit && length === limit) || unchangedLegacySpecial) && specialRegistrationAllowed &&
     (!needsExplanation || !!explanation.trim()) && (limit === null || days <= limit) &&
-    omsRegistrationAllowed && (periodic ? !!current?.value && allocation.complete : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
+    omsRegistrationAllowed && (periodic ? !!current?.value && allocation.complete && preview.valid : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
 
   const blockedReason = availability.status === 'error' ? 'Не вдалося завантажити права та залишки.' : !employeeId ? 'Оберіть працівника.' : !start || !end ? 'Вкажіть коректні дати початку й завершення.' :
     start < '2027-01-01' ? 'Початок має бути від 01.01.2027.' : start < hireDate ? 'Початок раніше дати прийняття.' : end < start ? 'Завершення не може передувати початку.' :
@@ -233,7 +237,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     limit !== null && !unchangedLegacySpecial && days !== limit ? `Для цього виду потрібно зареєструвати рівно ${limit} календарних днів.` :
     days < 1 || days > length ? 'Перевірте кількість календарних днів.' : limit !== null && days > limit ? 'Перевищено тривалість обраного виду.' :
     needsExplanation && !explanation.trim() ? 'Додайте пояснення уточненої тривалості.' : !periodic && !grantBasis.trim() ? 'Вкажіть документальну підставу.' :
-    periodic && !current?.value ? 'Дочекайтеся доступних періодів або повторіть завантаження.' : periodic && !allocation.complete ? 'Перевірте розподіл днів між періодами.' :
+    periodic && !current?.value ? 'Дочекайтеся доступних періодів або повторіть завантаження.' : periodic && (!allocation.complete || !preview.valid) ? 'Перевірте розподіл днів між періодами.' :
     dates.order && !parseDateInput(dates.order) ? 'Перевірте дату розпорядження.' : stale ? 'Запис змінився. Відкрийте актуальні відомості.' : ''
 
   function prepare(event: FormEvent) {
@@ -406,15 +410,21 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       </InfoSection>}
       {periodic && current?.error && <Alert variant="error" action={<button type="button" disabled={busy || !!uncertain} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{current.error}</Alert>}
       {periodic && start && start >= '2027-01-01' && start >= hireDate && end && end >= start && days > 0 && days <= length && days <= 3652059 && !current && <p role="status">Отримання доступних днів…</p>}
-      {periodic && current?.value && <InfoSection title="Розподіл днів" icon={<List size={17}/>}
-        help={<HelpTip label="Як розподіляються дні" text="За замовчуванням показано серверну рекомендацію FIFO. За потреби її можна уточнити вручну в межах підтверджених доступних періодів, що починаються не пізніше відпустки." />}>
+      {periodic && current?.value && <LeaveAllocationSection periods={available} drafts={allocations} days={days} today={today}
+        mode={editedAllocation ? 'manual' : recordAllocationUnchanged ? 'current' : 'automatic'}
+        disabled={busy || !!uncertain || stale} infoPeriod={infoPeriod}
+        onConfirmPeriod={() => setBalanceEditor('annual_main')}
+        onChange={(id, value) => { setEditedAllocation(true); setAllocations(previous => ({ ...previous, [id]: value })) }}
+        restoreAvailable={!matchesRecommendation}
+        onRestore={() => { if (editedAllocation || recordAllocationUnchanged) setConfirmFifo(key); else applyFifo() }}
+        warnings={<>
         {balancesUpdated && <Alert variant="info">Залишки оновлено. Перевірте розподіл.</Alert>}
         {allocationShortfall > 0 ? <Alert variant="warning" className="leave-right-notice" action={<button type="button" className="secondary-button" disabled={busy || !!uncertain || stale} onClick={() => {
           if (!isPeriodLeave(type)) return
           setBalanceEditorFocusPeriodStart(registrationPeriod?.periodStart)
           setBalanceEditor(type)
         }}><Wallet size={16} aria-hidden="true"/>{needsInitialBalance ? 'Внести початковий залишок' : 'Керувати періодами'}</button>}>
-          <strong>Потрібно {formatLeaveDays(days)} · доступно {formatLeaveDays(days - allocationShortfall)} · нестача {formatLeaveDays(allocationShortfall)}.</strong>
+          <strong>Недостатньо доступних днів. Потрібно {days}, доступно {days - allocationShortfall}. Нестача — {allocationShortfall}.</strong>
           {registrationPeriodLabel && needsInitialBalance && <p>Перевірте початковий залишок за період {registrationPeriodLabel}. Дні за наступний робочий рік не пропонуються для цієї відпустки.</p>}
           {registrationPeriodLabel && initialReviewUnavailable && !registrationPeriodBalance && <p>Не вдалося перевірити, чи підтверджено повноту початкового обліку за період {registrationPeriodLabel}.</p>}
           {registrationPeriodLabel && initialReviewConfirmed && !registrationPeriodBalance && <p>Повноту початкового обліку підтверджено. За період {registrationPeriodLabel} залишок не внесено.</p>}
@@ -425,44 +435,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
           Деякі обрані періоди більше недоступні. Приберіть недоступні списання й уточніть розподіл.
         </Alert> : allocation.ignored && <Alert variant="info">Дні, введені за періоди, яких зараз немає в таблиці, не враховано.</Alert>}
         {resumedType === type && allocation.invalid.size > 0 && <Alert variant="warning">Доступна кількість днів змінилася. Перевірте позначені списання.</Alert>}
-        <div className="leave-allocation-summary">
-          <div className="leave-allocation-state" aria-live="polite">
-            <strong>{allocation.complete ? `Автоматичний розподіл · ${formatLeaveDays(allocation.total)}` : `Розподілено ${formatLeaveDays(allocation.total)} із ${formatLeaveDays(days)}`}</strong>
-            <span className={allocation.invalid.size || allocation.total > days ? 'leave-validation' : 'leave-muted'}>{allocation.message}</span>
-          </div>
-        </div>
-        <details className="leave-allocation-manual">
-          <summary>Уточнити розподіл за періодами</summary>
-        <DictionaryTable label="Розподіл використаних днів" className="leave-table" columns={[{ label: 'Обліковий період' }, { label: 'Доступно', width: '24%', className: 'leave-days-column' }, { label: 'Списати', width: '25%', className: 'leave-days-column' }]}
-          empty={available.length || infoPeriod ? undefined : 'Немає підтверджених доступних днів.'}>
-          {available.map(period => <tr key={period.id}><td>{formatDate(period.periodStart)}–{formatDate(period.periodEnd)}
-            {period.periodStart > today && <small className="leave-period-note">Майбутній період</small>}
-            {end && period.periodStart > end && Number(allocations[period.id]) > 0 && <small className="leave-period-note" role="status">
-              Обраний період починається після завершення відпустки. Перевірте підставу його використання.
-            </small>}</td><td className="leave-days-column">{period.availableDays}</td>
-            <td><div className="recipient-field leave-days-field"><ValidatedInput aria-label={'Списати за період ' + formatDate(period.periodStart)} aria-invalid={allocation.invalid.has(period.id) || undefined} inputMode="numeric" disabled={busy || !!uncertain}
-              value={allocations[period.id] ?? '0'} onChange={event => { setEditedAllocation(true); setAllocations(current => ({ ...current, [period.id]: event.target.value })) }} /></div></td></tr>)}
-          {infoPeriod && <tr><td>{formatDate(infoPeriod.periodStart)}–{formatDate(infoPeriod.periodEnd)}
-            <small className="leave-period-note">Майбутній період{end && infoPeriod.periodStart > end ? ' · після завершення відпустки' : ''}</small></td>
-            <td className="leave-days-column">{infoPeriod.status === 'proposed' ? 'Дні не підтверджені' : 'Списання недоступне'}</td>
-            <td className="leave-days-column">{infoPeriod.status === 'proposed' ? <button type="button" className="secondary-button leave-confirm-period" disabled={busy || !!uncertain || stale}
-              onClick={() => setBalanceEditor('annual_main')}>Підтвердити дні</button> : '–'}</td>
-          </tr>}
-        </DictionaryTable>
-        <div className="leave-allocation-summary">
-          <div className="leave-allocation-state" aria-live="polite">
-            <strong>Розподілено {allocation.total} із {days}</strong>
-            <span className={allocation.invalid.size || allocation.total > days ? 'leave-validation' : 'leave-muted'}>{allocation.message}</span>
-            <div className="leave-allocation-track" role="progressbar" aria-label="Розподіл днів" aria-valuemin={0} aria-valuemax={days}
-              aria-valuenow={Math.min(allocation.total, days)} aria-valuetext={'Розподілено ' + allocation.total + ' із ' + days + '. ' + allocation.message}>
-              <span style={{ width: Math.min(100, allocation.total * 100 / days) + '%' }}/>
-            </div>
-          </div>
-          <button type="button" className="secondary-button" disabled={busy || !!uncertain || !current.value.allocations.length}
-            onClick={() => editedAllocation || Object.keys(allocations).length ? setConfirmFifo(key) : applyFifo()}>Відновити FIFO</button>
-        </div>
-        </details>
-      </InfoSection>}
+        </>}/>}
       <InfoSection title="Розпорядження" icon={<FileText size={17}/>}
         help={<HelpTip label="Реквізити розпорядження" text="Номер і дату можна додати пізніше через редагування реєстрації." />}>
       <div className="info-grid info-grid-two">
@@ -471,7 +444,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
           onChange={orderIso => setDates(current => ({ ...current, orderIso }))} onDraftChange={order => setDates(current => ({ ...current, order }))} /></label>
       </div></InfoSection>
     </form>
-    {confirmFifo !== null && <ConfirmDialog title="Замінити розподіл?" variant="warning" confirmLabel="Застосувати FIFO"
+    {confirmFifo !== null && <ConfirmDialog title="Замінити розподіл?" variant="warning" confirmLabel="Застосувати розподіл"
       message="Автоматичний розподіл замінить поточні значення списання за періодами."
       onCancel={() => setConfirmFifo(null)} onConfirm={() => { if (confirmFifo === key) applyFifo(); setConfirmFifo(null) }} />}
     {confirm && <ConfirmDialog title={confirm.update ? 'Підтвердження змін' : 'Підтвердження відпустки'} variant="primary" layout="summary"

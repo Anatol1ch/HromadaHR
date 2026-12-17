@@ -9,6 +9,7 @@ import { hasConfirmedZeroBalance, useZeroBalanceVisibility } from './zero-balanc
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import DataState from '../DataState'
+import InfoSection from '../InfoSection'
 import AsyncActionButton from '../AsyncActionButton'
 import { ArrowLeft, CalendarCheck, CalendarDays, CalendarPlus, CalendarRange, Calculator, Check, Pencil, Plus, Undo2, X } from 'lucide-react'
 import type { LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from '../../../shared/leave'
@@ -28,10 +29,10 @@ import { annualAccountingPeriods, annualNewPeriodsComplete, annualPeriodDrafts, 
 
 export const periodLabel = (period: Period) => formatDate(period.periodStart) + '–' + formatDate(period.periodEnd)
 
-export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, childrenRightDuration, childrenYearOptions = [], initialAccountingIncomplete = false, initiallyAddCalendarYear = false, calendarYearReturnFocus, onCalendarYearModalOpened, onCalendarYearModalCancelled, onCalendarYearModalStaged, inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange }: {
+export default function BalanceEditor({ employeeId, employeeName, periods, type, typeLabel, navigationGuard, onClose, onSaved, rightsReady = true, historicalOnly = false, closeLabel = 'Скасувати', serviceStart, manualProposals = [], focusPeriodStart, childrenRightStatus, childrenRightDuration, childrenYearOptions = [], initialAccountingIncomplete = false, initiallyAddCalendarYear = false, calendarYearReturnFocus, onCalendarYearModalOpened, onCalendarYearModalCancelled, onCalendarYearModalStaged, inline = false, annualMode, initialReviewConfirmed = false, initialReviewRequired = false, annualProposals = [], annualThroughDate, onConfirmInitialBalance, actions, onPartialSave, completeInitialReviewOnSave = false, automaticOmsPeriods = false, periodHeadingActions, initiallyEditing = false, onEditCancel, onInlineEditingChange, registrationMode = false }: {
   employeeId: string; employeeName?: string; periods: Period[]; type: PeriodLeaveType; typeLabel: string; navigationGuard: RefObject<NavigationGuard>
   onClose: (dateWritten: boolean) => void; onSaved: (daysWritten: boolean, reviewCompleted?: boolean) => void | Promise<void>
-  rightsReady?: boolean; historicalOnly?: boolean; closeLabel?: string
+  rightsReady?: boolean; historicalOnly?: boolean; closeLabel?: string; registrationMode?: boolean
   serviceStart?: string | null; manualProposals?: ProposedLeavePeriod[]
   focusPeriodStart?: string
   childrenRightStatus?: 'has_right' | 'no_right'; childrenRightDuration?: 10 | 17 | null; inline?: boolean; annualMode?: AnnualLeaveScenario
@@ -454,6 +455,22 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
         </div></Cell>}
       </Row>
     }
+    if (registrationMode && type === 'children_social_additional' && 'period' in row) {
+      const period = row.period
+      return <Row data-draft-index={index} key={period.periodStart} data-period-start={period.periodStart}>
+        <Cell><span className="leave-period">{periodLabel(period)}</span></Cell>
+        <Cell>{period.status === 'confirmed' ? 'Підтверджено' : 'Не підтверджено'}</Cell>
+        <Cell>{period.status === 'proposed' && basis === 'confirmed_entitlement'
+          ? <Select label={`Тривалість за ${period.periodStart.slice(0, 4)} рік`} value={row.days === '10' || row.days === '17' ? row.days : ''}
+              placeholder="Оберіть тривалість" required disabled={busy} advanceOnSelect={false}
+              options={[{ value: '10', label: '10 к. дн.' }, { value: '17', label: '17 к. дн.' }]}
+              onChange={days => update(index, current => ({ ...current, days, suggestedFromProjection: undefined, suggestionDismissed: true }))}/>
+          : <div className="recipient-field leave-days-field"><ValidatedInput inputMode="numeric" disabled={busy} value={row.days}
+              aria-label={'Днів за період ' + periodLabel(period)} aria-invalid={rowError?.row === index || undefined}
+              onChange={event => { const days = event.target.value; update(index, current => ({ ...current, days, suggestedFromProjection: undefined, suggestionDismissed: true })) }}/>
+              {rowError?.row === index && <small className="recipient-field-error" role="alert">{rowError.message}</small>}</div>}</Cell>
+      </Row>
+    }
     return <Row data-draft-index={index} key={'period' in row ? row.period.periodStart + '/' + row.period.periodEnd : row.id} data-period-start={'period' in row ? row.period.periodStart : undefined} className={'start' in row ? 'leave-manual-period' : undefined}>
       <Cell>{'period' in row ? <span className="leave-period">{type === 'children_social_additional' ? row.period.periodStart.slice(0, 4) + ' рік · ' + periodLabel(row.period) : periodLabel(row.period)}{row.period.periodStart>today&&<small className="leave-period-note">Майбутній період</small>}</span> : <>
         {row.endEdited && suggestedPeriodEnd(row.startIso) && suggestedPeriodEnd(row.startIso) !== row.endIso &&
@@ -529,12 +546,11 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       row?.querySelector<HTMLElement>('input:not(.app-select-validity)')?.focus()
     })
   }
-  const content = <>
-    <form id={formId} ref={form} className="leave-layout leave-editor" onKeyDown={advanceFormFieldOnEnter} onSubmit={event => void submit(event)}>
+  const editorFields = <>
       {service && annualMode !== 'new' && !automaticOmsPeriods && <ServiceLeaveDate value={dateValue} disabled={busy} error={dateError} onChange={setDateValue}
         onDraftChange={value => { setDateDraft(value); setDateError(''); setRowError(undefined) }}/>}
       {service&&projection.error&&<Alert variant="info" action={<button type="button" onClick={projection.onRetry}>Повторити</button>}>Рекомендація недоступна. {projection.error} Дні можна внести вручну.</Alert>}
-      {!annualMode && <p className="leave-editor-help"><HelpTip label="Як заповнювати залишки"
+      {!annualMode && !registrationMode && <p className="leave-editor-help"><HelpTip label="Як заповнювати залишки"
         text="Порожнє поле залишає період без запису. Введіть 0, щоб підтвердити відсутність залишку. Початкові залишки враховують операції до 31.12.2026. Пропозиції стають підтвердженими після збереження."/> Як заповнювати дні</p>
       }
       {inline && !annualMode && !rows.length && <DataState kind="empty" compact icon={<CalendarDays size={16} aria-hidden="true"/>}
@@ -633,7 +649,9 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
           <summary>Попередні періоди ({previousCount})</summary>
         </details>}
         <DictionaryTable label="Введення залишків" className="leave-table leave-editor-table"
-          columns={[{ label: 'Обліковий період' }, { label: 'Днів', width: '7.5rem', className: 'leave-editor-days' }, ...(hasRowActions ? [{label:'Дії',width:'3.5rem',className:'leave-actions-column'}] : [])]}
+          columns={registrationMode && type === 'children_social_additional'
+            ? [{ label: 'Обліковий період' }, { label: 'Підтвердження', width: '25%' }, { label: 'Днів', width: '7.5rem', className: 'leave-editor-days' }]
+            : [{ label: 'Обліковий період' }, { label: 'Днів', width: '7.5rem', className: 'leave-editor-days' },  ...(hasRowActions ? [{label:'Дії',width:'3.5rem',className:'leave-actions-column'}] : [])]}
           empty={visibleRows.length || previousCount ? undefined : 'Немає періодів для введення.'}>
           {visibleRows.map(renderRow)}
         </DictionaryTable>
@@ -642,6 +660,12 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
         <Plus size={16} aria-hidden="true"/>{inline && historicalOnly ? 'Додати початковий період' : 'Додати період вручну'}
       </button></div>}
       {inline && error && <Alert variant="error">{error}</Alert>}
+  </>
+  const content = <>
+    <form id={formId} ref={form} className="leave-layout leave-editor" onKeyDown={advanceFormFieldOnEnter} onSubmit={event => void submit(event)}>
+      {registrationMode ? <InfoSection title="Облікові періоди" icon={<CalendarRange size={17}/>}
+        className="leave-registration-periods"
+        help={<HelpTip label="Як заповнювати дні" text="Порожнє поле залишає період без запису. Значення 0 підтверджує відсутність залишку. Початкові залишки враховують операції до 31.12.2026. Запропоновані дні стають підтвердженими після збереження."/>}>{editorFields}</InfoSection> : editorFields}
     </form>
     {addingYear && <Modal title="Додавання календарного року" headerIcon={<CalendarPlus size={18} aria-hidden="true"/>} size="compact" returnFocus={calendarYearReturnFocus}
       className="leave-child-year-modal" dirty={!!yearDraft || !!yearDays} onClose={closeCalendarYearModal}
@@ -698,6 +722,6 @@ export default function BalanceEditor({ employeeId, employeeName, periods, type,
       : undefined
   return <Modal title={annualMode ? annualMode === 'new' && service ? 'Підтвердження періоду ОМС' : annualTitles[annualMode] : (historicalOnly ? 'Історичні залишки – ' : 'Залишки – ') + typeLabel}
     description={annualMode ? undefined : employeeName} headerIcon={annualIcon} size={annualMode === 'new' ? 'compact' : 'wide'}
-    className={'leave-editor-modal leave-management-dialog' + (annualMode ? ` leave-annual-scenario-modal leave-annual-${annualMode}-modal` : '')}
+    className={'leave-editor-modal leave-management-dialog' + (registrationMode ? ' leave-registration-balance-editor' : '') + (annualMode ? ` leave-annual-scenario-modal leave-annual-${annualMode}-modal` : '')}
     busy={busy} onClose={() => close(returnToParent)} footer={footer}>{content}</Modal>
 }

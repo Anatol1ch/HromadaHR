@@ -40,16 +40,16 @@ export default function RegistrationBalanceEditor({ employeeId, employeeName, ty
   }, [employeeId, type, throughDate, retry])
 
   if (data) return <BalanceEditor employeeId={employeeId} employeeName={employeeName} periods={data.periods}
-    type={type} typeLabel={leaveLabels[type]} navigationGuard={navigationGuard} historicalOnly={data.historicalOnly}
+    registrationMode type={type} typeLabel={leaveLabels[type]} navigationGuard={navigationGuard} historicalOnly={data.historicalOnly}
     childrenRightStatus={data.childrenRightStatus}
     focusPeriodStart={focusPeriodStart}
-    serviceStart={data.serviceStart} closeLabel="Повернутися до оформлення" onClose={() => onReturn(false)} onSaved={daysWritten => {
+    serviceStart={data.serviceStart} closeLabel="Повернутися" onClose={() => onReturn(false)} onSaved={daysWritten => {
       if (!daysWritten) notifySystemToast('success', 'Дату набуття права збережено', 'Пропозиції періодів оновлено.')
       onReturn(daysWritten)
     }} />
 
   return <Modal title={'Залишки – ' + leaveLabels[type]} description={employeeName} onClose={() => onReturn(false)}
-    footer={<button type="button" className="secondary-button" onClick={() => onReturn(false)}>Повернутися до оформлення</button>}>
+    footer={<button type="button" className="secondary-button" onClick={() => onReturn(false)}>Повернутися</button>}>
     {error ? <Alert variant="error" action={<button type="button" onClick={() => { setError(''); setRetry(value => value + 1) }} tabIndex={-1}>Повторити</button>}>{error}</Alert>
       : <DataState kind="loading" message="Завантаження залишків…"/>}
   </Modal>

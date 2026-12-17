@@ -1,3 +1,4 @@
+import { allocationPreview } from '../src/components/leave/allocation-preview.ts'
 import { leaveRecordBelongsToEmployee, journalRows, emptyLeaveFilters } from '../src/components/leave/registry.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -96,4 +97,18 @@ test('leave accounting metrics distinguish missing balances from confirmed zero 
   assert.equal(annual.confirmed.kind, 'unknown')
   assert.equal(annual.remaining.kind, 'unknown')
   assert.equal(annual.used.value, '0')
+})
+
+test('allocation preview totals include hidden periods and reject unconfirmed or invalid debits', () => {
+  const periods = [{ id: 'a', availableDays: 10 }, { id: 'b', availableDays: 8 }]
+  const result = allocationPreview(periods, { a: '4' })
+  assert.equal(result.available, 18)
+  assert.equal(result.debit, 4)
+  assert.equal(result.remaining, 14)
+  assert.equal(result.rows[1].remaining, 8)
+  for (const drafts of [{ a: '11' }, { a: '' }, { a: '-1' }, { a: '1.5' }, { missing: '1' }]) {
+    const invalid = allocationPreview(periods, drafts)
+    assert.equal(invalid.valid, false)
+    assert.equal(invalid.remaining, null)
+  }
 })

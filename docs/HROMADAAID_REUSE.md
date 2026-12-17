@@ -406,3 +406,7 @@ Read-only перевірено HromadaAID `src/components/Alert.tsx` і `src/sty
 ## 11.5 — Select
 
 Read-only перевірено `src/components/Select.tsx` HromadaAID на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Джерело підтримує renderOption/renderValue. Для HR додано необов’язковий trailing-текст із семантичним станом, збережено стандартний Check та поведінку решти списків. Код AID не копіювався.
+
+## 11.6 — Таблиця розподілу
+
+Read-only перевірено [src/components/DictionaryTable.tsx](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/DictionaryTable.tsx) на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Чинний адаптований DictionaryTable HromadaHR збережено. Підсумок і панель дій використали прийняті кадрові патерни HromadaHR; спеціалізованого аналога розподілу днів у перевіреному компоненті немає.
