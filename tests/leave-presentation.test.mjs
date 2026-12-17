@@ -101,13 +101,20 @@ test('leave accounting metrics distinguish missing balances from confirmed zero 
 
 test('allocation preview totals include hidden periods and reject unconfirmed or invalid debits', () => {
   const periods = [{ id: 'a', availableDays: 10 }, { id: 'b', availableDays: 8 }]
-  const result = allocationPreview(periods, { a: '4' })
+  const result = allocationPreview(periods, { a: '4' }, 4)
+  assert.equal(result.state, 'complete')
+  assert.equal(allocationPreview(periods, { a: '7' }, 4).state, 'excess')
+  assert.equal(allocationPreview(periods, { a: '2' }, 4).state, 'incomplete')
+  assert.equal(allocationPreview(periods, { a: '4' }, 4, 1).state, 'shortfall')
+  assert.equal(allocationPreview(periods, { a: '4' }, 4, 1).remaining, null)
+  assert.equal(allocationPreview(periods, { a: '7' }, 4).remaining, null)
+  assert.equal(allocationPreview(periods, { a: '2' }, 4).remaining, null)
   assert.equal(result.available, 18)
   assert.equal(result.debit, 4)
   assert.equal(result.remaining, 14)
   assert.equal(result.rows[1].remaining, 8)
   for (const drafts of [{ a: '11' }, { a: '' }, { a: '-1' }, { a: '1.5' }, { missing: '1' }]) {
-    const invalid = allocationPreview(periods, drafts)
+    const invalid = allocationPreview(periods, drafts, 4)
     assert.equal(invalid.valid, false)
     assert.equal(invalid.remaining, null)
   }

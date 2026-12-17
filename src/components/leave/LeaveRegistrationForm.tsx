@@ -62,6 +62,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const [proposal, setProposal] = useState<{ key: string; value?: AllocationProposal; error?: string }>()
   const [allocations, setAllocations] = useState<Record<string, string>>(Object.fromEntries(record?.allocations.map(item => [item.periodId, String(item.days)]) ?? []))
   const [editedAllocation, setEditedAllocation] = useState(false)
+  const [restoredAllocation, setRestoredAllocation] = useState(false)
   const [confirmFifo, setConfirmFifo] = useState<string | null>(null)
   const [attempted,setAttempted] = useState(false)
   const [stale, setStale] = useState(false)
@@ -155,8 +156,8 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const available = allocatablePeriods(current?.value?.balances ?? [], start)
   const allocation = allocationDraft(available, allocations, days, resumedType === type)
   const allocationShortfall = current?.value ? Math.max(allocation.shortfall, current.value.shortfall) : allocation.shortfall
-  const unavailableDraft = resumedType === type && allocation.ignored
-  const preview = allocationPreview(available, allocations)
+  const unavailableDraft = allocation.ignored
+  const preview = allocationPreview(available, allocations, days, allocationShortfall)
   const recommended = current?.value ? recommendedAllocationDraft(current.value) : {}
   const matchesRecommendation = preview.valid && available.every(period => Number(allocations[period.id] || '0') === Number(recommended[period.id] || '0'))
   const nextPeriod = availability.data ? futureAllocationPeriod(availability.data.proposals, availability.data.balances, throughDate) : undefined
@@ -175,6 +176,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     if (!current?.value) return
     setAllocations(recommendedAllocationDraft(current.value))
     setEditedAllocation(false)
+    setRestoredAllocation(true)
   }
   function changeLeaveType(next: LeaveType) {
     if (next === type) return
@@ -182,6 +184,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     setProposal(undefined)
     setAllocations({})
     setEditedAllocation(false)
+    setRestoredAllocation(false)
     setResumedType(null)
     setOverride({ range: '', text: '' })
     setAttempted(false)
@@ -216,8 +219,11 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const canSave = typeAvailable && studyRightAllowed && availability.status === 'success' && !!employeeId && !!start && start >= '2027-01-01' && start >= hireDate && !!end && length > 0 && days > 0 && days <= length &&
     (limit === null || (days === limit && length === limit) || unchangedLegacySpecial) && specialRegistrationAllowed &&
     (!needsExplanation || !!explanation.trim()) && (limit === null || days <= limit) &&
-    omsRegistrationAllowed && (periodic ? !!current?.value && allocation.complete && preview.valid : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
+    omsRegistrationAllowed && (periodic ? !!current?.value && preview.complete : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
 
+  const proposalExpected = periodic && !!employeeId && !!start && !!end && start >= '2027-01-01' && start >= hireDate &&
+    end >= start && days > 0 && days <= length && days <= 3652059
+  const allocationBlocked = periodic && (proposalExpected && !current?.value || !!current?.value && !preview.complete)
   const blockedReason = availability.status === 'error' ? 'Не вдалося завантажити права та залишки.' : !employeeId ? 'Оберіть працівника.' : !start || !end ? 'Вкажіть коректні дати початку й завершення.' :
     start < '2027-01-01' ? 'Початок має бути від 01.01.2027.' : start < hireDate ? 'Початок раніше дати прийняття.' : end < start ? 'Завершення не може передувати початку.' :
     !studyRightAllowed ? 'Перевірте право на навчальну відпустку.' :
@@ -237,7 +243,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     limit !== null && !unchangedLegacySpecial && days !== limit ? `Для цього виду потрібно зареєструвати рівно ${limit} календарних днів.` :
     days < 1 || days > length ? 'Перевірте кількість календарних днів.' : limit !== null && days > limit ? 'Перевищено тривалість обраного виду.' :
     needsExplanation && !explanation.trim() ? 'Додайте пояснення уточненої тривалості.' : !periodic && !grantBasis.trim() ? 'Вкажіть документальну підставу.' :
-    periodic && !current?.value ? 'Дочекайтеся доступних періодів або повторіть завантаження.' : periodic && (!allocation.complete || !preview.valid) ? 'Перевірте розподіл днів між періодами.' :
+    periodic && !current?.value ? 'Дочекайтеся доступних періодів або повторіть завантаження.' : periodic && !preview.complete ? 'Перевірте розподіл днів між періодами.' :
     dates.order && !parseDateInput(dates.order) ? 'Перевірте дату розпорядження.' : stale ? 'Запис змінився. Відкрийте актуальні відомості.' : ''
 
   function prepare(event: FormEvent) {
@@ -340,7 +346,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         }}>Перевірити фактичний результат</button>}
         <div className="leave-dialog-actions">
           <button type="button" className="secondary-button" disabled={busy} onClick={() => close(onClose)}>Скасувати</button>
-          <button type="submit" form={formId} className="primary-button" onClick={()=>setAttempted(true)} disabled={busy || !!uncertain || stale}>{record ? 'Зберегти зміни' : 'Зареєструвати'}</button>
+          <button type="submit" form={formId} className="primary-button" onClick={()=>setAttempted(true)} disabled={busy || !!uncertain || stale || allocationBlocked}>{record ? 'Зберегти зміни' : 'Зареєструвати'}</button>
         </div>
       </div>}>
     <form id={formId} ref={owner} className="leave-layout leave-registration" onKeyDown={advanceFormFieldOnEnter} onSubmit={prepare} onInvalidCapture={()=>setAttempted(true)}>
@@ -410,8 +416,8 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       </InfoSection>}
       {periodic && current?.error && <Alert variant="error" action={<button type="button" disabled={busy || !!uncertain} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{current.error}</Alert>}
       {periodic && start && start >= '2027-01-01' && start >= hireDate && end && end >= start && days > 0 && days <= length && days <= 3652059 && !current && <p role="status">Отримання доступних днів…</p>}
-      {periodic && current?.value && <LeaveAllocationSection periods={available} drafts={allocations} days={days} today={today}
-        mode={editedAllocation ? 'manual' : recordAllocationUnchanged ? 'current' : 'automatic'}
+      {periodic && current?.value && <LeaveAllocationSection preview={preview} drafts={allocations} days={days} today={today}
+        mode={editedAllocation ? 'manual' : recordAllocationUnchanged && !restoredAllocation ? 'current' : 'automatic'}
         disabled={busy || !!uncertain || stale} infoPeriod={infoPeriod}
         onConfirmPeriod={() => setBalanceEditor('annual_main')}
         onChange={(id, value) => { setEditedAllocation(true); setAllocations(previous => ({ ...previous, [id]: value })) }}
