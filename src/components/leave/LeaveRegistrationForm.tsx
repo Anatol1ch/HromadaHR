@@ -458,8 +458,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         </Alert> : allocation.ignored && <Alert variant="info">Дні, введені за періоди, яких зараз немає в таблиці, не враховано.</Alert>}
         {resumedType === type && allocation.invalid.size > 0 && <Alert variant="warning">Доступна кількість днів змінилася. Перевірте позначені списання.</Alert>}
         </>}/>}
-      <InfoSection title="Розпорядження" icon={<FileText size={17}/>}
-        help={<HelpTip label="Реквізити розпорядження" text="Номер і дату можна додати пізніше через редагування реєстрації." />}>
+      <InfoSection title="Розпорядження" icon={<FileText size={17}/> }>
       <div className="info-grid info-grid-two">
         <label className="recipient-field">Номер<ValidatedInput maxLength={100} disabled={busy || !!uncertain} value={orderNumber} onChange={event => setOrderNumber(event.target.value)} /></label>
         <label className="recipient-field">Дата<DateField disabled={busy || !!uncertain} value={dates.orderIso} initialDraft={dates.order}
