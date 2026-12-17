@@ -17,3 +17,10 @@ export function updateOutcome(actual:PersonnelDocument,expected:PersonnelDocumen
   return actual.revision===expected.expectedRevision+1&&comparable({...actual,expectedRevision:expected.expectedRevision})===comparable(expected)?'saved':actual.revision===expected.expectedRevision?'unchanged':'stale'
 }
 export function uncertainDocumentResult(code:string){return code==='UNAVAILABLE'||code==='INTERNAL_ERROR'}
+
+/** Resolve an uncertain delete without issuing another mutation. */
+export async function documentDeletionOutcome(api: Pick<DocumentsApi, 'getDocument'>, id: string, revision: number) {
+  const actual = await api.getDocument(id)
+  if (!actual.ok) return actual.error.code === 'NOT_FOUND' ? 'deleted' : 'unavailable'
+  return actual.data.revision === revision ? 'unchanged' : 'stale'
+}

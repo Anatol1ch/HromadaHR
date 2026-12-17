@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Eye, FilterX, Plus, SlidersHorizontal } from 'lucide-react'
+import { FilterX, Plus, SlidersHorizontal } from 'lucide-react'
 import type { PersonnelDocumentSummary } from '../../../shared/documents'
 import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName } from '../../employees/model'
@@ -9,7 +9,8 @@ import DictionaryTable from '../DictionaryTable'
 import SearchField from '../SearchField'
 import Select from '../Select'
 import RegistryFilterPanel from '../RegistryFilterPanel'
-import HelpTip from '../leave/HelpTip'
+import DocumentRowActions from './DocumentRowActions'
+import type { DocumentActionKind } from './PersonnelDocumentAction'
 import { documentKindOptions, documentMessage, documentRows, emptyDocumentFilters, type DocumentSort } from './model'
 
 const compactKindLabels: Record<'head_order'|'employer_order'|'executive_decision'|'council_decision',string> = {
@@ -20,7 +21,7 @@ function documentCountLabel(found:number,total:number,filtered:boolean) {
   const form=new Intl.PluralRules('uk-UA').select(found)
   return `${found} ${form==='one'?'документ':form==='few'?'документи':'документів'}`
 }
-export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCreate}:{active:boolean;revision:number;onOpen:(id:string)=>void;onCreate:()=>void}) {
+export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCreate}:{active:boolean;revision:number;onOpen:(kind:DocumentActionKind,id:string)=>void;onCreate:()=>void}) {
   const [filters,setFilters]=useState(emptyDocumentFilters),[open,setOpen]=useState(false)
   const [sort,setSort]=useState<DocumentSort>({key:'issuedOn',direction:'desc'})
   const [retry,setRetry]=useState(0)
@@ -56,7 +57,7 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
       <SearchField label="Пошук кадрових документів" placeholder="Номер, назва або працівник" value={filters.query} onChange={query=>setFilters(value=>({...value,query}))}/>
       <button type="button" className={`secondary-button aid-filter-toggle${open?' expanded':''}`} aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(value=>!value)} tabIndex={-1}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>
       <button type="button" className="secondary-button aid-filter-reset" disabled={!filtered} onClick={reset} tabIndex={-1}><FilterX size={17} aria-hidden="true"/>Очистити фільтри</button>
-      <button type="button" className="primary-button" onClick={onCreate} tabIndex={-1}><Plus size={17} aria-hidden="true"/>Додати документ</button>
+      <button type="button" className="primary-button" data-document-focus-target onClick={onCreate} tabIndex={-1}><Plus size={17} aria-hidden="true"/>Додати документ</button>
     </div>
     <RegistryFilterPanel id={panelId} open={open} animated>
       <div className="aid-filter-grid registry-filter-grid">
@@ -68,7 +69,7 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
     <DictionaryTable label="Кадрові документи" className="personnel-documents-table journal-documents-table" filtered={filtered}
       columns={[{...sortable('issuedOn','Дата'),width:'9.5%',className:'document-date'},{...sortable('number','Номер'),width:'10.5%',className:'document-number'},
         {...sortable('kind','Вид документа'),width:'14.5%',className:'document-kind'},{...sortable('title','Назва документа'),width:'38%',className:'document-title'},
-        {label:'Працівник',width:'22%',className:'document-person'},{label:'Дії',width:'58px',className:'employee-actions-heading'}]}
+        {label:'Працівник',width:'22%',className:'document-person'},{label:'Дії',width:'120px',className:'employee-actions-heading'}]}
       loading={!rows&&!current?.error} empty={!visible.length?tableEmpty:undefined} error={current?.error} onRetry={()=>setRetry(value=>value+1)}>
       {visible.map(row=>{
         const linkedNames=row.employeeIds.map(id=>names.get(id)??'Працівник недоступний')
@@ -80,7 +81,7 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
           <td className="document-kind" title={fullKind}>{fullKind}</td>
           <td className="document-title" title={row.title}>{row.title}</td>
           <td className="document-person" title={linkedNames.length>1?linkedNames.join(', '):employeeLabel}>{employeeLabel}</td>
-          <td className="employee-actions-cell"><div className="registry-row-actions"><HelpTip label={`Переглянути документ № ${row.number}`} text="Переглянути" icon={<Eye size={17}/>} onClick={()=>onOpen(row.id)}/></div></td>
+          <td className="employee-actions-cell"><div className="registry-row-actions"><DocumentRowActions id={row.id} number={row.number} onOpen={onOpen}/></div></td>
         </tr>
       })}
     </DictionaryTable>

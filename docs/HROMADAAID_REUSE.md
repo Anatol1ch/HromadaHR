@@ -426,3 +426,7 @@ Read-only перевірено [Modal](https://github.com/Anatol1ch/HromadaAID/b
 ## 11.6.6 — Підтвердження
 
 HromadaAID `src/components/ConfirmDialog.tsx`, SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`, перевірено read-only. Використано чинний HR ConfirmDialog з локальними презентаційними варіантами. Кадрову композицію взято з прийнятого LeaveRecordView; асинхронні та навігаційні гарантії HR збережено.
+
+## 11.7 — Кадрові документи
+
+HromadaAID `src/components/DecisionFormModal.tsx` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` перевірено read-only. Його модальну композицію оцінено як придатну. У HromadaHR використано власний Modal, захист чернетки, revision та перевірку невизначених результатів разом із прийнятими картками відпусток. Реалізовано спільні контекстні дії реєстру й профілю.

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { personnelDocumentKinds } from '../shared/documents.ts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
@@ -64,6 +65,14 @@ test('manual document CRUD allows duplicate numbers and dates and retains employ
  assert.equal(changed.revision,1);assert.throws(()=>service.updateDocument({...fields(first),id:first.id,expectedRevision:0}),error('STALE_REVISION'))
  assert.throws(()=>personnel.deleteEmployee(person.id),error('EMPLOYEE_HAS_DOCUMENTS'))
  assert.equal(service.deleteDocument(first.id,1),null);assert.equal(service.listDocuments().length,2)
+ for (const kind of personnelDocumentKinds) {
+  const value=service.createDocument(input({kind,customKind:kind==='other'?'Інший вид':null,employeeIds:[]}))
+  assert.equal(service.getDocument(value.id).kind,kind)
+  const linked=service.updateDocument({...fields(value),id:value.id,expectedRevision:value.revision,employeeIds:[second.id]})
+  const general=service.updateDocument({...fields(linked),id:value.id,expectedRevision:linked.revision,employeeIds:[]})
+  assert.deepEqual(general.employeeIds,[])
+  service.deleteDocument(value.id,general.revision)
+ }
  assert.deepEqual(storage.getDatabase().pragma('foreign_key_check'),[])
 })
 
