@@ -17,7 +17,10 @@
   background:color-mix(in srgb,var(--border-surface) 72%,transparent); content:''; pointer-events:none;
 }
 :is(.leave-global-table,.journal-documents-table) thead th:not(:first-child)::before { height:var(--space-5); }
-:is(.leave-global-table,.journal-documents-table) td { height:48px; padding-block:8px; }
+:is(.leave-global-table,.journal-documents-table) { --journal-row-height:48px; --journal-header-height:44px; --journal-action-size:32px; font-size:12px; line-height:1.5; width:100%; }
+:is(.leave-global-table,.journal-documents-table).dictionary-table th:nth-child(n) { height:var(--journal-header-height); padding-block:8px; box-sizing:border-box; }
+:is(.leave-global-table,.journal-documents-table) td { height:var(--journal-row-height); padding-block:6px; box-sizing:border-box; font-size:inherit; line-height:inherit; }
+:is(.leave-global-table,.journal-documents-table) .leave-help button.leave-help-action { width:var(--journal-action-size); height:var(--journal-action-size); }
 .journal-documents-table { min-width:1100px; table-layout:fixed; }
 .journal-documents-table :is(th,td) { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .journal-documents-table .registry-sort-button { width:100%; min-width:0; }

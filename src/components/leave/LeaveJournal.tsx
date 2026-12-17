@@ -66,7 +66,7 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
   function sortable(key:LeaveSortKey,label:string){return {sort:sort.key===key?(sort.direction==='asc'?'ascending' as const:'descending' as const):undefined,label:<button type="button" className="registry-sort-button" onClick={()=>setSort({key,direction:sort.key===key&&sort.direction==='asc'?'desc':'asc'})} tabIndex={-1}><span>{label}</span><span aria-hidden="true">{sort.key===key?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button>}}
   const actionColumn={label:'Дії',className:'employee-actions-heading'}
   const tableColumns=globalJournal ? [
-    {label:'Працівник',width:'190px',className:'leave-global-person'},
+    {...sortable('name','Працівник'),width:'190px',className:'leave-global-person'},
     {...sortable('type','Вид відпустки'),width:'190px',className:'leave-global-type'},
     {...sortable('startDate','Період'),width:'218px',className:'leave-journal-period'},
     {...sortable('days','Днів'),width:'66px',className:'leave-journal-days'},

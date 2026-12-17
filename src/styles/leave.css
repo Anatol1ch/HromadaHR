@@ -167,7 +167,7 @@
 .leave-global-table { min-width:1190px; table-layout:fixed; }
 .leave-global-table :is(th,td) { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .leave-global-table .registry-sort-button { width:100%; min-width:0; }
-.leave-global-table .leave-global-person { text-align:left; }
+.leave-global-table td.leave-global-person { text-align:left; }
 .leave-global-table .leave-global-type-label { display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; white-space:nowrap; }
 .leave-global-table .leave-global-type:has(.leave-journal-warning) .leave-global-type-label { max-width:calc(100% - 22px); }
 .leave-global-table .leave-journal-warning { display:inline-flex; width:16px; margin-inline-start:5px; color:var(--feedback-warning-text); vertical-align:middle; }
@@ -179,7 +179,7 @@
 .leave-global-table .employee-actions-heading { text-align:center; }
 .leave-global-table .leave-journal-days { font-variant-numeric:tabular-nums; }
 .leave-global-table .leave-record-status { display:inline-flex; align-items:center; justify-content:center; min-height:24px; padding:3px 8px; border-radius:var(--radius-control); font-size:11px; line-height:1.4; white-space:nowrap; }
-.leave-global-table .leave-record-status.is-cancelled { background:var(--surface-panel); color:var(--color-text-secondary); }
+.leave-global-table .leave-record-status.is-cancelled { background:color-mix(in srgb,var(--border-standard) 24%,var(--surface-card)); color:var(--color-text); }
 .leave-global-table :is(.leave-global-person,.leave-journal-days) { font-weight:600; color:var(--color-text); }
 .leave-global-table :is(.leave-global-order-number,.leave-journal-days) { font-variant-numeric:tabular-nums; }
 .leave-global-table .employee-actions-cell { text-align:center; }
