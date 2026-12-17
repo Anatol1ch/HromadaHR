@@ -430,7 +430,7 @@ export class LeaveService {
     if (db.prepare(`SELECT 1 FROM leave_records WHERE employee_id=? AND status='active'
       AND start_date<=? AND end_date>=? AND (? IS NULL OR id!=?) LIMIT 1`).get(value.employeeId, value.endDate, value.startDate, excludeId, excludeId)) throw new LeaveError('LEAVE_OVERLAP')
     if (!isPeriodLeave(value.leaveType)) {
-      if (!value.grantBasis?.trim()) throw new LeaveError('GRANT_BASIS_REQUIRED')
+      if (value.leaveType === 'study_leave' && !value.grantBasis?.trim()) throw new LeaveError('GRANT_BASIS_REQUIRED')
       if (value.allocations.length) throw new LeaveError('INVALID_ARGUMENTS')
       if (limit !== null) {
         const original = excludeId ? db.prepare<[string], {leaveType:string;startDate:string;endDate:string;usedDays:number;status:string}>(

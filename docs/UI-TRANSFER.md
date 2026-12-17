@@ -1085,3 +1085,7 @@ Read-only HromadaAID `src/components/Select.tsx` на SHA `364f547200ebd63f9a2fe
 ## 11.6.2 — Індикатори розподілу
 
 Використано чинні HelpTip та панель leave-period-tools. Лічильник і шкала застосовують семантичні токени та табличні цифри. Профільні таблиці й редактор залишків залишено без змін.
+
+## 11.6.3 — Використані патерни
+
+Збережено InfoSection і спільний Alert. Read-only перевірено [Alert HromadaAID](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Alert.tsx) на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Використано чинні семантичні стани HromadaHR.

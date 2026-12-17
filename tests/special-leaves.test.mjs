@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import Database from 'better-sqlite3'
 import { openStorageSafely, Storage } from '../dist-electron/electron/storage/index.js'
-import { migrations } from '../dist-electron/electron/storage/migrations.js'
+import { applyMigrationsSafely, migrations } from '../dist-electron/electron/storage/migrations.js'
 import { LeaveService } from '../dist-electron/electron/leave/service.js'
 import { PersonnelService } from '../dist-electron/electron/personnel/service.js'
 import { BackupService } from '../dist-electron/electron/backup/service.js'
@@ -154,11 +154,11 @@ test('type changes atomically release and restore period consumption with immuta
   assert.deepEqual(f.connection.database.prepare('SELECT request_id,request_json,created_at FROM leave_records WHERE id=?').get(record.id),identity)
   const replay=f.service.registerLeave(JSON.parse(identity.request_json))
   assert.equal(replay.revision,record.revision)
-  assert.throws(()=>f.service.updateLeave(f.update(record,{leaveType:'chernobyl_special_leave',allocations:[],grantBasis:null})),code('GRANT_BASIS_REQUIRED'))
+  assert.throws(()=>f.service.updateLeave(f.update(record,{leaveType:'study_leave',allocations:[],grantBasis:null})),code('GRANT_BASIS_REQUIRED'))
   f.service.saveRights(f.employee.id,[{leaveType:'chernobyl_special_leave',status:'has_right'}])
-  record=f.service.updateLeave(f.update(record,{leaveType:'chernobyl_special_leave',allocations:[],grantBasis:'Категорію перевірено'}))
+  record=f.service.updateLeave(f.update(record,{leaveType:'chernobyl_special_leave',allocations:[],grantBasis:null}))
   f.service.saveRights(f.employee.id,[{leaveType:'veteran_special_leave',status:'has_right'}])
-  record=f.service.updateLeave(f.update(record,{leaveType:'veteran_special_leave',startDate:'2027-04-05',endDate:'2027-04-18',usedDays:14,durationExplanation:null,allocations:[],grantBasis:'Статус перевірено'}))
+  record=f.service.updateLeave(f.update(record,{leaveType:'veteran_special_leave',startDate:'2027-04-05',endDate:'2027-04-18',usedDays:14,durationExplanation:null,allocations:[],grantBasis:null}))
   assert.equal(record.leaveType,'veteran_special_leave')
   assert.equal(f.service.getBalances(f.employee.id)[0].availableDays,30)
   integrity(f.connection.database)
@@ -194,3 +194,51 @@ async function legacyV8(t,version=8) {
   f.connection.close()
   return {...f,p,input,cancelledInput,activeId,cancelledId,rows,allocations,periods}
 }
+
+test('v28 restore migrates special bases without losing legacy records, allocations or guards', async t => {
+  const f=await fixture(t,migrations.slice(0,24)), db=f.connection.database
+  const legacyId=randomUUID(), legacyRequest=randomUUID()
+  db.prepare(`INSERT INTO leave_records(id,request_id,request_json,employee_id,leave_type,start_date,end_date,
+    used_days,duration_explanation,created_at,grant_basis) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(legacyId,legacyRequest,'{"legacy":true}',f.employee.id,'veteran_special_leave','2027-06-01','2027-06-10',
+      10,'Історична тривалість','2026-11-07T00:00:00.000Z','Історична підстава')
+  await applyMigrationsSafely(db,migrations.slice(0,28),async()=>{})
+  const [period]=f.service.savePeriods(f.employee.id,[f.period(2024,30)])
+  const annual=f.register([{periodId:period.id,days:16}])
+  const study=f.service.registerLeave(event(f,'study_leave',{startDate:'2027-09-01',endDate:'2027-09-14'}))
+  const records=db.prepare('SELECT * FROM leave_records ORDER BY id').all()
+  const allocations=db.prepare('SELECT * FROM leave_allocations ORDER BY record_id,period_id').all()
+  const ledger=db.prepare('SELECT version,name,checksum FROM schema_migrations ORDER BY version').all()
+  f.connection.close()
+  const storage=new Storage(); await storage.initializeSafely(()=>join(f.root,'restored','app.db'))
+  const backup=new BackupService(storage)
+  try {
+    const selection=await backup.chooseRestore(async()=>f.file)
+    assert.equal(selection.schemaVersion,28)
+    assert.deepEqual(await backup.confirmRestore(selection.token,async()=>true),{restored:true})
+    const current=storage.getDatabase()
+    assert.equal(storage.getStatus().schemaVersion,29)
+    assert.deepEqual(current.prepare('SELECT * FROM leave_records ORDER BY id').all(),records)
+    assert.deepEqual(current.prepare('SELECT * FROM leave_allocations ORDER BY record_id,period_id').all(),allocations)
+    assert.deepEqual(current.prepare('SELECT version,name,checksum FROM schema_migrations WHERE version<=28 ORDER BY version').all(),ledger)
+    assert.equal(current.prepare('SELECT grant_basis FROM leave_records WHERE id=?').get(legacyId).grant_basis,'Історична підстава')
+    assert.throws(()=>current.prepare('UPDATE leave_records SET grant_basis=NULL WHERE id=?').run(study.id))
+    assert.throws(()=>current.prepare('UPDATE leave_period_balances SET confirmed_days=0 WHERE id=?').run(period.id))
+    const service=new LeaveService({getDatabase:()=>current},()=>false)
+    service.updateLeave({id:legacyId,expectedRevision:1,leaveType:'veteran_special_leave',startDate:'2027-06-01',
+      endDate:'2027-06-10',usedDays:10,durationExplanation:'Історична тривалість',grantBasis:'Історична підстава',allocations:[],orderNumber:'1',orderDate:null})
+    for(const [type,days,month] of [['veteran_special_leave',14,'10'],['chernobyl_special_leave',16,'11']]) {
+      service.saveRights(f.employee.id,[{leaveType:type,status:'has_right'}])
+      const input=event(f,type,{grantBasis:null,startDate:`2028-${month}-01`,endDate:`2028-${month}-${days}`,usedDays:days})
+      const saved=service.registerLeave(input)
+      assert.equal(saved.grantBasis,null)
+      assert.equal(service.registerLeave(input).id,saved.id)
+      assert.throws(()=>service.registerLeave({...input,requestId:randomUUID(),startDate:`2028-12-01`,endDate:`2028-12-${days}`}),code('SPECIAL_YEAR_CONFLICT'))
+      service.cancelLeave(saved.id,saved.revision,'Скасовано')
+      assert.equal(service.registerLeave({...input,requestId:randomUUID()}).grantBasis,null)
+    }
+    assert.equal(service.getRecord(annual.id).allocations[0].days,16)
+    integrity(current)
+    assert.ok(readdirSync(join(f.root,'restored','protection')).some(name=>name.includes('protect-migration-v29')))
+  } finally { backup.stop(); storage.close() }
+})

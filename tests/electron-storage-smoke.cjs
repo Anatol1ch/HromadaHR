@@ -33,7 +33,7 @@ app.whenReady().then(async () => {
   const first = await openStorageSafely(file)
   let source, employeeId, input
   try {
-    assert.equal(first.schemaVersion, 28)
+    assert.equal(first.schemaVersion, 29)
     first.database.exec("CREATE TABLE test_smoke(value TEXT); INSERT INTO test_smoke VALUES ('persisted')")
     assert.equal(typeof first.database.backup, 'function')
     const personnel = new PersonnelService({ getDatabase: () => first.database }, () => false)
@@ -67,9 +67,9 @@ app.whenReady().then(async () => {
     leave.saveRights(employeeId,[{leaveType:'veteran_special_leave',status:'has_right'},
       {leaveType:'chernobyl_special_leave',status:'has_right'}])
     leave.registerLeave({ ...eventInput, requestId: require('node:crypto').randomUUID(), leaveType: 'veteran_special_leave',
-      startDate: '2027-06-01', endDate: '2027-06-14', usedDays: 14, grantBasis: 'Статус перевірено' })
+      startDate: '2027-06-01', endDate: '2027-06-14', usedDays: 14, grantBasis: null })
     leave.registerLeave({ ...eventInput, requestId: require('node:crypto').randomUUID(), leaveType: 'chernobyl_special_leave',
-      startDate: '2027-07-01', endDate: '2027-07-16', usedDays: 16, grantBasis: 'Категорію перевірено' })
+      startDate: '2027-07-01', endDate: '2027-07-16', usedDays: 16, grantBasis: null })
     assert.equal(leave.getBalances(employeeId)[0].availableDays, 5)
     const rights=leave.saveRights(employeeId,[{leaveType:'annual_main',status:'has_right'},{leaveType:'study_leave',status:'no_right'},
       {leaveType:'veteran_special_leave',status:'has_right'},{leaveType:'chernobyl_special_leave',status:'has_right'}])

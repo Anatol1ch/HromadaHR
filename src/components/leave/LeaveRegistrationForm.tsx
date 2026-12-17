@@ -2,8 +2,7 @@ import { allocationDraft, allocatablePeriods, futureAllocationPeriod, recommende
 import useAccountingDate from './useAccountingDate'
 import HelpTip from './HelpTip'
 import InfoSection from '../InfoSection'
-import InfoItem from '../InfoItem'
-import { CalendarDays, FileText, Wallet } from 'lucide-react'
+import { CalendarCheck, CalendarDays, FileText, Wallet } from 'lucide-react'
 import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import type { LeaveRecord, LeaveUpdate } from '../../../shared/leave'
 import { matchesUpdate } from './corrections'
@@ -30,7 +29,6 @@ import { leaveAvailability } from './leave-availability'
 import { leaveLabels } from './presentation'
 import { useLeaveAvailabilityData } from './useLeaveAvailabilityData'
 import type { LeaveWorkspaceData } from './workspace-data'
-import { annualUsage } from './usage'
 import type { RegistrationHistory } from './registry'
 
 type LeaveConfirmation = { input: LeaveRegistration; employeeName: string; periods: ConfirmationPeriod[]; update?: LeaveUpdate; changes: string[] }
@@ -84,7 +82,6 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const start = parseDateInput(dates.start)
   const eventYear = !periodic && employeeId && start ? start.slice(0, 4) : null
-  const eventUsage = eventYear && !history.error && !history.loading ? annualUsage(history.records, employeeId, type, eventYear) : null
   const availability = useLeaveAvailabilityData(employeeId, start && start > throughDate ? start : throughDate, retry, history.records, workspaceData, throughDate, savedBalances)
   const options = availability.data ? leaveAvailability(availability.data, start && start >= '2027-01-01' ? start : throughDate, record).map(option => {
     const label = option.value === 'veteran_special_leave' ? 'Додаткова УБД' : option.value === 'chernobyl_special_leave' ? 'Чорнобильська' : option.label
@@ -181,6 +178,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   function changeLeaveType(next: LeaveType) {
     if (next === type) return
     setType(next)
+    setGrantBasis(next === record?.leaveType ? record.grantBasis ?? '' : '')
     setProposal(undefined)
     setAllocations({})
     setEditedAllocation(false)
@@ -219,11 +217,13 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const canSave = typeAvailable && studyRightAllowed && availability.status === 'success' && !!employeeId && !!start && start >= '2027-01-01' && start >= hireDate && !!end && length > 0 && days > 0 && days <= length &&
     (limit === null || (days === limit && length === limit) || unchangedLegacySpecial) && specialRegistrationAllowed &&
     (!needsExplanation || !!explanation.trim()) && (limit === null || days <= limit) &&
-    omsRegistrationAllowed && (periodic ? !!current?.value && preview.complete : !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
+    omsRegistrationAllowed && (periodic ? !!current?.value && preview.complete : type !== 'study_leave' || !!grantBasis.trim()) && (!dates.order || !!parseDateInput(dates.order))
 
   const proposalExpected = periodic && !!employeeId && !!start && !!end && start >= '2027-01-01' && start >= hireDate &&
     end >= start && days > 0 && days <= length && days <= 3652059
   const allocationBlocked = periodic && (proposalExpected && !current?.value || !!current?.value && !preview.complete)
+  const specialBlocked = limit !== null && (availability.status !== 'success' || (!!eventYear &&
+    (history.loading || !!history.error || !specialRegistrationAllowed)))
   const blockedReason = availability.status === 'error' ? 'Не вдалося завантажити права та залишки.' : !employeeId ? 'Оберіть працівника.' : !start || !end ? 'Вкажіть коректні дати початку й завершення.' :
     start < '2027-01-01' ? 'Початок має бути від 01.01.2027.' : start < hireDate ? 'Початок раніше дати прийняття.' : end < start ? 'Завершення не може передувати початку.' :
     !studyRightAllowed ? 'Перевірте право на навчальну відпустку.' :
@@ -242,7 +242,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     limit !== null && !unchangedLegacySpecial && length !== limit ? `Оберіть суцільний період тривалістю ${limit} календарних днів.` :
     limit !== null && !unchangedLegacySpecial && days !== limit ? `Для цього виду потрібно зареєструвати рівно ${limit} календарних днів.` :
     days < 1 || days > length ? 'Перевірте кількість календарних днів.' : limit !== null && days > limit ? 'Перевищено тривалість обраного виду.' :
-    needsExplanation && !explanation.trim() ? 'Додайте пояснення уточненої тривалості.' : !periodic && !grantBasis.trim() ? 'Вкажіть документальну підставу.' :
+    needsExplanation && !explanation.trim() ? 'Додайте пояснення уточненої тривалості.' : type === 'study_leave' && !grantBasis.trim() ? 'Вкажіть документальну підставу.' :
     periodic && !current?.value ? 'Дочекайтеся доступних періодів або повторіть завантаження.' : periodic && !preview.complete ? 'Перевірте розподіл днів між періодами.' :
     dates.order && !parseDateInput(dates.order) ? 'Перевірте дату розпорядження.' : stale ? 'Запис змінився. Відкрийте актуальні відомості.' : ''
 
@@ -252,7 +252,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     if (!canSave || pending.current || uncertain || stale || confirm) return
     setError('')
     const payload = { employeeId, leaveType: type, startDate: start!, endDate: end!, usedDays: days,
-      grantBasis: grantBasis.trim() || null, durationExplanation: explanation.trim() || null, orderNumber: orderNumber.trim() || null,
+      grantBasis: type === 'study_leave' ? grantBasis.trim() || null : type === record?.leaveType ? record.grantBasis : null, durationExplanation: explanation.trim() || null, orderNumber: orderNumber.trim() || null,
       orderDate: dates.order ? parseDateInput(dates.order) : null,
       allocations: periodic ? allocation.values : [] }
     if (!record) {
@@ -346,7 +346,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         }}>Перевірити фактичний результат</button>}
         <div className="leave-dialog-actions">
           <button type="button" className="secondary-button" disabled={busy} onClick={() => close(onClose)}>Скасувати</button>
-          <button type="submit" form={formId} className="primary-button" onClick={()=>setAttempted(true)} disabled={busy || !!uncertain || stale || allocationBlocked}>{record ? 'Зберегти зміни' : 'Зареєструвати'}</button>
+          <button type="submit" form={formId} className="primary-button" onClick={()=>setAttempted(true)} disabled={busy || !!uncertain || stale || allocationBlocked || specialBlocked}>{record ? 'Зберегти зміни' : 'Зареєструвати'}</button>
         </div>
       </div>}>
     <form id={formId} ref={owner} className="leave-layout leave-registration" onKeyDown={advanceFormFieldOnEnter} onSubmit={prepare} onInvalidCapture={()=>setAttempted(true)}>
@@ -358,7 +358,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         onChange={value => changeLeaveType(value as LeaveType)} advanceOnSelect={false} /></div></div>
       {availability.status === 'loading' && <DataState kind="loading" compact message="Завантаження прав та залишків…"/>}
       {availability.error && <Alert variant="error" action={<button type="button" onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{availability.error}</Alert>}
-      {availability.status === 'success' && !typeAvailable && <Alert variant="warning">Обраний вид більше недоступний. Оберіть допустимий вид відпустки.</Alert>}
+      {availability.status === 'success' && !typeAvailable && !(limit !== null && selectedSpecialRight === 'no_right') && <Alert variant="warning">Обраний вид більше недоступний. Оберіть допустимий вид відпустки.</Alert>}
       {availability.data && ['study_leave', 'children_social_additional'].includes(type) && selectedSpecialRight === 'unknown' &&
         <Alert variant="info" action={onManageType && <button type="button" className="secondary-button" disabled={busy || !!uncertain}
           onClick={event => onManageType(type, event.currentTarget)}>Керувати правом</button>}>Право потребує перевірки кадрових відомостей.</Alert>}
@@ -366,20 +366,39 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       <div className="leave-registration-grid">
         <label className="recipient-field">Початок<DateField required disabled={busy || !!uncertain} value={dates.startIso} initialDraft={dates.start}
           onChange={startIso => changeStartDate(startIso)} onDraftChange={start => setDates(current => ({ ...current, start }))} />{attempted && (!start || start < '2027-01-01' || start < hireDate) && <small className="recipient-field-error">Вкажіть дату від 01.01.2027, не раніше прийняття.</small>}</label>
-        <label className="recipient-field">Завершення<DateField required disabled={busy || !!uncertain || limit !== null} value={dates.endIso} initialDraft={dates.end}
-          onChange={endIso => setDates(current => ({ ...current, endIso }))} onDraftChange={end => setDates(current => ({ ...current, end }))} />{attempted && (!end || (!!start && end < start)) && <small className="recipient-field-error">Завершення має бути не раніше початку.</small>}</label>
-        <label className="recipient-field">Кількість днів<ValidatedInput inputMode="numeric" required disabled={busy || !!uncertain} value={daysText}
-          readOnly={limit !== null} onChange={event => setOverride({ range, text: event.target.value })} />{attempted && (days < 1 || days > length) && <small className="recipient-field-error">Введіть ціле число в межах інтервалу.</small>}</label>
+        {limit !== null ? <>
+          <div className="recipient-field">Завершення<output className="leave-system-value" title="Визначено автоматично">{formatDate(end) || '—'}</output></div>
+          <div className="recipient-field">Кількість днів<output className="leave-system-value" title="Визначено автоматично">{daysText || '—'}</output></div>
+        </> : <>
+          <label className="recipient-field">Завершення<DateField required disabled={busy || !!uncertain} value={dates.endIso} initialDraft={dates.end}
+            onChange={endIso => setDates(current => ({ ...current, endIso }))} onDraftChange={end => setDates(current => ({ ...current, end }))} />{attempted && (!end || (!!start && end < start)) && <small className="recipient-field-error">Завершення має бути не раніше початку.</small>}</label>
+          <label className="recipient-field">Кількість днів<ValidatedInput inputMode="numeric" required disabled={busy || !!uncertain} value={daysText}
+            onChange={event => setOverride({ range, text: event.target.value })} />{attempted && (days < 1 || days > length) && <small className="recipient-field-error">Введіть ціле число в межах інтервалу.</small>}</label>
+        </>}
       </div>
       {limit !== null && <>
         {selectedSpecialRight === 'loading' && <DataState kind="loading" compact message="Перевірка права на відпустку…"/>}
-        {selectedSpecialRight === 'error' && <Alert variant="error" action={<button type="button" disabled={busy || !!uncertain} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>Не вдалося перевірити право на цей вид відпустки.</Alert>}
-        {selectedSpecialRight === 'unknown' && <Alert variant="info" action={onManageType && <button type="button" className="secondary-button" disabled={busy || !!uncertain}
+        {selectedSpecialRight === 'unknown' && !eventYear && <Alert variant="info" action={onManageType && <button type="button" className="secondary-button" disabled={busy || !!uncertain}
           onClick={event => onManageType(type, event.currentTarget)}>Керувати правом</button>}>Право не перевірено. Перевірте його перед реєстрацією.</Alert>}
-        {selectedSpecialRight === 'no_right' && !sameSavedSpecialYear && <Alert variant="info">Права на цей вид відпустки немає. Нову реєстрацію створити не можна.</Alert>}
         {eventYear && eventYear < today.slice(0,4) && !sameSavedSpecialYear && <Alert variant="info">Поточний статус права не підтверджує доступність за минулий рік.</Alert>}
-        {specialYearState?.kind === 'used' && !sameSavedSpecialYear && <Alert variant="info">Спеціальну відпустку за {eventYear} рік уже використано.</Alert>}
-        {specialYearState?.kind === 'review' && <Alert variant="warning">Активний запис за цей рік не відповідає повній тривалості. Потрібна кадрова перевірка.</Alert>}
+        {history.error && <Alert variant="error" action={<button type="button" onClick={history.retry}>Повторити</button>}>Не вдалося перевірити історію надань.</Alert>}
+        {eventYear && <div className="leave-special-availability">
+          <CalendarCheck size={19} aria-hidden="true"/>
+          <div><strong>Доступність у {eventYear} році</strong><small>Одне надання повної тривалості за рік початку.</small></div>
+          <span className={specialRegistrationAllowed && !sameSavedSpecialYear ? 'is-available' : ''}>
+            {availability.status === 'error' || history.error ? 'Не вдалося перевірити' :
+              availability.status === 'loading' || history.loading || !specialYearState ? 'Перевірка…' :
+              specialYearState.kind === 'review' ? 'Потребує перевірки' :
+              specialYearState.kind === 'used' ? 'Використано' :
+              sameSavedSpecialYear ? 'Поточне надання' :
+              selectedSpecialRight === 'no_right' ? 'Права немає' :
+              selectedSpecialRight !== 'has_right' ? 'Право не підтверджено' :
+              eventYear < today.slice(0,4) ? 'Потребує перевірки' : 'Доступно ' + limit + ' дн.'}
+          </span>
+          {!sameSavedSpecialYear && (selectedSpecialRight === 'unknown' || selectedSpecialRight === 'no_right') && onManageType &&
+            <button type="button" className="secondary-button" disabled={busy || !!uncertain}
+              onClick={event => onManageType(type, event.currentTarget)}>Керувати правом</button>}
+        </div>}
         {unchangedLegacySpecial && <Alert variant="warning">Збережено стару нестандартну тривалість. Її можна переглянути та зберегти без зміни; нові часткові реєстрації недоступні.</Alert>}
         {!unchangedLegacySpecial && length > 0 && length !== limit && <Alert variant="warning">Спеціальна відпустка реєструється одним суцільним періодом на {limit} календарних днів.</Alert>}
       </>}
@@ -398,22 +417,13 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       {length > 0 && (days < 1 || days > length) && <Alert variant="warning">Введіть додатну цілу тривалість у межах календарного інтервалу.</Alert>}
       {days > 0 && needsExplanation && <label className="recipient-field">Пояснення уточненої тривалості<ValidatedTextarea required maxLength={1000} disabled={busy || !!uncertain}
         value={explanation} onChange={event => setExplanation(event.target.value)} /></label>}
-      {!periodic && <>
-        <label className="recipient-field">Підстава надання<ValidatedTextarea required maxLength={1000} disabled={busy || !!uncertain}
-          value={grantBasis} onChange={event => setGrantBasis(event.target.value)} /></label>
+      {type === 'study_leave' && <label className="recipient-field">Підстава надання<ValidatedTextarea required maxLength={1000} disabled={busy || !!uncertain}
+        placeholder="Наприклад, довідка-виклик № 12 від 01.02.2027" value={grantBasis} onChange={event => setGrantBasis(event.target.value)} /></label>}
+      {limit !== null && <>
         {limit !== null && <p className="leave-muted">Повна тривалість — {limit} календарних днів; один активний запис за рік початку. Перехід через межу року відноситься до року початку.</p>}
         {limit !== null && days > limit && <Alert variant="warning">Для цього виду допустимо не більше {limit} календарних днів.</Alert>}
       </>}
       </InfoSection>
-      {eventYear && <InfoSection title={'Надання за ' + eventYear + ' рік'}>
-        {history.error ? <Alert variant="error" action={<button type="button" onClick={history.retry}>Повторити</button>}>Не вдалося завантажити історію надань.</Alert>
-          : history.loading ? <DataState kind="loading" compact message="Завантаження історії надань…"/>
-          : eventUsage && <dl className="info-grid">
-            <InfoItem label="Активні надання" value={eventUsage.activeCount}/>
-            <InfoItem label="Зареєстровані календарні дні" value={eventUsage.days}/>
-            <InfoItem label="Скасовані надання" value={eventUsage.cancelledCount}/>
-          </dl>}
-      </InfoSection>}
       {periodic && current?.error && <Alert variant="error" action={<button type="button" disabled={busy || !!uncertain} onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{current.error}</Alert>}
       {periodic && start && start >= '2027-01-01' && start >= hireDate && end && end >= start && days > 0 && days <= length && days <= 3652059 && !current && <p role="status">Отримання доступних днів…</p>}
       {periodic && current?.value && <LeaveAllocationSection preview={preview} drafts={allocations} days={days} today={today}

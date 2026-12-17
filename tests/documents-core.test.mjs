@@ -42,7 +42,7 @@ test('v27→v28 preserves documents, employee references and leave facts while d
  const leaveBefore=leave.getRecord(record.id),allocationsBefore=db.prepare('SELECT * FROM leave_allocations').all(),ledger=db.prepare('SELECT * FROM schema_migrations ORDER BY version').all()
  connection.close()
  connection=await openStorageSafely(file);t.after(()=>{connection.close();clean(root)});db=connection.database
- assert.equal(connection.schemaVersion,28);assert.deepEqual(db.prepare('SELECT version,name,checksum FROM schema_migrations WHERE version<=27 ORDER BY version').all(),ledger.map(({version,name,checksum})=>({version,name,checksum})))
+ assert.equal(connection.schemaVersion,29);assert.deepEqual(db.prepare('SELECT version,name,checksum FROM schema_migrations WHERE version<=27 ORDER BY version').all(),ledger.map(({version,name,checksum})=>({version,name,checksum})))
  assert.deepEqual(db.prepare('SELECT id,number FROM personnel_documents ORDER BY id').all(),docs.map(id=>({id,number:'0015-к'})).sort((a,b)=>a.id.localeCompare(b.id)))
  assert.equal(db.prepare("SELECT 1 FROM pragma_table_info('personnel_documents') WHERE name='series_id'").get(),undefined)
  assert.equal(db.prepare("SELECT 1 FROM pragma_table_info('personnel_documents') WHERE name='number_key'").get(),undefined)
@@ -91,7 +91,7 @@ test('restoring a v27 database runs the protected v28 migration and keeps its ma
  const selection=await backup.chooseRestore(async()=>oldFile)
  assert.ok(selection);assert.equal(selection.schemaVersion,27)
  assert.deepEqual(await backup.confirmRestore(selection.token,async()=>true),{restored:true})
- assert.equal(storage.getStatus().schemaVersion,28)
+ assert.equal(storage.getStatus().schemaVersion,29)
  assert.deepEqual(storage.getDatabase().prepare('SELECT id,number,title FROM personnel_documents').all(),[{id,number:'№ 4-к',title:'Відновлений документ'}])
  assert.deepEqual(storage.getDatabase().prepare('SELECT document_id,employee_id FROM personnel_document_employees').all(),[{document_id:id,employee_id:person.id}])
  assert.equal(storage.getDatabase().prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='personnel_document_number_claims'").get(),undefined)

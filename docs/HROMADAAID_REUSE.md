@@ -410,3 +410,7 @@ Read-only перевірено `src/components/Select.tsx` HromadaAID на SHA `
 ## 11.6 — Таблиця розподілу
 
 Read-only перевірено [src/components/DictionaryTable.tsx](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/DictionaryTable.tsx) на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Чинний адаптований DictionaryTable HromadaHR збережено. Підсумок і панель дій використали прийняті кадрові патерни HromadaHR; спеціалізованого аналога розподілу днів у перевіреному компоненті немає.
+
+## 11.6.3 — Перевірений патерн
+
+[Alert](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Alert.tsx) HromadaAID перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Використано наявний Alert HromadaHR для пояснень і повторної спроби.

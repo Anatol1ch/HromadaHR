@@ -397,3 +397,21 @@
 
 .leave-registration .leave-right-notice .ui-alert-content > strong { font-weight:650; }
 .leave-registration .leave-right-notice .ui-alert-content > p { font-weight:400; color:var(--feedback-warning-text); }
+
+.leave-special-availability {
+  display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2);
+  padding:var(--space-2) var(--space-3); border-radius:var(--radius-control);
+  background:var(--surface-card); color:var(--color-text-secondary);
+}
+.leave-special-availability > svg { color:var(--accent-hover); flex:none; }
+.leave-special-availability > div { display:grid; gap:2px; flex:1 1 12rem; }
+.leave-special-availability small { font-size:.75rem; }
+.leave-special-availability > span { font-weight:600; }
+.leave-special-availability > .is-available { color:var(--feedback-success-text); }
+
+.leave-system-value {
+  box-sizing:border-box; display:flex; align-items:center; min-height:var(--control-height);
+  padding:0 11px; border:1px solid var(--border-surface); border-radius:var(--radius-control);
+  background:var(--surface-panel); color:var(--color-text-secondary); font-size:13px;
+  font-weight:400; font-variant-numeric:tabular-nums;
+}
