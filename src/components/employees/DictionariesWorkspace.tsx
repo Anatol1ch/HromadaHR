@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, BriefcaseBusiness, Building2, GripVertical, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import type { DictionaryEntry, DictionaryKind, DictionarySnapshot } from '../../../shared/personnel'
 import type { IpcResult } from '../../../shared/ipc'
 import { moveDictionaryEntry } from '../../employees/dictionaryOrder'
@@ -7,12 +7,20 @@ import { personnelMessage } from '../../employees/model'
 import { navigateTabs } from '../../lib/tabNavigation'
 import Alert from '../Alert'
 import ConfirmDialog from '../ConfirmDialog'
-import DataState from '../DataState'
 import DictionaryTable from '../DictionaryTable'
+import RegistryActionButton from '../RegistryActionButton'
+import { notifySystemToast } from '../SystemToastHost'
+import { TableSkeleton } from '../Skeleton'
 import DirectoryForm from './DirectoryForm'
 import useUnsavedChanges, { type NavigationGuard } from './useUnsavedChanges'
 
 const tabs = { department: 'Підрозділи', position: 'Посади' }
+const tabIcons = { department: Building2, position: BriefcaseBusiness }
+const plurals = new Intl.PluralRules('uk')
+function recordCount(count: number) {
+  const form = plurals.select(count)
+  return `${count} ${form === 'one' ? 'запис' : form === 'few' ? 'записи' : 'записів'}`
+}
 
 export default function DictionariesWorkspace({ navigationGuard }: { navigationGuard: RefObject<NavigationGuard> }) {
   const [kind, setKind] = useState<DictionaryKind>('department')
@@ -20,10 +28,10 @@ export default function DictionariesWorkspace({ navigationGuard }: { navigationG
   return <div className="page-transition personnel-dictionaries">
     <header className="page-heading"><div><h1>Довідники</h1></div></header>
     <nav className="settings-section-nav" role="tablist" aria-label="Довідники" onKeyDown={navigateTabs}>
-      {(['department', 'position'] as const).map(value => <button key={value} type="button" role="tab" id={tabId + value}
+      {(['department', 'position'] as const).map(value => { const Icon = tabIcons[value]; return <button key={value} type="button" role="tab" id={tabId + value}
         aria-controls={tabId + value + '-panel'} aria-selected={kind === value} tabIndex={-1}
         className={'settings-section-current' + (kind === value ? ' is-selected' : '')}
-        onClick={() => { if (kind !== value) navigationGuard.current(() => setKind(value)) }}>{tabs[value]}</button>)}
+        onClick={() => { if (kind !== value) navigationGuard.current(() => setKind(value)) }}><Icon size={17} aria-hidden="true"/><span>{tabs[value]}</span></button> })}
     </nav>
     <div role="tabpanel" id={tabId + kind + '-panel'} aria-labelledby={tabId + kind}>
       <PersonnelDictionary key={kind} kind={kind} navigationGuard={navigationGuard}/>
@@ -83,9 +91,10 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
       if (result.ok) {
         setSnapshot(result.data)
         if (removing) {
+          notifySystemToast('success', 'Запис видалено', kind === 'department' ? 'Підрозділ видалено.' : 'Посаду видалено.')
           setDeleting(null)
           requestAnimationFrame(() => addButton.current?.focus())
-        }
+        } else notifySystemToast('success', 'Порядок збережено', 'Послідовність довідника оновлено.')
       } else await fail(result.error.code === 'DICTIONARY_IN_USE'
         ? (kind === 'department' ? 'Підрозділ використовується у кадрових відомостях. Видалити його неможливо. Можна змінити назву.'
           : 'Посада використовується у кадрових відомостях. Видалити її неможливо. Можна змінити назву.')
@@ -102,19 +111,19 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
 
   return <section ref={owner} className="dashboard-panel personnel-dictionary-panel" aria-label={tabs[kind]}>
     <header className="employee-group-heading">
-      <h2>{tabs[kind]}</h2>
+      <div className="dictionary-toolbar-heading"><h2>{tabs[kind]}</h2>
+        {snapshot && !loading && <p aria-live="polite">{recordCount(entries.length)}</p>}</div>
       <button ref={addButton} type="button" className="primary-button" disabled={locked || !snapshot}
         onClick={() => { setError(''); setEditor('create') }} tabIndex={-1}><Plus size={17} aria-hidden="true"/>{addLabel}</button>
     </header>
     {error && <Alert variant="error">{error}</Alert>}
     {loadError && <Alert variant="error" action={<button type="button" onClick={() => void reload()} tabIndex={-1}>Повторити завантаження</button>}>{loadError}</Alert>}
-    <p className="leave-muted" role="status">{busy ? 'Збереження…' : loading ? 'Завантаження…' : ''}</p>
-    {loading && !snapshot ? <DataState kind="loading" compact message="Завантаження довідника…"/>
+    {loading && !snapshot ? <TableSkeleton columns={4} label="Завантаження довідника…"/>
       : snapshot && <DictionaryTable label={tabs[kind]} className="personnel-dictionary-table" loading={loading || busy}
-        columns={[{ label: <span className="visually-hidden">Порядок</span>, width: '3rem' }, { label: 'Назва' },
+        columns={[{ label: <span className="visually-hidden">Порядок</span>, width: '3rem' }, { label: 'Найменування' },
           { label: 'Працівники', width: '7rem' }, { label: 'Дії', width: '6rem' }]}
         empty={!entries.length ? 'Записів ще немає.' : undefined}>
-        {entries.map((entry, index) => <tr key={entry.id} className={overId === entry.id ? 'is-drag-over' : dragId === entry.id ? 'is-dragging' : undefined}
+        {entries.map((entry, index) => <tr key={entry.id} className={overId === entry.id ? (ids.indexOf(dragId) < index ? 'is-insert-after' : 'is-insert-before') : dragId === entry.id ? 'is-dragging' : undefined}
           onDragOver={event => { if (acceptsDrop(entry.id)) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverId(entry.id) } }}
           onDragLeave={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOverId(current => current === entry.id ? '' : current) }}
           onDrop={event => { if (acceptsDrop(entry.id)) { event.preventDefault(); const source = dragged.current; finishDrag(); move(source, entry.id) } }}>
@@ -133,13 +142,18 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
             }} tabIndex={-1}><GripVertical size={18} aria-hidden="true"/></button></td>
           <td className="dictionary-entry-name">{entry.name}</td><td>{entry.employeeCount}</td>
           <td><div className="registry-row-actions">
-            <button type="button" className="table-action" aria-label={'Перейменувати ' + entry.name} title="Перейменувати"
-              disabled={locked} onClick={() => { setError(''); setEditor(entry) }} tabIndex={-1}><Pencil size={16} aria-hidden="true"/></button>
-            <button type="button" className="table-action" aria-label={'Видалити ' + entry.name} title="Видалити"
-              disabled={locked} onClick={() => { setError(''); setDeleteError(''); setDeleting(entry) }} tabIndex={-1}><Trash2 size={16} aria-hidden="true"/></button>
+            <RegistryActionButton label={'Редагувати ' + entry.name} icon={<Pencil size={16} aria-hidden="true"/>}
+              disabled={locked} onClick={() => { setError(''); setEditor(entry) }} tabIndex={-1}/>
+            <RegistryActionButton label={entry.employeeCount ? 'Видалення недоступне: запис використовується працівниками' : 'Видалити ' + entry.name}
+              icon={<Trash2 size={16} aria-hidden="true"/>} destructive disabled={locked || entry.employeeCount > 0}
+              onClick={() => { setError(''); setDeleteError(''); setDeleting(entry) }} tabIndex={-1}/>
           </div></td>
         </tr>)}
       </DictionaryTable>}
+    {snapshot && !loading && <div className="dictionary-notes">
+      <p>Порядок визначає послідовність відображення підрозділів і посад у реєстрі працівників.</p>
+      <p>Видалити можна лише записи, які не використовуються працівниками.</p>
+    </div>}
     {editor && <DirectoryForm kind={kind} standalone inFlight={pending} navigationGuard={navigationGuard} onPending={setBusy}
       onConflict={reload} onCreated={() => {
         setEditor(null)
@@ -149,7 +163,11 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
       }} onClose={() => setEditor(null)}
       edit={editor !== 'create' ? { entry: editor, onSaved: data => { setSnapshot(data); setEditor(null) },
         onReload: () => { setEditor(null); void reload() } } : undefined}/>}
-    {deleting && <ConfirmDialog title="Видалити запис?" message={deleting.name} confirmLabel="Видалити" error={deleteError} layout="footer"
+    {deleting && <ConfirmDialog title={kind === 'department' ? 'Видалити підрозділ?' : 'Видалити посаду?'}
+      message={<div className="dictionary-delete-content">
+        <div className="dictionary-delete-card"><strong>{deleting.name}</strong><span><UsersRound size={16} aria-hidden="true"/>Пов’язаних працівників немає</span></div>
+        <div className="dictionary-delete-warning"><AlertTriangle size={18} aria-hidden="true"/><span>Запис буде остаточно видалено з довідника. Відновити його неможливо.</span></div>
+      </div>} confirmLabel="Видалити" busyLabel="Видаляємо…" asyncFeedback error={deleteError} confirmDisabled={!!deleteError} layout="footer"
       onCancel={() => setDeleting(null)}
       onConfirm={() => mutate(() => window.hromadaHR.personnel.deleteDictionaryEntry(kind, deleting.id, deleting.revision), true)}/>}
   </section>
