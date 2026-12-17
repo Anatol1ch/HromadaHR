@@ -16,11 +16,6 @@ import useUnsavedChanges, { type NavigationGuard } from './useUnsavedChanges'
 
 const tabs = { department: 'Підрозділи', position: 'Посади' }
 const tabIcons = { department: Building2, position: BriefcaseBusiness }
-const plurals = new Intl.PluralRules('uk')
-function recordCount(count: number) {
-  const form = plurals.select(count)
-  return `${count} ${form === 'one' ? 'запис' : form === 'few' ? 'записи' : 'записів'}`
-}
 
 export default function DictionariesWorkspace({ navigationGuard }: { navigationGuard: RefObject<NavigationGuard> }) {
   const [kind, setKind] = useState<DictionaryKind>('department')
@@ -111,8 +106,7 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
 
   return <section ref={owner} className="dashboard-panel personnel-dictionary-panel" aria-label={tabs[kind]}>
     <header className="employee-group-heading">
-      <div className="dictionary-toolbar-heading"><h2>{tabs[kind]}</h2>
-        {snapshot && !loading && <p aria-live="polite">{recordCount(entries.length)}</p>}</div>
+      <h2>{tabs[kind]}</h2>
       <button ref={addButton} type="button" className="primary-button" disabled={locked || !snapshot}
         onClick={() => { setError(''); setEditor('create') }} tabIndex={-1}><Plus size={17} aria-hidden="true"/>{addLabel}</button>
     </header>
@@ -121,7 +115,7 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
     {loading && !snapshot ? <TableSkeleton columns={4} label="Завантаження довідника…"/>
       : snapshot && <DictionaryTable label={tabs[kind]} className="personnel-dictionary-table" loading={loading || busy}
         columns={[{ label: <span className="visually-hidden">Порядок</span>, width: '3rem' }, { label: 'Найменування' },
-          { label: 'Працівники', width: '7rem' }, { label: 'Дії', width: '6rem' }]}
+          { label: 'Працівники', width: '7rem' }, { label: 'Дії', width: '5rem' }]}
         empty={!entries.length ? 'Записів ще немає.' : undefined}>
         {entries.map((entry, index) => <tr key={entry.id} className={overId === entry.id ? (ids.indexOf(dragId) < index ? 'is-insert-after' : 'is-insert-before') : dragId === entry.id ? 'is-dragging' : undefined}
           onDragOver={event => { if (acceptsDrop(entry.id)) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverId(entry.id) } }}
@@ -144,16 +138,16 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
           <td><div className="registry-row-actions">
             <RegistryActionButton label={'Редагувати ' + entry.name} icon={<Pencil size={16} aria-hidden="true"/>}
               disabled={locked} onClick={() => { setError(''); setEditor(entry) }} tabIndex={-1}/>
-            <RegistryActionButton label={entry.employeeCount ? 'Видалення недоступне: запис використовується працівниками' : 'Видалити ' + entry.name}
-              icon={<Trash2 size={16} aria-hidden="true"/>} destructive disabled={locked || entry.employeeCount > 0}
-              onClick={() => { setError(''); setDeleteError(''); setDeleting(entry) }} tabIndex={-1}/>
+            {entry.employeeCount > 0
+              ? <span className="dictionary-delete-unavailable" title={`Неможливо видалити, оскільки з цим записом пов’язані зареєстровані працівники (${entry.employeeCount}).`}>
+                  <RegistryActionButton label={`Видалення недоступне. З цим записом пов’язані зареєстровані працівники: ${entry.employeeCount}.`}
+                    icon={<Trash2 size={16} aria-hidden="true"/>} destructive disabled onClick={() => {}} tabIndex={-1}/>
+                </span>
+              : <RegistryActionButton label={'Видалити ' + entry.name} icon={<Trash2 size={16} aria-hidden="true"/>}
+                  destructive disabled={locked} onClick={() => { setError(''); setDeleteError(''); setDeleting(entry) }} tabIndex={-1}/>}
           </div></td>
         </tr>)}
       </DictionaryTable>}
-    {snapshot && !loading && <div className="dictionary-notes">
-      <p>Порядок визначає послідовність відображення підрозділів і посад у реєстрі працівників.</p>
-      <p>Видалити можна лише записи, які не використовуються працівниками.</p>
-    </div>}
     {editor && <DirectoryForm kind={kind} standalone inFlight={pending} navigationGuard={navigationGuard} onPending={setBusy}
       onConflict={reload} onCreated={() => {
         setEditor(null)
