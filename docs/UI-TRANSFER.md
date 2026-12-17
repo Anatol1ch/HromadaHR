@@ -1113,3 +1113,7 @@ Read-only HromadaAID `src/components/Select.tsx` на SHA `364f547200ebd63f9a2fe
 ## 11.6.5.2 — Спеціалізований Modal
 
 Повторно використано Modal, InfoSection, InfoItem, ValidatedTextarea, AsyncActionButton та семантичні warning-токени. Захист незбережених змін і перевірка результату залишаються чинними.
+
+## 11.6.5.3 — Локальне полірування
+
+Уточнено специфічність фокуса кореня `leave-cancel-dialog`, вирівняно колонки скасування та перенесено історичну позначку до action InfoSection. Використано чинні семантичні токени HromadaHR і Lucide History. Нових компонентів або змін HromadaAID немає.

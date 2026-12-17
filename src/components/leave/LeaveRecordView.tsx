@@ -1,4 +1,6 @@
-import { CalendarArrowDown, CalendarArrowUp, CalendarRange, CalendarX, CircleCheck, CircleMinus, FileText, MessageSquareText, NotebookText, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarArrowDown, CalendarArrowUp, CalendarRange, CalendarX, CircleCheck, CircleMinus, FileText, History, MessageSquareText, NotebookText, Wallet, type LucideIcon } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { LeaveRecord, PeriodBalance } from '../../../shared/leave'
 import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName } from '../../employees/model'
@@ -19,6 +21,31 @@ function ViewMetric({ icon: Icon, label, value, accent = false }: {
     <Icon size={18} aria-hidden="true"/>
     <dl><InfoItem label={label} value={value}/></dl>
   </div>
+}
+
+function HistoricalAllocationStatus() {
+  const id = useId()
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
+  useEffect(() => {
+    if (!position) return
+    const close = () => setPosition(null)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close) }
+  }, [position])
+  function show(element: HTMLElement) {
+    const rect = element.getBoundingClientRect()
+    setPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 296)), top: Math.max(120, rect.top) })
+  }
+  return <span className="leave-view-history" tabIndex={0} aria-describedby={position ? id : undefined}
+    onMouseEnter={event => show(event.currentTarget)} onMouseLeave={() => setPosition(null)}
+    onFocus={event => show(event.currentTarget)} onBlur={() => setPosition(null)}
+    onKeyDown={event => { if (event.key === 'Escape' && position) { event.stopPropagation(); setPosition(null) } }}>
+    <History size={16} aria-hidden="true"/> Історичний розподіл
+    {position && createPortal(<span id={id} role="tooltip" className="leave-tooltip" style={position}>
+      Збережений розподіл скасованої відпустки. Ці дні не враховуються як використані.
+    </span>, document.body)}
+  </span>
 }
 
 /** Read-only presentation of the saved record and currently available employee/period labels. */
@@ -60,7 +87,8 @@ export default function LeaveRecordView({ record, employee, balances }: {
           <strong>{cancellationDate && cancellationDate !== '–' ? cancellationDate : 'Не зазначено'}</strong>
         </div>
         <div className="leave-view-cancellation-reason">
-          <span><MessageSquareText size={18} aria-hidden="true"/> Причина скасування</span>
+          <MessageSquareText size={18} aria-hidden="true"/>
+          <span>Причина скасування</span>
           <p>{record.cancelReason || 'Причину не зазначено'}</p>
         </div>
       </div>
@@ -77,8 +105,8 @@ export default function LeaveRecordView({ record, employee, balances }: {
         {record.durationExplanation && <p><strong>Уточнення тривалості</strong><span>{record.durationExplanation}</span></p>}
       </div>
     </InfoSection>}
-    {(allocations.length > 0 || record.allocationWarning) && <InfoSection className="leave-view-section" title="Розподіл днів" icon={<CalendarRange size={17}/>}>
-      {record.status === 'cancelled' && <p className="leave-view-text"><strong>Історичний розподіл</strong> · Дні не враховуються як використані.</p>}
+    {(allocations.length > 0 || record.allocationWarning) && <InfoSection className="leave-view-section" title="Розподіл днів" icon={<CalendarRange size={17}/>}
+      action={record.status === 'cancelled' && allocations.length > 0 && <HistoricalAllocationStatus/>}>
       {(record.allocationWarning || mismatch) && <Alert variant="warning">Збережений розподіл потребує перевірки. {mismatch && `За періодами: ${allocatedDays} дн., тривалість: ${record.usedDays} дн.`}</Alert>}
       {allocations.length > 0 && <DictionaryTable label="Розподіл днів відпустки" className="leave-view-table"
         columns={[{ label: 'Обліковий період', width: '72%' }, { label: 'Днів', width: '28%' }]}

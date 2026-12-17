@@ -235,18 +235,22 @@
   font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
 }
 .leave-record-card .leave-view-cancellation-reason {
+  display:grid; justify-items:center; align-content:center; gap:var(--space-1);
   min-width:0; padding-inline-start:var(--space-3); border-inline-start:1px solid var(--feedback-warning-border);
 }
-.leave-record-card .leave-view-cancellation-reason > span { display:flex; align-items:center; gap:var(--space-1); }
-.leave-record-card .leave-view-cancellation-reason svg { flex:none; }
 .leave-record-card .leave-view-cancellation-reason p {
-  margin:var(--space-1) 0 0; font-size:.9375rem; font-weight:500; line-height:1.5;
-  white-space:pre-wrap; overflow-wrap:anywhere;
+  width:fit-content; max-width:100%; margin:0; font-size:.9375rem; font-weight:500; line-height:1.5;
+  text-align:start; white-space:pre-wrap; overflow-wrap:anywhere;
 }
 @container info-section (max-width:480px) {
   .leave-record-card .leave-view-cancellation { grid-template-columns:1fr; gap:var(--space-2); }
   .leave-record-card .leave-view-cancellation-date { padding:0 0 var(--space-2); border-bottom:1px solid var(--feedback-warning-border); }
   .leave-record-card .leave-view-cancellation-reason { padding:0; border-inline-start:0; }
+}
+.leave-record-card .leave-view-history {
+  position:relative; display:inline-flex; align-items:center; gap:var(--space-1);
+  padding:var(--space-1) var(--space-2); border-radius:var(--radius-control);
+  background:var(--surface-disabled); color:var(--color-text-secondary); font-size:.8125rem; font-weight:600;
 }
 .leave-record-card .leave-view-table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
 .leave-record-card .leave-view-table :is(th,td) { position:relative; text-align:center; vertical-align:middle; padding:var(--space-2); overflow-wrap:anywhere; }
@@ -350,7 +354,8 @@
   border:1px solid var(--border-standard); border-radius:var(--radius-control); background:var(--surface-card);
   color:var(--color-text-control); font:inherit; font-size:13px; line-height:1.5;
 }
-.leave-cancel-dialog .leave-cancel-reason-input:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
+:root body .leave-cancel-dialog:focus-visible { outline:none; }
+:root body .leave-cancel-dialog .leave-cancel-reason-input:focus-visible { outline:2px solid var(--border-focus); outline-offset:1px; }
 .leave-cancel-dialog .leave-cancel-reason-input:disabled { background:var(--surface-disabled); color:var(--color-text-disabled); }
 .leave-cancel-dialog .leave-cancel-reason-input[aria-invalid="true"] { border-color:var(--border-error); }
 .leave-cancel-dialog .leave-cancel-history { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
