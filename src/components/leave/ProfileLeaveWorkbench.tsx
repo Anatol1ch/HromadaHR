@@ -53,7 +53,6 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   const [preferredType, setPreferredType] = useState<LeaveType>('annual_main')
   const [creating, setCreating] = useState(false)
   const [context, setContext] = useState<LeaveJournalContext | null>(null)
-  const [contextSource, setContextSource] = useState<'registration' | 'filter' | null>(null)
   const registrationOpener = useRef<HTMLElement | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const historyRegion = useRef<HTMLElement>(null)
@@ -110,16 +109,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   const attentionItems = current?.attention?.items.filter(item => item.employeeId === employeeId) ?? []
   const history: RegistrationHistory = {
     records: data?.records ?? [], error: current?.error ?? '', loading: !current,
-    retry: refresh, suspended: contextSource === 'registration',
-    open: next => {
-      if (next.employeeId !== employeeId) return
-      setContext(next)
-      setContextSource('registration')
-      setManagerType(null)
-      setAttentionTarget(null)
-      refresh()
-      focusHistory()
-    },
+    retry: refresh,
   }
 
   function focusHistory() {
@@ -153,14 +143,11 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
     setManagerType(null)
     setAttentionTarget(null)
     setContext(next)
-    setContextSource(managerFromRegistration ? 'registration' : 'filter')
     setManagerFromRegistration(false)
     focusHistory()
   }
   function resumeJournalContext() {
     setContext(null)
-    setContextSource(null)
-    if (contextSource === 'registration') requestAnimationFrame(() => heading.current?.focus())
   }
   function register() {
     registrationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -168,7 +155,6 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
   }
   function closeRegistration() {
     setCreating(false)
-    if (contextSource === 'registration') { setContext(null); setContextSource(null) }
     refresh()
     requestAnimationFrame(() => {
       if (registrationOpener.current?.isConnected) registrationOpener.current.focus()
@@ -193,9 +179,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
           onManage={manage}/>
         <section ref={historyRegion} className="leave-history-section" tabIndex={-1} aria-label="Історія відпусток">
         <LeaveJournal employeeId={employeeId} records={history.records} navigationGuard={navigationGuard}
-          onChanged={refresh} history={history} context={context} onResume={resumeJournalContext}
-          contextReturnLabel={contextSource === 'registration' ? 'Повернутися до оформлення' : 'Показати всю історію'}
-          allowContextActions={contextSource !== 'registration'} profilePresentation/>
+          onChanged={refresh} history={history} yearContext={context} onClearYearContext={resumeJournalContext} profilePresentation/>
         </section>
       </>}
 
@@ -203,7 +187,7 @@ export default function ProfileLeaveWorkbench({ employee, navigationGuard, revis
       employeeName={fullName(employee)} throughDate={throughDate} today={today}
       attentionItems={attentionItems} attentionTarget={attentionTarget}
       navigationGuard={navigationGuard} returnFocus={managerOpener} onAttentionTargetHandled={() => setAttentionTarget(null)}
-      onChanged={refresh} onOpenHistory={openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
+      onChanged={refresh} onOpenHistory={managerFromRegistration ? undefined : openJournalContext} onClose={() => { setManagerType(null); setAttentionTarget(null); setManagerFromRegistration(false) }}/>}
 
     {creating && <LeaveRegistrationForm employeeId={employeeId} employeeName={fullName(employee)} hireDate={employee.hireDate}
       initialType={preferredType} navigationGuard={navigationGuard} history={history} returnFocus={registrationOpener.current}

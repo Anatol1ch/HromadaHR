@@ -46,7 +46,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
   type: LeaveType; employeeId: string; employeeHireDate: string; data?: LeaveWorkspaceData; employeeName: string; throughDate: string; today: string
   attentionItems: LeavePeriodAttentionItem[]; attentionTarget?: { periodStart: string | null; requestId: number; reviewReason?: LeavePeriodAttentionItem['reviewReason'] } | null
   navigationGuard: RefObject<NavigationGuard>; returnFocus: HTMLElement | null; onAttentionTargetHandled: () => void; onChanged: () => Promise<void>
-  onOpenHistory: (context: LeaveJournalContext) => void; onClose: () => void
+  onOpenHistory?: (context: LeaveJournalContext) => void; onClose: () => void
 }) {
   const periodHeadingId = useId()
   const annualMain = type === 'annual_main'
@@ -343,7 +343,7 @@ export default function LeaveTypeManagerDialog({ type, employeeId, employeeHireD
             {type === 'oms_service_additional' && <X size={16} aria-hidden="true"/>}Закрити</button>
           : <button ref={editTrigger} type="button" className="secondary-button" disabled={reviewBusy}
             onClick={() => setEditingPeriods(true)}><CalendarDays size={16} aria-hidden="true"/>Облікові періоди</button>
-        : <button type="button" className="secondary-button" onClick={() => navigationGuard.current(() => onOpenHistory({ employeeId, type, year }))}>
+        : onOpenHistory && <button type="button" className="secondary-button" onClick={() => navigationGuard.current(() => onOpenHistory({ employeeId, type, year }))}>
             <History size={16} aria-hidden="true"/>Історія за {year} рік
           </button>)}
     </div>}>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useState, type RefObject } from 'react'
 import { Ban, CircleAlert, Eye, FilterX, ListRestart, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
 import type { LeaveRecord } from '../../../shared/leave'
 import type { EmployeeCard } from '../../../shared/personnel'
@@ -12,37 +12,30 @@ import HelpTip from './HelpTip'
 import LeaveRecordAction from './LeaveRecordAction'
 import LeaveStatus from './LeaveStatus'
 import { leaveLabels, leaveGroupOptions, leaveOptions, specialOptions } from './presentation'
-import { leaveRecordBelongsToEmployee, recordCountLabel, journalRows, emptyLeaveFilters, contextualLeaveFilters, personName, type LeaveFilters, type LeaveJournalContext, type LeaveSortKey, type RegistrationHistory } from './registry'
+import { leaveRecordBelongsToEmployee, recordCountLabel, journalRows, emptyLeaveFilters, contextualLeaveFilters, personName, type LeaveJournalContext, type LeaveFilters, type LeaveSortKey, type RegistrationHistory } from './registry'
 import { sortedLeaveYears } from './usage'
 
-export default function LeaveJournal({records,employeeRows=[], navigationGuard,onChanged,onRegister, history, context, onResume, employeeId, active=true, contextReturnLabel = 'Повернутися до оформлення', allowContextActions = false, profilePresentation=false, onOpenEmployee}: {
+export default function LeaveJournal({records,employeeRows=[], navigationGuard,onChanged,onRegister, history, employeeId, yearContext, onClearYearContext, active=true, profilePresentation=false, onOpenEmployee}: {
   active?:boolean; employeeId?: string; records:LeaveRecord[]; employeeRows?:EmployeeCard[]; navigationGuard:RefObject<NavigationGuard>; onChanged:()=>void; onRegister?:()=>void;
-  history: RegistrationHistory; context: LeaveJournalContext | null; onResume: () => void; contextReturnLabel?: string; allowContextActions?: boolean; profilePresentation?:boolean
+  history: RegistrationHistory; profilePresentation?:boolean; yearContext?: LeaveJournalContext | null; onClearYearContext?:()=>void
   onOpenEmployee?:(employeeId:string)=>void
 }) {
   const panelId=useId()
   const [normalFilters,setNormalFilters]=useState(emptyLeaveFilters)
   const [normalOpen,setNormalOpen]=useState(false)
-  const [contextView,setContextView]=useState<{ source: LeaveJournalContext; filters: LeaveFilters; open: boolean; previewId?: string }>()
-  const view = context && (contextView?.source === context ? contextView : { source: context, filters: contextualLeaveFilters(context), open: true })
-  const filters = view ? view.filters : normalFilters
-  const open = view ? view.open : normalOpen
-  const resumeButton = useRef<HTMLButtonElement>(null)
-  const globalJournal = !profilePresentation && !employeeId && !context
-  function setFilters(update: (current: LeaveFilters) => LeaveFilters) {
-    if (view) setContextView({ ...view, filters: update(view.filters) })
-    else setNormalFilters(update)
-  }
-  useEffect(() => { if (context) resumeButton.current?.focus() }, [context])
+  const filters=yearContext ? contextualLeaveFilters(yearContext) : normalFilters
+  const open=normalOpen
+  function setFilters(update: (current: LeaveFilters) => LeaveFilters) { if (yearContext) onClearYearContext?.(); setNormalFilters(update(filters)) }
+  const globalJournal = !profilePresentation && !employeeId
   const [sort,setSort]=useState<{key:LeaveSortKey;direction:'asc'|'desc'}>({key:'startDate',direction:'desc'})
   const [action,setAction]=useState<{id:string;kind:'view'|'edit'|'cancel'}|null>(null)
-  useEffect(()=>{if(!active){setAction(null);setContextView(undefined)}},[active])
+  useEffect(()=>{if(!active){setAction(null)}},[active])
   const scopedRecords = records.filter(record => leaveRecordBelongsToEmployee(record, employeeId))
-  const visible=journalRows(scopedRecords,employeeRows,filters,sort.key,sort.direction,!!context || !!employeeId,globalJournal)
+  const visible=journalRows(scopedRecords,employeeRows,filters,sort.key,sort.direction,!!employeeId,globalJournal || !!yearContext)
   const people=new Map(employeeRows.map(person=>[person.id,person]))
   const count=Object.entries(filters).filter(([key,value])=>key!=='query'&&(!employeeId || !['employee','department','position'].includes(key))&&value).length
-  const calendarYears=sortedLeaveYears(context || employeeId
-    ? [context?.year ?? '', ...scopedRecords.map(record => record.startDate.slice(0,4))].filter(Boolean)
+  const calendarYears=sortedLeaveYears(employeeId
+    ? [...scopedRecords.map(record => record.startDate.slice(0,4))].filter(Boolean)
     : scopedRecords.flatMap(record=>Array.from({length:Number(record.endDate.slice(0,4))-Number(record.startDate.slice(0,4))+1},(_,i)=>String(Number(record.startDate.slice(0,4))+i))))
   const fields: {key:keyof typeof filters;label:string;options:{value:string;label:string}[]}[]=globalJournal ? [
     {key:'employee',label:'Працівник',options:employeeRows.map(person=>({value:person.id,label:personName(person)}))},
@@ -54,8 +47,8 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
     {key:'department',label:'Підрозділ',options:[...new Map(employeeRows.map(person=>[person.department.id,{value:person.department.id,label:person.department.name}])).values()]},
     {key:'position',label:'Посада',options:[...new Map(employeeRows.map(person=>[person.position.id,{value:person.position.id,label:person.position.name}])).values()]},
     {key:'employee',label:'Працівник',options:employeeRows.map(person=>({value:person.id,label:personName(person)}))},
-    {key:'type',label:'Вид відпустки',options:context || employeeId ? [...leaveGroupOptions, ...specialOptions] : leaveGroupOptions},
-    {key:'year',label:context || employeeId ? 'Рік початку' : 'Календарний рік',options:calendarYears.map(value=>({value,label:value}))},
+    {key:'type',label:'Вид відпустки',options:employeeId ? [...leaveGroupOptions, ...specialOptions] : leaveGroupOptions},
+    {key:'year',label:employeeId ? 'Рік початку' : 'Календарний рік',options:calendarYears.map(value=>({value,label:value}))},
     {key:'status',label:'Статус',options:[{value:'active',label:'Зареєстровано'},{value:'cancelled',label:'Скасовано'}]},
   ]
   const allColumns:{key:LeaveSortKey;label:string}[]=[{key:'name',label:'Працівник'},{key:'department',label:'Підрозділ'},{key:'position',label:'Посада'},{key:'type',label:'Вид відпустки'},{key:'startDate',label:'Початок'},{key:'endDate',label:'Завершення'},{key:'days',label:'Днів'}]
@@ -84,8 +77,8 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
     const person=people.get(record.employeeId)
     const fullPersonName=person?personName(person):'Працівник недоступний'
     const controls=<div className="registry-row-actions">
-      <HelpTip label="Переглянути відпустку" text="Переглянути" icon={<Eye size={17}/>} onClick={()=>view ? setContextView({ ...view, previewId: record.id }) : setAction({id:record.id,kind:'view'})}/>
-      {(!context||allowContextActions)&&record.status==='active'&&<><HelpTip label="Редагувати відпустку" text="Редагувати" icon={<Pencil size={16}/>} onClick={()=>setAction({id:record.id,kind:'edit'})}/><HelpTip label="Скасувати реєстрацію" text="Скасувати реєстрацію" icon={<Ban size={16}/>} onClick={()=>setAction({id:record.id,kind:'cancel'})}/></>}
+      <HelpTip label="Переглянути відпустку" text="Переглянути" icon={<Eye size={17}/>} onClick={()=>setAction({id:record.id,kind:'view'})}/>
+      {record.status==='active'&&<><HelpTip label="Редагувати відпустку" text="Редагувати" icon={<Pencil size={16}/>} onClick={()=>setAction({id:record.id,kind:'edit'})}/><HelpTip label="Скасувати реєстрацію" text="Скасувати реєстрацію" icon={<Ban size={16}/>} onClick={()=>setAction({id:record.id,kind:'cancel'})}/></>}
     </div>
     if(globalJournal) return <tr key={record.id} className={record.status==='cancelled'?'leave-cancelled-row':''}>
       <td className="leave-global-person" title={fullPersonName}>{person&&onOpenEmployee
@@ -118,16 +111,14 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
   </RegistryFilterPanel>
   const toolbar=<div className={`aid-toolbar${profilePresentation||globalJournal ? ' registry-tools-toolbar' : ''}`}>
     <SearchField label={employeeId ? 'Пошук за розпорядженням' : 'Пошук за ПІБ або розпорядженням'} placeholder={employeeId ? 'Номер розпорядження' : 'ПІБ або номер розпорядження'} value={filters.query} onChange={query=>setFilters(current=>({...current,query}))}/>
-    <button type="button" className={`secondary-button aid-filter-toggle${open?' expanded':''}`} aria-expanded={open} aria-controls={panelId} onClick={()=>view ? setContextView({ ...view, open: !open }) : setNormalOpen(!open)} tabIndex={-1}><SlidersHorizontal size={18}/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>
+    <button type="button" className={`secondary-button aid-filter-toggle${open?' expanded':''}`} aria-expanded={open} aria-controls={panelId} onClick={()=>setNormalOpen(!open)} tabIndex={-1}><SlidersHorizontal size={18}/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>
     <button type="button" className="secondary-button aid-filter-reset" disabled={!count&&!filters.query} onClick={()=>setFilters(() => emptyLeaveFilters)} tabIndex={-1}><FilterX size={17}/>Очистити фільтри</button>
     <button type="button" className="secondary-button aid-sort-reset" disabled={sort.key==='startDate'&&sort.direction==='desc'} onClick={()=>setSort({key:'startDate',direction:'desc'})} tabIndex={-1}><ListRestart size={17}/>Скинути сортування</button>
-    {context ? <button ref={resumeButton} type="button" className="primary-button" onClick={onResume} tabIndex={-1}>{contextReturnLabel}</button>
-      : onRegister&&<button type="button" className="primary-button" onClick={onRegister} tabIndex={-1}><Plus size={18}/>Зареєструвати відпустку</button>}
+    {yearContext && <button type="button" className="secondary-button" onClick={onClearYearContext} tabIndex={-1}>Показати всю історію</button>}
+    {onRegister&&<button type="button" className="primary-button" onClick={onRegister} tabIndex={-1}><Plus size={18}/>Зареєструвати відпустку</button>}
   </div>
   const actionOverlays=<>
     {active&&action&&<LeaveRecordAction key={action.id+action.kind} {...action} expectedEmployeeId={employeeId} navigationGuard={navigationGuard} onClose={()=>setAction(null)} onChanged={onChanged} history={history}/>}
-    {active&&view?.previewId && <LeaveRecordAction key={view.previewId + '-context'} id={view.previewId} kind="view" expectedEmployeeId={employeeId} navigationGuard={navigationGuard}
-      onClose={() => setContextView({ ...view, previewId: undefined })} onChanged={onChanged} history={history}/>}
   </>
   if(globalJournal) return <section className="leave-registry leave-registry-global">
     <section className="dashboard-panel employee-register-panel employee-registry-tools leave-global-panel" aria-label="Журнал відпусток">

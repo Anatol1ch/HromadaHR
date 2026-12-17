@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { LeaveRecord } from '../../../shared/leave'
 import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName, personnelMessage } from '../../employees/model'
@@ -10,7 +10,7 @@ import Select from '../Select'
 import { notifySystemToast } from '../SystemToastHost'
 import LeaveJournal from '../leave/LeaveJournal'
 import LeaveRegistrationForm from '../leave/LeaveRegistrationForm'
-import type { LeaveJournalContext, RegistrationHistory } from '../leave/registry'
+import type { RegistrationHistory } from '../leave/registry'
 
 /** Global leave journal; LeaveRecord is not a separate personnel document. */
 export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenEmployeeLeave }: { navigationGuard: RefObject<NavigationGuard>; active:boolean; onOpenEmployeeLeave:(employeeId:string)=>void }) {
@@ -20,10 +20,9 @@ export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenE
   const [employees, setEmployees] = useState<{ revision: number; data?: EmployeeCard[]; error?: string }>()
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState('')
-  const [context, setContext] = useState<LeaveJournalContext | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const heading = useRef<HTMLDivElement>(null)
-  useLayoutEffect(()=>{if(!active){setCreating(false);setContext(null)}},[active])
+  useEffect(()=>{if(!active)setCreating(false)},[active])
   const refresh = () => setRevision(value => value + 1)
   const reloadEmployees = () => setEmployeeRevision(value => value + 1)
 
@@ -51,20 +50,17 @@ export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenE
     records: currentRecords?.data ?? [], loading: !currentRecords || !currentEmployees,
     error: currentRecords?.error ?? currentEmployees?.error ?? '',
     retry: () => { refresh(); if (currentEmployees?.error) reloadEmployees() },
-    open: next => { setContext(next); refresh() }, suspended: !active || context !== null,
   }
   function register() {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     navigationGuard.current(() => {
       setSelected('')
-      setContext(null)
       reloadEmployees()
       setCreating(true)
     })
   }
   function closeRegistration() {
     setCreating(false)
-    setContext(null)
     refresh()
     requestAnimationFrame(() => {
       if (opener.current?.isConnected) opener.current.focus()
@@ -73,8 +69,8 @@ export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenE
   }
 
   return <div ref={heading} tabIndex={-1} className="leave-workspace">
-    <LeaveJournal active={active} records={history.records} employeeRows={people} navigationGuard={navigationGuard} history={history} context={context}
-      onChanged={refresh} onRegister={register} onResume={() => setContext(null)} onOpenEmployee={onOpenEmployeeLeave}/>
+    <LeaveJournal active={active} records={history.records} employeeRows={people} navigationGuard={navigationGuard} history={history}
+      onChanged={refresh} onRegister={register} onOpenEmployee={onOpenEmployeeLeave}/>
     {active && creating && (!currentEmployees?.data ? <Modal title="Зареєструвати відпустку" onClose={closeRegistration} returnFocus={opener.current}>
       {currentEmployees?.error ? <Alert variant="error" action={<button type="button" onClick={reloadEmployees} tabIndex={-1}>Повторити</button>}>{currentEmployees.error}</Alert>
         : <DataState kind="loading" message="Завантаження актуального переліку працівників…"/>}

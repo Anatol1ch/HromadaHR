@@ -10,8 +10,6 @@ export type RegistrationHistory = {
   error: string
   loading: boolean
   retry: () => void
-  open: (context: LeaveJournalContext) => void
-  suspended: boolean
 }
 export function contextualLeaveFilters(context: LeaveJournalContext): LeaveFilters {
   return { ...emptyLeaveFilters, employee: context.employeeId, type: context.type, year: context.year }

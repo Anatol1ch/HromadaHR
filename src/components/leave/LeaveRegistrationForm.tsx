@@ -345,7 +345,6 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     } catch { if (alive.current) setError('Перевірка результату недоступна. Чернетку збережено.') }
   }
 
-  if (history.suspended) return null
   if (balanceEditor) return <RegistrationBalanceEditor employeeId={employeeId} employeeName={employeeName} type={balanceEditor}
     throughDate={editorThroughDate} focusPeriodStart={balanceEditorFocusPeriodStart} navigationGuard={navigationGuard} onReturn={saved => {
       setResumedType(balanceEditor)
@@ -372,9 +371,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         </div>
       </div>}>
     <form id={formId} ref={owner} className="leave-layout leave-registration" onKeyDown={advanceFormFieldOnEnter} onSubmit={prepare} onInvalidCapture={()=>setAttempted(true)}>
-      <InfoSection title="Відомості про відпустку" icon={<CalendarDays size={17}/>} action={periodic && employeeId &&
-        <button type="button" className="secondary-button" disabled={busy || !!uncertain}
-          onClick={() => history.open({ employeeId, type, year: '' })}>Переглянути історію</button>}>
+      <InfoSection title="Відомості про відпустку" icon={<CalendarDays size={17}/>}>
       {start && start < '2027-01-01' && <Alert variant="error">Дата початку має бути від 01.01.2027. Перехідні відпустки потребують окремої перевірки залишків.</Alert>}
       <div className={employeePicker ? "info-grid info-grid-two" : undefined}>{employeePicker}
       <div className="recipient-field"><span>Вид відпустки</span><Select label="Вид відпустки" value={type}
@@ -423,8 +420,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
         {limit !== null && days > limit && <Alert variant="warning">Для цього виду допустимо не більше {limit} календарних днів.</Alert>}
       </>}
       </InfoSection>
-      {eventYear && <InfoSection title={'Надання за ' + eventYear + ' рік'} action={eventUsage && <button type="button" className="secondary-button"
-        disabled={busy || !!uncertain} onClick={() => history.open({ employeeId, type, year: eventYear })}>Переглянути в журналі</button>}>
+      {eventYear && <InfoSection title={'Надання за ' + eventYear + ' рік'}>
         {history.error ? <Alert variant="error" action={<button type="button" onClick={history.retry}>Повторити</button>}>Не вдалося завантажити історію надань.</Alert>
           : history.loading ? <DataState kind="loading" compact message="Завантаження історії надань…"/>
           : eventUsage && <dl className="info-grid">
