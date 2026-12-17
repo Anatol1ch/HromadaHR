@@ -260,15 +260,26 @@
 .personnel-dictionaries { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 .personnel-dictionaries .settings-section-nav { flex-wrap: wrap; }
 .personnel-dictionary-panel { min-width: 0; }
-.personnel-dictionary-panel .employee-group-heading {
-  flex-wrap: wrap; gap: var(--space-2); align-items: center;
-  padding-bottom: var(--space-3); margin-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border-surface);
+.personnel-dictionary-panel .journal-registry-heading {
+  flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
 }
-.personnel-dictionary-panel .dictionary-table-wrap { width: min(100%, 52rem); max-width: 100%; }
-.personnel-dictionary-table { width: 100%; min-width: 26rem; }
+.personnel-dictionary-panel .dictionary-table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+.personnel-dictionary-table {
+  --journal-row-height: 48px; --journal-header-height: 44px;
+  width: 100%; min-width: 46rem; table-layout: fixed; font-size: 12px; line-height: 1.5;
+}
+.personnel-dictionary-table th { height: var(--journal-header-height); padding-block: 8px; box-sizing: border-box; text-align: center; vertical-align: middle; white-space: normal; }
+.personnel-dictionary-table td { height: var(--journal-row-height); padding-block: 6px; box-sizing: border-box; font-size: inherit; line-height: inherit; vertical-align: middle; }
+.personnel-dictionary-table th:nth-child(2), .personnel-dictionary-table td:nth-child(2) { text-align: left; }
+.personnel-dictionary-table :is(th, td):nth-child(n + 3) { position: relative; text-align: center; }
+.personnel-dictionary-table :is(th, td):nth-child(n + 3)::before {
+  position: absolute; top: 50%; left: 0; width: 1px; height: var(--space-8); transform: translateY(-50%);
+  background: color-mix(in srgb, var(--border-surface) 72%, transparent); content: ''; pointer-events: none;
+}
+.personnel-dictionary-table thead th:nth-child(n + 3)::before { height: var(--space-5); }
 .personnel-dictionary-table .dictionary-entry-name { color: var(--color-text); font-weight: 600; overflow-wrap: anywhere; }
-.personnel-dictionary-table :is(th, td):nth-child(n + 3) { text-align: center; }
 .personnel-dictionary-table .registry-row-actions { justify-content: center; }
 .personnel-dictionary-table .registry-action-button:disabled { color: var(--color-text-muted); opacity: .55; cursor: default; }
 .dictionary-delete-unavailable { display: inline-flex; }

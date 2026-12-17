@@ -105,7 +105,7 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
   }
 
   return <section ref={owner} className="dashboard-panel personnel-dictionary-panel" aria-label={tabs[kind]}>
-    <header className="employee-group-heading">
+    <header className="employee-group-heading journal-registry-heading">
       <h2>{tabs[kind]}</h2>
       <button ref={addButton} type="button" className="primary-button" disabled={locked || !snapshot}
         onClick={() => { setError(''); setEditor('create') }} tabIndex={-1}><Plus size={17} aria-hidden="true"/>{addLabel}</button>
@@ -114,8 +114,8 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
     {loadError && <Alert variant="error" action={<button type="button" onClick={() => void reload()} tabIndex={-1}>Повторити завантаження</button>}>{loadError}</Alert>}
     {loading && !snapshot ? <TableSkeleton columns={4} label="Завантаження довідника…"/>
       : snapshot && <DictionaryTable label={tabs[kind]} className="personnel-dictionary-table" loading={loading || busy}
-        columns={[{ label: <span className="visually-hidden">Порядок</span>, width: '3rem' }, { label: 'Найменування' },
-          { label: 'Працівники', width: '7rem' }, { label: 'Дії', width: '5rem' }]}
+        columns={[{ label: <span className="visually-hidden">Порядок</span>, width: '5%' }, { label: 'Найменування', width: '65%' },
+          { label: 'Працівники', width: '20%' }, { label: 'Дії', width: '10%' }]}
         empty={!entries.length ? 'Записів ще немає.' : undefined}>
         {entries.map((entry, index) => <tr key={entry.id} className={overId === entry.id ? (ids.indexOf(dragId) < index ? 'is-insert-after' : 'is-insert-before') : dragId === entry.id ? 'is-dragging' : undefined}
           onDragOver={event => { if (acceptsDrop(entry.id)) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverId(entry.id) } }}
