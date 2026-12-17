@@ -22,10 +22,10 @@ export default function LeaveAllocationSection({ preview, drafts, days, today, m
   const hidden = preview.rows.some(row => row.debit === 0)
   const rows = editing || showAll ? preview.rows : preview.rows.filter(row => row.debit !== 0)
   const label = editing || mode === 'manual' ? 'Ручний розподіл' : mode === 'automatic' ? 'Автоматичний розподіл' : 'Поточний розподіл'
-  const status = preview.state === 'invalid' ? 'Перевірте списання за періодами'
+  const status = preview.state === 'invalid' ? 'Перевірте списання'
     : preview.state === 'excess' ? 'Приберіть ' + (preview.debit - days) + ' дн.'
     : preview.state === 'complete' ? 'Усі дні розподілено'
-    : preview.debit < days ? 'Залишилося розподілити ' + (days - preview.debit) + ' дн.'
+    : preview.debit < days ? 'Бракує ' + (days - preview.debit) + ' дн.'
     : 'Розподіл незавершений'
   const tone = preview.complete ? 'success' : preview.state === 'invalid' || preview.state === 'excess' ? 'error' : 'review'
   const visibleCount = rows.length
@@ -77,14 +77,15 @@ export default function LeaveAllocationSection({ preview, drafts, days, today, m
         <div className="leave-allocation-summary-heading">
           <strong>{editing || mode === 'manual' ? <SlidersHorizontal size={16} aria-hidden="true"/>
             : mode === 'automatic' ? <ListChecks size={16} aria-hidden="true"/> : <List size={16} aria-hidden="true"/>}{label}</strong>
-          <span className="leave-allocation-ratio">{preview.valid ? preview.debit : '—'} / {days} дн.</span>
+          <span className="leave-allocation-summary-status">
+            {preview.complete ? <CircleCheck size={15} aria-hidden="true"/> : tone === 'error'
+              ? <CircleAlert size={15} aria-hidden="true"/> : <TriangleAlert size={15} aria-hidden="true"/>}{status}
+          </span>
         </div>
+        <div className="leave-allocation-summary-quantity"><span>Розподілено</span>
+          <span className="leave-allocation-ratio">{preview.valid ? preview.debit : '—'} / {days} дн.</span></div>
         <span className="leave-allocation-track" aria-hidden="true"><span style={{ width: progress + '%' }}/></span>
-        <div className="leave-allocation-summary-status">
-          {preview.complete ? <CircleCheck size={16} aria-hidden="true"/> : tone === 'error'
-            ? <CircleAlert size={16} aria-hidden="true"/> : <TriangleAlert size={16} aria-hidden="true"/>}{status}
-          {!preview.valid && <span className="leave-allocation-sr">Кількість списаних днів не підтверджено.</span>}
-        </div>
+        {!preview.valid && <span className="leave-allocation-sr">Кількість списаних днів не підтверджено.</span>}
       </div>
     </div>
   </InfoSection>
