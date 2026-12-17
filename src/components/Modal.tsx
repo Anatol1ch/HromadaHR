@@ -22,6 +22,7 @@ type ModalProps = {
   busy?: boolean
   dismissible?: boolean
   returnFocus?: HTMLElement | null
+  initialFocus?: 'first-field' | 'dialog'
 }
 
 let modalSequence = 0
@@ -45,7 +46,7 @@ function retainModalFooterActions(node: ReactNode): ReactNode {
   })
 }
 
-export default function Modal({ title, description, children, footer, onClose, dirty = false, size = 'compact', labelledBy, role = 'dialog', className = '', describedBy, headerIcon, busy = false, dismissible = true, returnFocus }: ModalProps) {
+export default function Modal({ title, description, children, footer, onClose, dirty = false, size = 'compact', labelledBy, role = 'dialog', className = '', describedBy, headerIcon, busy = false, dismissible = true, returnFocus, initialFocus = 'first-field' }: ModalProps) {
   const id = useId()
   const titleId = labelledBy ?? `modal-title-${id}`
   const descriptionId = `modal-description-${id}`
@@ -86,7 +87,10 @@ export default function Modal({ title, description, children, footer, onClose, d
         ?? primaryFields(dialog)[0] ?? focusableElements(dialog)[0] ?? dialog
       target.focus()
     }
-    const timer = window.setTimeout(focusFirst, 0)
+    // Dialog focus keeps text fields untouched until the user chooses one.
+    let timer: number | undefined
+    if (initialFocus === 'dialog') dialog?.focus()
+    else timer = window.setTimeout(focusFirst, 0)
     const requestClose = () => {
       if (!dismissible || busyRef.current) return
       confirmModalClose(dirtyRef.current, closeRef.current, dialogRef.current)
@@ -98,13 +102,13 @@ export default function Modal({ title, description, children, footer, onClose, d
       const focusable = focusableElements(dialogRef.current)
       if (!focusable.length) { event.preventDefault(); dialogRef.current.focus(); return }
       const first = focusable[0], last = focusable[focusable.length - 1]
-      if (!dialogRef.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus() }
+      if (document.activeElement === dialogRef.current || !dialogRef.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus() }
       else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      window.clearTimeout(timer)
+      if (timer !== undefined) window.clearTimeout(timer)
       document.removeEventListener('keydown', onKeyDown)
       const index = openModalStack.indexOf(layer)
       if (index >= 0) openModalStack.splice(index, 1)
@@ -114,7 +118,7 @@ export default function Modal({ title, description, children, footer, onClose, d
       const target = returnFocusRef.current ?? previousFocus
       if (target?.isConnected && !target.matches(':disabled') && !target.closest('[inert]') && target.getClientRects().length > 0) target.focus()
     }
-  }, [dismissible])
+  }, [dismissible, initialFocus])
 
   const requestClose = () => {
     if (!dismissible || busy) return

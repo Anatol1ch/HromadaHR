@@ -148,7 +148,7 @@ function CancelRegistration({ record, employeeName, navigationGuard, returnFocus
     } catch { await verify() }
     finally { pending.current = false; if (alive.current) setBusy(false) }
   }
-  return <Modal title="Скасування реєстрації відпустки" className="leave-cancel-dialog" busy={busy}
+  return <Modal title="Скасування реєстрації відпустки" className="leave-cancel-dialog" initialFocus="dialog" busy={busy}
     onClose={() => close(onClose)} returnFocus={returnFocus}
     footer={<div className="leave-dialog-actions">
       <button type="button" className="secondary-button" disabled={busy} onClick={() => close(onClose)}>Закрити</button>
