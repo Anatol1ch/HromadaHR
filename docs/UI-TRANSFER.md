@@ -1065,3 +1065,7 @@ Read-only перевірено `Anatol1ch/HromadaAID` на SHA `364f547200ebd63f
 ## 11.5 — Select
 
 Read-only HromadaAID `src/components/Select.tsx` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` має renderOption/renderValue. Для HR достатньо необов’язкового компактного trailing-тексту; інші опції зберігають попереднє представлення. Семантичні кольори беруться з HR токенів.
+
+## Уточнення 11.4.1
+
+Цільово повторно використано чинний HR Modal/ConfirmDialog/AsyncActionButton і спільні форми. HromadaAID перевірено read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; загальну модель modal footer враховано, HR-специфічну кнопку чи форму не переносили. Параметри фінальних дій зосереджено в одному scoped CSS правилі, що діє лише на групи дій у Modal.

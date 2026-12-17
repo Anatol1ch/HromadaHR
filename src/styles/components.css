@@ -69,6 +69,31 @@
 .confirm-dialog-confirm > svg { flex: none; }
 .confirm-dialog-confirm:hover:not(:disabled):not([aria-busy="true"]):not([aria-disabled="true"]) { background: var(--confirm-hover); border-color: var(--confirm-hover); }
 .confirm-dialog-confirm:disabled { opacity: .65; cursor: default; }
+/* Shared geometry for text actions at the end of a modal workflow. */
+.app-modal {
+  --modal-action-min-width:120px;
+  --modal-action-height:44px;
+  --modal-action-padding-inline:20px;
+  --modal-action-font-size:13px;
+  --modal-action-font-weight:650;
+  --modal-action-gap:var(--space-2);
+}
+.app-modal :is(.app-modal-footer,.app-modal-content) :is(.employee-form-actions,.leave-dialog-actions,.leave-manager-actions,.confirm-dialog-actions,.recipient-form-actions) > button,
+.app-modal .recipient-form-actions > div > button {
+  box-sizing:border-box;
+  flex:0 1 auto;
+  min-width:min(var(--modal-action-min-width),100%);
+  max-width:100%;
+  min-height:var(--modal-action-height);
+  height:auto;
+  padding-inline:var(--modal-action-padding-inline);
+  font-size:var(--modal-action-font-size);
+  font-weight:var(--modal-action-font-weight);
+  line-height:1.35;
+  white-space:normal;
+  text-align:center;
+}
+.app-modal :is(.employee-form-actions,.leave-dialog-actions,.leave-manager-actions,.confirm-dialog-actions,.recipient-form-actions) { justify-content:flex-end; gap:var(--modal-action-gap); }
 @media screen {
   .ui-alert { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-3); margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--feedback-border); border-radius: var(--radius-control); background: var(--feedback-bg); color: var(--feedback-text); font-size: 13px; line-height: 1.5; }
   .ui-alert-success { --feedback-bg: var(--feedback-success-bg); --feedback-border: var(--feedback-success-border); --feedback-text: var(--feedback-success-text); }
