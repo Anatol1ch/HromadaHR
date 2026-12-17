@@ -20,7 +20,7 @@ type ConfirmDialogProps = {
   confirmDisabled?: boolean
   error?: string
   layout?: 'summary' | 'footer'
-  presentation?: 'leave-summary' | 'unsaved'
+  presentation?: 'leave-summary' | 'unsaved' | 'dictionary-delete'
   onConfirm: () => void | Promise<void>
   onCancel: () => void
 }

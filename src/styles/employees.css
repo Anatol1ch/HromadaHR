@@ -296,8 +296,17 @@
 .dictionary-delete-card strong { color: var(--color-text); font-size: 1rem; }
 .dictionary-delete-card span, .dictionary-delete-warning { display: flex; align-items: center; gap: var(--space-2); }
 .dictionary-delete-card span { color: var(--color-text-secondary); font-size: .8125rem; }
-.dictionary-delete-warning { align-items: flex-start; padding: var(--space-3); border: 1px solid var(--feedback-warning-border); border-radius: var(--radius-control); background: var(--feedback-warning-bg); color: var(--feedback-warning-text); font-size: .875rem; }
-.dictionary-delete-warning svg { flex: none; }
+.dictionary-delete-warning { align-items: flex-start; padding: var(--space-3); border: 1px solid var(--feedback-warning-border); border-radius: var(--radius-control); background: var(--feedback-warning-bg); color: var(--feedback-warning-text); font-size: .875rem; line-height: 1.45; }
+.dictionary-delete-warning svg { flex: none; margin-top: .1em; }
+.confirm-dialog-dictionary-delete { --modal-divider-inset: var(--modal-gutter); }
+.confirm-dialog-dictionary-delete .app-modal-header {
+  align-items: center; padding: var(--space-4) var(--modal-gutter);
+}
+.confirm-dialog-dictionary-delete .app-modal-header > div { align-content: center; }
+.confirm-dialog-dictionary-delete .app-modal-header h2 { align-self: center; }
+.confirm-dialog-dictionary-delete .app-modal-content { padding: var(--space-3) var(--modal-gutter); }
+.confirm-dialog-dictionary-delete .app-modal-footer { padding: var(--space-3) var(--modal-gutter); }
+.confirm-dialog-dictionary-delete .confirm-dialog-actions { margin-top: 0; }
 
 .employee-registry { grid-template-columns: minmax(0, 1fr); }
 .employee-registry .personnel-registry-table { min-width: 46rem; }

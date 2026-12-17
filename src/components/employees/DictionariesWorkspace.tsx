@@ -161,7 +161,8 @@ function PersonnelDictionary({ kind, navigationGuard }: { kind: DictionaryKind; 
       message={<div className="dictionary-delete-content">
         <div className="dictionary-delete-card"><strong>{deleting.name}</strong><span><UsersRound size={16} aria-hidden="true"/>Пов’язаних працівників немає</span></div>
         <div className="dictionary-delete-warning"><AlertTriangle size={18} aria-hidden="true"/><span>Запис буде остаточно видалено з довідника. Відновити його неможливо.</span></div>
-      </div>} confirmLabel="Видалити" busyLabel="Видаляємо…" asyncFeedback error={deleteError} confirmDisabled={!!deleteError} layout="footer"
+      </div>} confirmLabel="Видалити" confirmIcon={<Trash2 size={17} aria-hidden="true"/>}
+      busyLabel="Видаляємо…" asyncFeedback error={deleteError} confirmDisabled={!!deleteError} layout="footer" presentation="dictionary-delete"
       onCancel={() => setDeleting(null)}
       onConfirm={() => mutate(() => window.hromadaHR.personnel.deleteDictionaryEntry(kind, deleting.id, deleting.revision), true)}/>}
   </section>
