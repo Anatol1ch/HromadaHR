@@ -430,7 +430,8 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
           setBalanceEditorFocusPeriodStart(registrationPeriod?.periodStart)
           setBalanceEditor(type)
         }}><Wallet size={16} aria-hidden="true"/>{needsInitialBalance ? 'Внести початковий залишок' : 'Керувати періодами'}</button>}>
-          <strong>Недостатньо доступних днів. Потрібно {days}, доступно {days - allocationShortfall}. Нестача — {allocationShortfall}.</strong>
+          <strong>Недостатньо днів відпустки</strong>
+          <p>Потрібно {days} · Доступно {days - allocationShortfall} · Бракує {allocationShortfall}</p>
           {registrationPeriodLabel && needsInitialBalance && <p>Перевірте початковий залишок за період {registrationPeriodLabel}. Дні за наступний робочий рік не пропонуються для цієї відпустки.</p>}
           {registrationPeriodLabel && initialReviewUnavailable && !registrationPeriodBalance && <p>Не вдалося перевірити, чи підтверджено повноту початкового обліку за період {registrationPeriodLabel}.</p>}
           {registrationPeriodLabel && initialReviewConfirmed && !registrationPeriodBalance && <p>Повноту початкового обліку підтверджено. За період {registrationPeriodLabel} залишок не внесено.</p>}
