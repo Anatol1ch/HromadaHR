@@ -9,6 +9,7 @@ import DictionaryTable from '../DictionaryTable'
 import SearchField from '../SearchField'
 import Select from '../Select'
 import RegistryFilterPanel from '../RegistryFilterPanel'
+import HelpTip from '../leave/HelpTip'
 import { documentKindOptions, documentMessage, documentRows, emptyDocumentFilters, type DocumentSort } from './model'
 
 const compactKindLabels: Record<'head_order'|'employer_order'|'executive_decision'|'council_decision',string> = {
@@ -79,7 +80,7 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
           <td className="document-kind" title={fullKind}>{fullKind}</td>
           <td className="document-title" title={row.title}>{row.title}</td>
           <td className="document-person" title={linkedNames.length>1?linkedNames.join(', '):employeeLabel}>{employeeLabel}</td>
-          <td className="employee-actions-cell"><button type="button" className="table-action" aria-label={`Переглянути документ № ${row.number}`} title="Переглянути" onClick={()=>onOpen(row.id)} tabIndex={-1}><Eye size={17} aria-hidden="true"/></button></td>
+          <td className="employee-actions-cell"><div className="registry-row-actions"><HelpTip label={`Переглянути документ № ${row.number}`} text="Переглянути" icon={<Eye size={17}/>} onClick={()=>onOpen(row.id)}/></div></td>
         </tr>
       })}
     </DictionaryTable>

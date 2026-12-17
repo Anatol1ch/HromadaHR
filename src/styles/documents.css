@@ -2,14 +2,28 @@
 .documents-workspace [hidden] { display:none !important; }
 .documents-workspace > .settings-section-nav { flex-wrap:wrap; }
 .personnel-documents-panel, .personnel-document-details { display:grid; gap:var(--space-3); min-width:0; }
-.personnel-documents-registry { gap:var(--space-3); }
-.journal-registry-heading { align-items:center; margin-bottom:0; }
+.personnel-documents-registry { display:grid; gap:var(--space-3); min-width:0; }
+:is(.leave-global-panel,.personnel-documents-registry) .journal-registry-heading {
+  align-items:center; margin:0; padding-bottom:var(--space-2);
+  border-bottom:2px solid color-mix(in srgb,var(--accent) 40%,transparent);
+}
+:is(.leave-global-panel,.personnel-documents-registry) .journal-registry-heading h2 { font-size:16px; font-weight:650; }
+:is(.leave-global-table,.journal-documents-table) :is(th,td) { text-align:center; vertical-align:middle; }
+:is(.leave-global-table,.journal-documents-table) th { white-space:normal; overflow:visible; }
+:is(.leave-global-table,.journal-documents-table) thead .registry-sort-button { display:inline-flex; align-items:center; justify-content:center; width:100%; gap:var(--space-1); text-align:center; }
+:is(.leave-global-table,.journal-documents-table) :is(th,td):not(:first-child) { position:relative; }
+:is(.leave-global-table,.journal-documents-table) :is(th,td):not(:first-child)::before {
+  position:absolute; top:50%; left:0; width:1px; height:var(--space-8); transform:translateY(-50%);
+  background:color-mix(in srgb,var(--border-surface) 72%,transparent); content:''; pointer-events:none;
+}
+:is(.leave-global-table,.journal-documents-table) thead th:not(:first-child)::before { height:var(--space-5); }
+:is(.leave-global-table,.journal-documents-table) td { height:48px; padding-block:8px; }
 .journal-documents-table { min-width:1100px; table-layout:fixed; }
 .journal-documents-table :is(th,td) { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .journal-documents-table .registry-sort-button { width:100%; min-width:0; }
 .journal-documents-table .document-date,.journal-documents-table .document-number { font-variant-numeric:tabular-nums; }
-.journal-documents-table .document-date,.journal-documents-table .document-number { text-align:left; }
-.journal-documents-table .document-kind,.journal-documents-table .document-title,.journal-documents-table .document-person { text-align:left; }
+.journal-documents-table .document-title { text-align:left; }
+.journal-documents-table td.document-title { color:var(--color-text); font-weight:600; }
 .journal-documents-table .employee-actions-heading,.journal-documents-table .employee-actions-cell { text-align:center; }
 .journal-documents-table .employee-actions-cell { padding-inline:4px; }
 .leave-global-panel .dictionary-table-wrap,.personnel-documents-registry .dictionary-table-wrap { max-width:100%; min-width:0; overflow-x:auto; }
