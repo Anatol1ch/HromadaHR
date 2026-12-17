@@ -422,3 +422,7 @@ Read-only перевірено [Modal](https://github.com/Anatol1ch/HromadaAID/b
 ## 11.6.5.2 — Діалог скасування
 
 [Modal](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Modal.tsx) і [ConfirmDialog](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/ConfirmDialog.tsx) перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Для предметної композиції використано чинний Modal HromadaHR з його захистами та локальними кадровими секціями.
+
+## 11.6.6 — Підтвердження
+
+HromadaAID `src/components/ConfirmDialog.tsx`, SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`, перевірено read-only. Використано чинний HR ConfirmDialog з локальними презентаційними варіантами. Кадрову композицію взято з прийнятого LeaveRecordView; асинхронні та навігаційні гарантії HR збережено.

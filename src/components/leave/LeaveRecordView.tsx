@@ -14,7 +14,7 @@ import { formatLeaveDays } from './summary'
 import LeaveStatus from './LeaveStatus'
 import LeaveTypeIcon from './LeaveTypeIcon'
 
-function ViewMetric({ icon: Icon, label, value, accent = false }: {
+export function ViewMetric({ icon: Icon, label, value, accent = false }: {
   icon: LucideIcon; label: string; value: string; accent?: boolean
 }) {
   return <div className={'leave-view-metric' + (accent ? ' is-accent' : '')}>

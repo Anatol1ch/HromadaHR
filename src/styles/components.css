@@ -434,3 +434,14 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 :root body .ui-search.registry-search > input:focus {
   outline:none; box-shadow:none; border:0; background:transparent;
 }
+
+/* Local presentations keep other confirmation dialogs unchanged. */
+.confirm-dialog-leave-summary { width:min(660px,100%); }
+.confirm-dialog-leave-summary .app-modal-header > div { display:block; }
+.confirm-dialog-leave-summary .app-modal-header { padding:var(--space-4) var(--modal-gutter); }
+.confirm-dialog-leave-summary .app-modal-content { padding:var(--space-3) var(--modal-gutter); }
+:root body :is(.confirm-dialog-leave-summary,.confirm-dialog-unsaved):focus-visible { outline:none; }
+.confirm-dialog-unsaved .app-modal-header { padding:var(--space-4) var(--modal-gutter); }
+.confirm-dialog-unsaved .app-modal-content { padding:var(--space-3) var(--modal-gutter); }
+.confirm-dialog-unsaved .app-modal-footer { padding:var(--space-3) var(--modal-gutter); }
+.confirm-dialog-unsaved .confirm-dialog-unsaved-message { overflow-wrap:anywhere; }

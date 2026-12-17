@@ -2,7 +2,7 @@ import { allocationDraft, allocatablePeriods, futureAllocationPeriod, recommende
 import useAccountingDate from './useAccountingDate'
 import HelpTip from './HelpTip'
 import InfoSection from '../InfoSection'
-import { CalendarCheck, CalendarDays, CircleAlert, CircleCheck, CircleMinus, FileText, LoaderCircle, Wallet } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CircleAlert, CircleCheck, CircleMinus, FileText, LoaderCircle, Undo2, Wallet } from 'lucide-react'
 import { isPeriodLeave, specialLeaveLimit } from '../../../shared/leave'
 import type { LeaveRecord, LeaveUpdate } from '../../../shared/leave'
 import { matchesUpdate } from './corrections'
@@ -475,9 +475,9 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
     {confirmFifo !== null && <ConfirmDialog title="Замінити розподіл?" variant="warning" confirmLabel="Застосувати розподіл"
       message="Автоматичний розподіл замінить поточні значення списання за періодами."
       onCancel={() => setConfirmFifo(null)} onConfirm={() => { if (confirmFifo === key) applyFifo(); setConfirmFifo(null) }} />}
-    {confirm && <ConfirmDialog title={confirm.update ? 'Підтвердження змін' : 'Підтвердження відпустки'} variant="primary" layout="summary"
+    {confirm && <ConfirmDialog title={confirm.update ? 'Підтвердження змін' : 'Підтвердження відпустки'} variant="primary" layout="summary" presentation="leave-summary"
       description={confirm.update ? 'Перевірте оновлені відомості перед збереженням.' : 'Перевірте відомості перед реєстрацією.'}
-      cancelLabel="Повернутися" confirmLabel={confirm.update ? 'Зберегти зміни' : 'Зареєструвати'}
+      cancelIcon={<Undo2 size={17} aria-hidden="true"/>} cancelLabel="Повернутися" confirmLabel={confirm.update ? 'Зберегти зміни' : 'Зареєструвати'}
       busyLabel={confirm.update ? 'Зберігаємо…' : 'Реєструємо…'} asyncFeedback
       message={<LeaveConfirmationSummary {...confirm}/>}
       onCancel={() => setConfirm(null)} onConfirm={() => save(confirm)} />}
