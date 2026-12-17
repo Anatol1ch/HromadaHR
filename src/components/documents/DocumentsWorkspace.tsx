@@ -11,8 +11,8 @@ export default function DocumentsWorkspace({navigationGuard,initialIntent,onOpen
   const id=useId()
   useEffect(()=>{if(initialIntent)setView('documents')},[initialIntent])
   return <div className="page-transition documents-workspace">
-    <header className="page-heading"><div><h1 tabIndex={-1}>Журнал</h1></div></header>
-    <nav className="settings-section-nav" role="tablist" aria-label="Журнал" onKeyDown={navigateTabs}>
+    <header className="page-heading"><div><h1 tabIndex={-1}>Журнали</h1></div></header>
+    <nav className="settings-section-nav" role="tablist" aria-label="Журнали" onKeyDown={navigateTabs}>
       {([{value:'leave',label:'Відпустки',icon:CalendarDays},{value:'documents',label:'Кадрові документи',icon:FileText}] as const).map(tab=>{const Icon=tab.icon;return <button type="button" key={tab.value} role="tab" id={id+tab.value}
         aria-selected={view===tab.value} tabIndex={-1} aria-controls={id+tab.value+'-panel'} className={'settings-section-current'+(view===tab.value?' is-selected':'')}
         onClick={()=>{if(view!==tab.value)navigationGuard.current(()=>setView(tab.value))}}><Icon size={17} aria-hidden="true"/><span>{tab.label}</span></button>})}

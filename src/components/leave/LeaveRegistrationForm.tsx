@@ -84,7 +84,11 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const eventYear = !periodic && employeeId && start ? start.slice(0, 4) : null
   const eventUsage = eventYear && !history.error && !history.loading ? annualUsage(history.records, employeeId, type, eventYear) : null
   const availability = useLeaveAvailabilityData(employeeId, start && start > throughDate ? start : throughDate, retry, history.records, workspaceData, throughDate, savedBalances)
-  const options = availability.data ? leaveAvailability(availability.data, start && start >= '2027-01-01' ? start : throughDate, record) : []
+  const options = availability.data ? leaveAvailability(availability.data, start && start >= '2027-01-01' ? start : throughDate, record).map(option => {
+    const label = option.value === 'veteran_special_leave' ? 'Додаткова УБД' : option.value === 'chernobyl_special_leave' ? 'Чорнобильська' : option.label
+    const explanation = option.trailing.text.includes('Уточнити облік') ? 'Показано підтверджену частину залишку. Повноту облікових відомостей потрібно уточнити.' : ''
+    return { ...option, label, title: [option.label, explanation].filter(Boolean).join('. ') }
+  }) : []
   const selectedSpecialRight = availability.status === 'error' ? 'error' : availability.status === 'loading' ? 'loading' :
     availability.data?.rights.find(right => right.leaveType === type)?.status ?? 'unknown'
   const omsDecision = availability.data?.omsServiceProjection.rightDecision
@@ -340,7 +344,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       {start && start < '2027-01-01' && <Alert variant="error">Дата початку має бути від 01.01.2027. Перехідні відпустки потребують окремої перевірки залишків.</Alert>}
       <div className={employeePicker ? "info-grid info-grid-two" : undefined}>{employeePicker}
       <div className="recipient-field"><span>Вид відпустки</span><Select label="Вид відпустки" value={type} placeholder={leaveLabels[type]}
-        options={options} disabled={!employeeId || availability.status !== 'success' || busy || !!uncertain}
+        options={options} preferredMaxHeight={520} disabled={!employeeId || availability.status !== 'success' || busy || !!uncertain}
         onChange={value => changeLeaveType(value as LeaveType)} advanceOnSelect={false} /></div></div>
       {availability.status === 'loading' && <DataState kind="loading" compact message="Завантаження прав та залишків…"/>}
       {availability.error && <Alert variant="error" action={<button type="button" onClick={() => setRetry(value => value + 1)}>Повторити</button>}>{availability.error}</Alert>}

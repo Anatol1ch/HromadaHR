@@ -27,7 +27,7 @@ export function leaveAvailability(data: LeaveWorkspaceData, date: string, record
       const incomplete = !summary.count || summary.incomplete
       if (historical) { text = `Історичний · ${days} дн.`; tone = 'muted' }
       else if (right === 'has_right' || savedType) {
-        if (incomplete) { text = days > 0 ? `${days} дн. · неповно` : 'Не підтверджено'; tone = 'review' }
+        if (incomplete) { text = days > 0 ? `${days} дн. · Уточнити облік` : 'Не підтверджено'; tone = 'review' }
         else { text = `${days} дн.`; tone = days > 0 ? 'positive' : 'muted' }
       }
     } else if (type === 'veteran_special_leave' || type === 'chernobyl_special_leave') {

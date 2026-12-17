@@ -31,6 +31,12 @@
 .journal-documents-table .employee-actions-cell { padding-inline:4px; }
 .leave-global-panel .dictionary-table-wrap,.personnel-documents-registry .dictionary-table-wrap { max-width:100%; min-width:0; overflow-x:auto; }
 .leave-global-panel .aid-filter-panel-collapse.is-open,.personnel-documents-registry .aid-filter-panel-collapse.is-open { margin-top:0; }
+/* The collapsed filter remains mounted for its transition. Space only visible
+   sections so its zero-height grid item adds no extra gap. */
+:is(.leave-global-panel,.personnel-documents-registry) { gap:0; }
+:is(.leave-global-panel,.personnel-documents-registry) > .journal-registry-heading,
+:is(.leave-global-panel,.personnel-documents-registry) > .registry-tools-toolbar { margin-block-end:var(--space-3); }
+:is(.leave-global-panel,.personnel-documents-registry) > .aid-filter-panel-collapse.is-open { margin-bottom:var(--space-3); }
 .document-context-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
 .document-context-actions button { height:auto; min-height:var(--control-height); white-space:normal; }
 .document-empty-actions { padding:var(--space-3); }

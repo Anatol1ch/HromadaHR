@@ -24,7 +24,7 @@ const sections = [
   { id: 'home', label: 'Головна', icon: Home },
   { id: 'overview', label: 'Огляд', icon: Activity },
   { id: 'employees', label: 'Працівники', icon: UsersRound },
-  { id: 'documents', label: 'Журнал', icon: BookText },
+  { id: 'documents', label: 'Журнали', icon: BookText },
   { id: 'dictionaries', label: 'Довідники', icon: BookOpen },
   { id: 'settings', label: 'Налаштування', icon: Settings },
 ] as const
@@ -77,7 +77,7 @@ function HomePage({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
     <nav className="workspace-shortcuts" aria-label="Основні розділи">
       {([
         { id: 'employees', title: 'Працівники', text: 'Реєстр та особові картки', icon: UsersRound },
-        { id: 'documents', title: 'Журнал', text: 'Відпустки та кадрові документи', icon: BookText },
+        { id: 'documents', title: 'Журнали', text: 'Відпустки та кадрові документи', icon: BookText },
       ] as const).map(({ id, title, text, icon: Icon }) => <button type="button" key={id}
         aria-label={title} onClick={() => onNavigate(id)} tabIndex={-1}>
         <span className="workspace-action-icon"><Icon size={23} aria-hidden="true"/></span><span><strong>{title}</strong><small>{text}</small></span><ArrowUpRight size={19} aria-hidden="true"/>

@@ -83,7 +83,7 @@ export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenE
       </div>}
       onClose={closeRegistration} onSaved={() => {
         closeRegistration()
-        notifySystemToast('success', 'Відпустку зареєстровано', 'Журнал оновлено.')
+        notifySystemToast('success', 'Відпустку зареєстровано', 'Дані журналів оновлено.')
       }}/>)}
   </div>
 }
