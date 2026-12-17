@@ -1,0 +1,85 @@
+import { CalendarArrowDown, CalendarArrowUp, CalendarRange, CircleCheck, CircleMinus, FileText, NotebookText, Wallet, type LucideIcon } from 'lucide-react'
+import type { LeaveRecord, PeriodBalance } from '../../../shared/leave'
+import type { EmployeeCard } from '../../../shared/personnel'
+import { fullName } from '../../employees/model'
+import { formatDate, formatDateTime } from '../../lib/dates'
+import Alert from '../Alert'
+import DictionaryTable from '../DictionaryTable'
+import InfoItem from '../InfoItem'
+import InfoSection from '../InfoSection'
+import { leaveLabels } from './presentation'
+import { formatLeaveDays } from './summary'
+import LeaveStatus from './LeaveStatus'
+import LeaveTypeIcon from './LeaveTypeIcon'
+
+function ViewMetric({ icon: Icon, label, value, accent = false }: {
+  icon: LucideIcon; label: string; value: string; accent?: boolean
+}) {
+  return <div className={'leave-view-metric' + (accent ? ' is-accent' : '')}>
+    <Icon size={18} aria-hidden="true"/>
+    <dl><InfoItem label={label} value={value}/></dl>
+  </div>
+}
+
+/** Read-only presentation of the saved record and currently available employee/period labels. */
+export default function LeaveRecordView({ record, employee, balances }: {
+  record: LeaveRecord; employee: EmployeeCard; balances: PeriodBalance[]
+}) {
+  const StatusIcon = record.status === 'active' ? CircleCheck : CircleMinus
+  const periods = new Map(balances.map(period => [period.id, period]))
+  const allocations = [...record.allocations].sort((a, b) => {
+    const first = periods.get(a.periodId)?.periodStart
+    const second = periods.get(b.periodId)?.periodStart
+    return first && second ? first.localeCompare(second) : first ? -1 : second ? 1 : 0
+  })
+  const allocatedDays = allocations.reduce((sum, item) => sum + item.days, 0)
+  const mismatch = allocations.length > 0 && allocatedDays !== record.usedDays
+  return <div className="leave-record-card">
+    <InfoSection className="leave-view-section" title={leaveLabels[record.leaveType]} icon={<LeaveTypeIcon type={record.leaveType}/>}
+      action={<span className={'leave-view-status is-' + record.status}><StatusIcon size={16} aria-hidden="true"/><LeaveStatus status={record.status}/></span>}>
+      <div className="leave-view-employee">
+        <dl className="leave-view-employee-name"><InfoItem label="Працівник" value={fullName(employee)}/></dl>
+        <dl className="leave-view-employee-details">
+          <InfoItem label="Підрозділ" value={employee.department.name}/>
+          <InfoItem label="Посада" value={employee.position.name}/>
+        </dl>
+      </div>
+      <div className="leave-view-metrics">
+        <ViewMetric icon={CalendarArrowDown} label="Початок" value={formatDate(record.startDate)}/>
+        <ViewMetric icon={CalendarArrowUp} label="Завершення" value={formatDate(record.endDate)}/>
+        <ViewMetric icon={CalendarRange} label="Тривалість" value={formatLeaveDays(record.usedDays)} accent/>
+      </div>
+    </InfoSection>
+    {record.status === 'cancelled' && <InfoSection className="leave-view-section" title="Скасування" icon={<CircleMinus size={17}/>}>
+      <div className="leave-view-text">
+        {record.cancelledAt && <p><strong>Дата скасування</strong> · {formatDateTime(record.cancelledAt)}</p>}
+        <p><strong>Причина</strong> · {record.cancelReason || 'Причину не зазначено у старому записі.'}</p>
+      </div>
+    </InfoSection>}
+    <InfoSection className="leave-view-section" title="Розпорядження" icon={<FileText size={17}/>}>
+      {record.orderNumber || record.orderDate ? <div className="leave-view-metrics leave-view-metrics-two">
+        <ViewMetric icon={FileText} label="Номер розпорядження" value={record.orderNumber || 'Не зазначено'}/>
+        <ViewMetric icon={CalendarRange} label="Дата розпорядження" value={record.orderDate ? formatDate(record.orderDate) : 'Не зазначено'}/>
+      </div> : <p className="leave-view-text">Реквізити розпорядження не зазначено.</p>}
+    </InfoSection>
+    {(record.grantBasis || record.durationExplanation) && <InfoSection className="leave-view-section" title="Підстава та пояснення" icon={<NotebookText size={17}/>}>
+      <div className="leave-view-text">
+        {record.grantBasis && <p><strong>Підстава надання</strong><span>{record.grantBasis}</span></p>}
+        {record.durationExplanation && <p><strong>Уточнення тривалості</strong><span>{record.durationExplanation}</span></p>}
+      </div>
+    </InfoSection>}
+    {(allocations.length > 0 || record.allocationWarning) && <InfoSection className="leave-view-section" title="Розподіл днів" icon={<CalendarRange size={17}/>}>
+      {record.status === 'cancelled' && <p className="leave-view-text"><strong>Історичний розподіл</strong> · Дні не враховуються як використані.</p>}
+      {(record.allocationWarning || mismatch) && <Alert variant="warning">Збережений розподіл потребує перевірки. {mismatch && `За періодами: ${allocatedDays} дн., тривалість: ${record.usedDays} дн.`}</Alert>}
+      {allocations.length > 0 && <DictionaryTable label="Розподіл днів відпустки" className="leave-view-table"
+        columns={[{ label: 'Обліковий період', width: '72%' }, { label: 'Днів', width: '28%' }]}
+        footer={<tr className="leave-accounting-totals"><th scope="row"><span className="leave-accounting-total-label"><Wallet size={16} aria-hidden="true"/> Усього</span></th><td>{allocatedDays}</td></tr>}>
+        {allocations.map(allocation => {
+          const period = periods.get(allocation.periodId)
+          return <tr key={allocation.periodId}><td>{period ? `${formatDate(period.periodStart)} – ${formatDate(period.periodEnd)}` : 'Відомості про період недоступні'}</td>
+            <td>{allocation.days}</td></tr>
+        })}
+      </DictionaryTable>}
+    </InfoSection>}
+  </div>
+}

@@ -414,3 +414,7 @@ Read-only перевірено [src/components/DictionaryTable.tsx](https://gith
 ## 11.6.3 — Перевірений патерн
 
 [Alert](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Alert.tsx) HromadaAID перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Використано наявний Alert HromadaHR для пояснень і повторної спроби.
+
+## 11.6.5 — Представлення відпустки
+
+Read-only перевірено [Modal](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/Modal.tsx) та [DictionaryTable](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/DictionaryTable.tsx) на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Збережено адаптовані компоненти HromadaHR та його семантичні токени; предметні відомості відпустки формуються локальним представленням.

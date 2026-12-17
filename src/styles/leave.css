@@ -189,6 +189,48 @@
 .leave-journal-person-link:focus-visible { outline:2px solid var(--border-focus); outline-offset:2px; }
 
 .leave-record-card { display:grid; gap:var(--space-3); min-width:0; }
+.leave-record-card .leave-view-section > .info-section-heading {
+  padding-bottom:var(--space-2); border-bottom:2px solid color-mix(in srgb,var(--accent) 40%,transparent);
+}
+.leave-record-card .leave-view-status {
+  display:inline-flex; align-items:center; gap:var(--space-1); padding:var(--space-1) var(--space-2);
+  border-radius:var(--radius-control); font-size:.8125rem; font-weight:600;
+}
+.leave-record-card .leave-view-status.is-active { background:var(--feedback-success-bg); color:var(--feedback-success-text); }
+.leave-record-card .leave-view-status.is-cancelled { background:var(--surface-disabled); color:var(--color-text-secondary); }
+.leave-record-card .leave-view-status .leave-record-status { padding:0; background:transparent; color:inherit; font-size:inherit; }
+.leave-record-card .leave-view-employee, .leave-record-card .leave-view-metric {
+  background:var(--surface-card); border:1px solid var(--border-surface); border-radius:var(--radius-control); min-width:0;
+}
+.leave-record-card :is(.leave-view-employee,.leave-view-metric) .info-item { text-align:center; overflow-wrap:anywhere; }
+.leave-record-card .leave-view-employee-name, .leave-record-card .leave-view-employee-details,
+.leave-record-card .leave-view-metric dl { margin:0; }
+.leave-record-card .leave-view-employee-name .info-item dd { font-size:1.125rem; font-weight:650; }
+.leave-record-card .leave-view-employee-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--border-surface); }
+.leave-record-card .leave-view-employee-details .info-item + .info-item { border-left:1px solid var(--border-surface); }
+.leave-record-card .leave-view-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:var(--space-2); }
+.leave-record-card .leave-view-metrics-two { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
+.leave-record-card .leave-view-metric { display:grid; justify-items:center; align-content:center; gap:0; padding-top:var(--space-2); color:var(--accent); }
+.leave-record-card .leave-view-metric.is-accent { background:var(--accent-soft); color:var(--accent-hover); border-color:var(--border-accent); }
+.leave-record-card .leave-view-metric.is-accent .info-item { background:transparent; color:var(--accent-hover); }
+.leave-record-card .leave-view-metric .info-item dd { font-size:15px; font-weight:600; }
+.leave-record-card .leave-view-text { margin:0; color:var(--color-text-secondary); overflow-wrap:anywhere; }
+.leave-record-card .leave-view-text p { margin:0; }
+.leave-record-card div.leave-view-text { display:grid; gap:var(--space-2); }
+.leave-record-card .leave-view-text p span { display:block; white-space:pre-wrap; }
+.leave-record-card .leave-view-text strong { color:var(--color-text); font-weight:600; }
+.leave-record-card .leave-view-table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
+.leave-record-card .leave-view-table :is(th,td) { position:relative; text-align:center; vertical-align:middle; padding:var(--space-2); overflow-wrap:anywhere; }
+.leave-record-card .leave-view-table :is(th,td) + :is(th,td)::before {
+  content:''; position:absolute; left:0; top:20%; height:60%; width:1px; background:var(--border-surface); pointer-events:none;
+}
+.leave-record-card .leave-view-table tbody td:last-child { color:var(--accent-hover); font-weight:600; }
+.leave-record-card .leave-view-table tfoot :is(th,td) { background:var(--accent-soft); color:var(--accent-hover); }
+.leave-record-card .leave-view-table .leave-accounting-total-label { justify-content:center; }
+@container info-section (max-width:420px) {
+  .leave-record-card .leave-view-employee-details { grid-template-columns:1fr; }
+  .leave-record-card .leave-view-employee-details .info-item + .info-item { border-left:0; border-top:1px solid var(--border-surface); }
+}
 
 /* 4.6.6: shared employee search, compact rights, and distinct accounting modes. */
 .leave-type-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 2.125rem; width:2.125rem; height:2.125rem; border-radius:var(--radius-control); color:var(--accent-hover); background:var(--tab-active-background); }

@@ -1,10 +1,4 @@
-import { FileText, List } from 'lucide-react'
-import DictionaryTable from '../DictionaryTable'
-import InfoItem from '../InfoItem'
-import InfoSection from '../InfoSection'
-import LeaveStatus from './LeaveStatus'
-import LeaveTypeIcon from './LeaveTypeIcon'
-import { formatLeaveDays } from './summary'
+import LeaveRecordView from './LeaveRecordView'
 import HelpTip from './HelpTip'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { LeaveRecord, PeriodBalance } from '../../../shared/leave'
@@ -63,7 +57,8 @@ export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, 
     refreshAndClose()
     notifySystemToast('success', kind === 'edit' ? 'Відпустку виправлено' : 'Реєстрацію скасовано', data?.record.allocations.length ? (kind === 'edit' ? 'Залишки перераховано.' : 'Списані дні знову доступні.') : 'Журнал оновлено.')
   }
-  if (!data || error) return <Modal title="Зареєстрована відпустка" onClose={onClose} returnFocus={opener.current}>
+  if (!data || error) return <Modal title={kind === 'view' ? 'Перегляд відпустки' : 'Зареєстрована відпустка'} size={kind === 'view' ? 'wide' : 'compact'}
+    className={kind === 'view' ? 'leave-editor-modal leave-design-dialog' : undefined} onClose={onClose} returnFocus={opener.current}>
     {error ? <Alert variant="error" action={<button type="button" onClick={reload} tabIndex={-1}>Повторити</button>}>{error}</Alert> :
       <DataState kind="loading" message="Завантаження актуальних відомостей…" />}
   </Modal>
@@ -71,41 +66,7 @@ export default function LeaveRecordAction({ id, kind, navigationGuard, onClose, 
     const { record, employee, balances } = data
     return <Modal title="Перегляд відпустки" onClose={onClose} size="wide" className="leave-editor-modal leave-design-dialog" returnFocus={opener.current}
       footer={<div className="leave-dialog-actions"><button type="button" className="secondary-button" onClick={onClose}>Закрити</button></div>}>
-      <div className="leave-record-card">
-        <InfoSection title={leaveLabels[record.leaveType]} icon={<LeaveTypeIcon type={record.leaveType}/>} action={<LeaveStatus status={record.status}/>}>
-          <dl className="info-grid">
-            <InfoItem label="Працівник" value={fullName(employee)}/>
-            <InfoItem label="Підрозділ" value={employee.department.name}/>
-            <InfoItem label="Посада" value={employee.position.name}/>
-            <InfoItem label="Початок" value={formatDate(record.startDate)}/>
-            <InfoItem label="Завершення" value={formatDate(record.endDate)}/>
-            <InfoItem label="Днів" value={formatLeaveDays(record.usedDays)} emphasis/>
-            {record.durationExplanation && <InfoItem label="Уточнення тривалості" value={record.durationExplanation} wide/>}
-          </dl>
-        </InfoSection>
-        {record.status === 'cancelled' && <Alert variant="warning" className="leave-cancelled-notice">
-          <strong>Скасовано{record.cancelledAt ? ' ' + formatDateTime(record.cancelledAt) : ''}.</strong>{' '}
-          {record.cancelReason ? 'Причина – ' + record.cancelReason : 'Причину не внесено у старому записі.'}
-        </Alert>}
-        {(record.orderNumber || record.orderDate || record.grantBasis) && <InfoSection title="Документальні відомості" icon={<FileText size={17}/>}>
-          <dl className="info-grid info-grid-two">
-            {record.orderNumber && <InfoItem label="Номер розпорядження" value={record.orderNumber}/>}
-            {record.orderDate && <InfoItem label="Дата розпорядження" value={formatDate(record.orderDate)}/>}
-            {record.grantBasis && <InfoItem label="Підстава надання" value={record.grantBasis} wide/>}
-          </dl>
-        </InfoSection>}
-        {record.allocations.length > 0 && <InfoSection title="Розподіл днів" icon={<List size={17}/>}>
-          <DictionaryTable label="Розподіл днів відпустки" className="leave-table" columns={[{label:'Період'},{label:'Днів',width:'6rem',className:'leave-days-column'}]}>
-            {record.allocations.map(allocation => {
-              const period = balances.find(item => item.id === allocation.periodId)
-              return <tr key={allocation.periodId}>
-                <td>{period ? formatDate(period.periodStart) + '–' + formatDate(period.periodEnd) : 'Відомості про період недоступні'}</td>
-                <td className="leave-days-column">{allocation.days}</td>
-              </tr>
-            })}
-          </DictionaryTable>
-        </InfoSection>}
-      </div>
+      <LeaveRecordView record={record} employee={employee} balances={balances} />
     </Modal>
   }
   if (data.record.status === 'cancelled') return <Modal title="Реєстрацію вже скасовано" onClose={refreshAndClose}>
