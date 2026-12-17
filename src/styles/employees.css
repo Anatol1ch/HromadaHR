@@ -302,8 +302,11 @@
 .confirm-dialog-dictionary-delete .app-modal-header {
   align-items: center; padding: var(--space-4) var(--modal-gutter);
 }
-.confirm-dialog-dictionary-delete .app-modal-header > div { align-content: center; }
-.confirm-dialog-dictionary-delete .app-modal-header h2 { align-self: center; }
+.confirm-dialog-dictionary-delete .app-modal-header > div {
+  display: flex; align-items: center; gap: 13px; grid-template-columns: none; column-gap: 0;
+}
+.confirm-dialog-dictionary-delete .app-modal-header-icon { grid-column: auto; grid-row: auto; flex: none; }
+.confirm-dialog-dictionary-delete .app-modal-header h2 { grid-column: auto; align-self: auto; flex: 1 1 auto; min-width: 0; }
 .confirm-dialog-dictionary-delete .app-modal-content { padding: var(--space-3) var(--modal-gutter); }
 .confirm-dialog-dictionary-delete .app-modal-footer { padding: var(--space-3) var(--modal-gutter); }
 .confirm-dialog-dictionary-delete .confirm-dialog-actions { margin-top: 0; }
