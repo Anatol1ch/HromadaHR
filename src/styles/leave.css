@@ -219,6 +219,35 @@
 .leave-record-card div.leave-view-text { display:grid; gap:var(--space-2); }
 .leave-record-card .leave-view-text p span { display:block; white-space:pre-wrap; }
 .leave-record-card .leave-view-text strong { color:var(--color-text); font-weight:600; }
+.leave-record-card .leave-view-cancellation {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  padding:var(--space-3); border:1px solid var(--feedback-warning-border);
+  border-radius:var(--radius-control); background:var(--feedback-warning-bg);
+  color:var(--feedback-warning-text); min-width:0;
+}
+.leave-record-card .leave-view-cancellation-date {
+  display:grid; justify-items:center; align-content:center; gap:var(--space-1);
+  padding-inline:var(--space-2); text-align:center; min-width:0;
+}
+.leave-record-card .leave-view-cancellation-date > span,
+.leave-record-card .leave-view-cancellation-reason > span { font-size:.75rem; font-weight:500; }
+.leave-record-card .leave-view-cancellation-date > strong {
+  font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.leave-record-card .leave-view-cancellation-reason {
+  min-width:0; padding-inline-start:var(--space-3); border-inline-start:1px solid var(--feedback-warning-border);
+}
+.leave-record-card .leave-view-cancellation-reason > span { display:flex; align-items:center; gap:var(--space-1); }
+.leave-record-card .leave-view-cancellation-reason svg { flex:none; }
+.leave-record-card .leave-view-cancellation-reason p {
+  margin:var(--space-1) 0 0; font-size:.9375rem; font-weight:500; line-height:1.5;
+  white-space:pre-wrap; overflow-wrap:anywhere;
+}
+@container info-section (max-width:480px) {
+  .leave-record-card .leave-view-cancellation { grid-template-columns:1fr; gap:var(--space-2); }
+  .leave-record-card .leave-view-cancellation-date { padding:0 0 var(--space-2); border-bottom:1px solid var(--feedback-warning-border); }
+  .leave-record-card .leave-view-cancellation-reason { padding:0; border-inline-start:0; }
+}
 .leave-record-card .leave-view-table { width:100%; table-layout:fixed; font-variant-numeric:tabular-nums; }
 .leave-record-card .leave-view-table :is(th,td) { position:relative; text-align:center; vertical-align:middle; padding:var(--space-2); overflow-wrap:anywhere; }
 .leave-record-card .leave-view-table :is(th,td) + :is(th,td)::before {

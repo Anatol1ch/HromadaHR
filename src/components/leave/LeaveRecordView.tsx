@@ -1,4 +1,4 @@
-import { CalendarArrowDown, CalendarArrowUp, CalendarRange, CircleCheck, CircleMinus, FileText, NotebookText, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarArrowDown, CalendarArrowUp, CalendarRange, CalendarX, CircleCheck, CircleMinus, FileText, MessageSquareText, NotebookText, Wallet, type LucideIcon } from 'lucide-react'
 import type { LeaveRecord, PeriodBalance } from '../../../shared/leave'
 import type { EmployeeCard } from '../../../shared/personnel'
 import { fullName } from '../../employees/model'
@@ -34,6 +34,8 @@ export default function LeaveRecordView({ record, employee, balances }: {
   })
   const allocatedDays = allocations.reduce((sum, item) => sum + item.days, 0)
   const mismatch = allocations.length > 0 && allocatedDays !== record.usedDays
+  // The saved timestamp is an instant. Use the same local-date conversion as the time formatter.
+  const cancellationDate = record.cancelledAt ? formatDateTime(record.cancelledAt).split(' ')[0] : null
   return <div className="leave-record-card">
     <InfoSection className="leave-view-section" title={leaveLabels[record.leaveType]} icon={<LeaveTypeIcon type={record.leaveType}/>}
       action={<span className={'leave-view-status is-' + record.status}><StatusIcon size={16} aria-hidden="true"/><LeaveStatus status={record.status}/></span>}>
@@ -51,9 +53,16 @@ export default function LeaveRecordView({ record, employee, balances }: {
       </div>
     </InfoSection>
     {record.status === 'cancelled' && <InfoSection className="leave-view-section" title="Скасування" icon={<CircleMinus size={17}/>}>
-      <div className="leave-view-text">
-        {record.cancelledAt && <p><strong>Дата скасування</strong> · {formatDateTime(record.cancelledAt)}</p>}
-        <p><strong>Причина</strong> · {record.cancelReason || 'Причину не зазначено у старому записі.'}</p>
+      <div className="leave-view-cancellation">
+        <div className="leave-view-cancellation-date">
+          <CalendarX size={18} aria-hidden="true"/>
+          <span>Дата скасування</span>
+          <strong>{cancellationDate && cancellationDate !== '–' ? cancellationDate : 'Не зазначено'}</strong>
+        </div>
+        <div className="leave-view-cancellation-reason">
+          <span><MessageSquareText size={18} aria-hidden="true"/> Причина скасування</span>
+          <p>{record.cancelReason || 'Причину не зазначено'}</p>
+        </div>
       </div>
     </InfoSection>}
     <InfoSection className="leave-view-section" title="Розпорядження" icon={<FileText size={17}/>}>

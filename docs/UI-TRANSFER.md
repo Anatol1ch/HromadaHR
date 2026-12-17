@@ -1105,3 +1105,7 @@ Read-only HromadaAID `src/components/Select.tsx` на SHA `364f547200ebd63f9a2fe
 ## 11.6.5 — Read-only перегляд
 
 Повторно використано Modal, InfoSection, InfoItem, LeaveStatus, LeaveTypeIcon та DictionaryTable. Локальні стилі leave-record-card забезпечують акцентні роздільники й адаптивні метрики. Джерелом розподілу є збережені allocations, без повторного FIFO.
+
+## 11.6.5.1 — Теплий інформаційний блок
+
+Локальне представлення скасування повторно використовує токени feedback-warning і чинний форматер локального часу для визначення дати. Повний текст причини переноситься природно.
