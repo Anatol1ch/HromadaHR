@@ -1,16 +1,14 @@
-import { useEffect,useRef,useState,type RefObject } from 'react'
+import { useEffect,useRef,useState } from 'react'
 import { warningHorizons,type ControlSettings } from '../../../shared/personnel-control'
-import type { NavigationGuard } from '../employees/useUnsavedChanges'
-import useUnsavedChanges from '../employees/useUnsavedChanges'
 import Select from '../Select'
-import InfoSection from '../InfoSection'
+import { CalendarClock } from 'lucide-react'
 import Alert from '../Alert'
 import DataState from '../DataState'
 import { controlError } from './usePersonnelControl'
-export default function PersonnelControlSettings({navigationGuard}:{navigationGuard:RefObject<NavigationGuard>}) {
+export default function PersonnelControlSettings({onBusyChange}:{onBusyChange:(busy:boolean)=>void}) {
  const [value,setValue]=useState<ControlSettings|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0),[busy,setBusy]=useState(false)
- const pending=useRef(false),alive=useRef(false),owner=useRef<HTMLDivElement>(null)
- useUnsavedChanges(false,pending,navigationGuard,owner)
+ const pending=useRef(false),alive=useRef(false)
+ useEffect(()=>{onBusyChange(busy)},[busy,onBusyChange])
  useEffect(()=>{let active=true;alive.current=true;setValue(null);setError('');window.hromadaHR.personnelControl.getSettings().then(r=>{if(active){if(r.ok)setValue(r.data);else setError(controlError(r.error.code))}}).catch(()=>{if(active)setError('Не вдалося отримати налаштування.')});return()=>{active=false;alive.current=false}},[retry])
  async function save(horizonDays:ControlSettings['horizonDays']) {
   if(pending.current)return
@@ -19,9 +17,14 @@ export default function PersonnelControlSettings({navigationGuard}:{navigationGu
   catch{if(alive.current)setError('Не вдалося зберегти налаштування.')}
   finally{pending.current=false;if(alive.current)setBusy(false)}
  }
- return <div ref={owner}><InfoSection title="Кадровий контроль">
+ return <section className="settings-section-block">
+  <h3>Параметри нагадувань</h3>
   {error&&<Alert variant="error" action={<button type="button" disabled={busy} onClick={()=>setRetry(v=>v+1)} tabIndex={-1}>Повторити</button>}>{error}</Alert>}
-  {value?<div className="recipient-field control-horizon"><span>Горизонт попередження</span><Select label="Горизонт попередження" value={String(value.horizonDays)} advanceOnSelect={false} disabled={busy} options={warningHorizons.map(n=>({value:String(n),label:`${n} днів`}))} onChange={v=>void save(Number(v) as ControlSettings['horizonDays'])}/><small>Зберігається після вибору.</small></div>:!error&&<DataState kind="loading" compact message="Завантаження налаштувань…"/>}
-  <p className="employee-hint">Строки рекомендаційні. Надбавки, ранги, права та підтверджені дні відпусток автоматично не змінюються.</p>
- </InfoSection></div>
+  {value?<div className="settings-group"><div className="settings-preference-row">
+    <span className="settings-row-icon"><CalendarClock size={19} aria-hidden="true"/></span>
+    <span className="settings-row-copy"><strong>Горизонт попередження</strong><small>{busy?'Збереження…':'Зберігається після вибору'}</small></span>
+    <Select label="Горизонт попередження" value={String(value.horizonDays)} advanceOnSelect={false} disabled={busy} options={warningHorizons.map(n=>({value:String(n),label:`${n} днів`}))} onChange={v=>void save(Number(v) as ControlSettings['horizonDays'])}/>
+  </div></div>:!error&&<DataState kind="loading" compact message="Завантаження налаштувань…"/>}
+  <p className="settings-local-note">Строки рекомендаційні. Надбавки, ранги, права та підтверджені дні відпусток автоматично не змінюються.</p>
+ </section>
 }

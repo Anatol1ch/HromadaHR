@@ -1141,3 +1141,7 @@ Read-only HromadaAID `src/components/DecisionFormModal.tsx` перевірено
 ## 11.7.1 — Уточнення патернів
 
 Повторно використано семантичні токени HromadaHR, InfoSection та чинну композицію наслідків скасування. RegistryActionButton забезпечує спільну геометрію дій документів і відпусток. Read-only перевірено HromadaAID [ConfirmDialog](https://github.com/Anatol1ch/HromadaAID/blob/364f547200ebd63f9a2fe6592fae0768e77e9eb9/src/components/ConfirmDialog.tsx) на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Його універсальне підтвердження збережено без змін, для контекстних дій використано локальний HR-патерн.
+
+## 13.1 — Модальні налаштування
+
+Read-only джерело HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` — `src/App.tsx`, `src/SettingsPage.tsx`, `src/styles.css` (settings-modal, settings-layout, settings-sidebar-nav, settings-preference-row, settings-about-*). Адаптовано оболонку Modal, геометрію 900 × 720, навігацію 220 px, адаптивні переходи, групи рядків, кнопки масштабу та композицію About. Кольори замінено токенами HR; використано чинні HR Switch, Select і резервування. Серверні та облікові сценарії виключено. Клавіатурні правила HR збережено.

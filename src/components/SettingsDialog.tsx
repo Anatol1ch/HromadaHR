@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from 'react'
+import { Code2, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, ShieldCheck, DatabaseBackup } from 'lucide-react'
+import { zoomPercents, type ZoomPercent, type ZoomStatus } from '../../shared/zoom'
+import hrLogo from '../../assets/hromadahr.svg?no-inline'
+import Modal, { confirmModalClose } from './Modal'
+import Switch from './Switch'
+import Alert from './Alert'
+import BackupSettings from './BackupSettings'
+import PersonnelControlSettings from './personnel-control/PersonnelControlSettings'
+
+const categories = [
+  { id: 'general', label: 'Загальні', icon: SlidersHorizontal },
+  { id: 'control', label: 'Кадровий контроль', icon: ShieldCheck },
+  { id: 'backup', label: 'Резервне копіювання', icon: DatabaseBackup },
+  { id: 'about', label: 'Про програму', icon: Info },
+] as const
+type Section = typeof categories[number]['id']
+
+function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: boolean; onCompactChange: (value: boolean) => void; onBusyChange: (busy: boolean) => void }) {
+  const [zoom, setZoom] = useState<ZoomStatus | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const revision = useRef(0)
+  useEffect(() => { onBusyChange(busy) }, [busy, onBusyChange])
+  useEffect(() => {
+    let active = true
+    let reading = false
+    const refresh = async () => {
+      if (reading || pending.current) return
+      reading = true
+      const current = revision.current
+      try {
+        const result = await window.hromadaHR.system.getZoom()
+        if (active && !pending.current && current === revision.current) {
+          if (result.ok) { setZoom(result.data); setError(result.data.saved ? '' : 'Масштаб не вдалося зберегти.') }
+          else setError('Не вдалося отримати масштаб інтерфейсу.')
+        }
+      } catch { if (active) setError('Не вдалося отримати масштаб інтерфейсу.') }
+      finally { reading = false }
+    }
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 1000)
+    return () => { active = false; clearInterval(timer) }
+  }, [])
+  async function changeZoom(percent: ZoomPercent) {
+    if (pending.current) return
+    revision.current++; pending.current = true; setBusy(true)
+    try {
+      const result = await window.hromadaHR.system.setZoom(percent)
+      if (result.ok) { setZoom(result.data); setError(result.data.saved ? '' : 'Масштаб не вдалося зберегти.') }
+      else setError('Не вдалося змінити масштаб.')
+    } catch { setError('Не вдалося змінити масштаб.') }
+    finally { pending.current = false; setBusy(false) }
+  }
+  const index = zoom ? zoomPercents.indexOf(zoom.percent) : -1
+  return <section className="settings-section-block">
+    <h3>Інтерфейс та відображення</h3>
+    <div className="settings-group">
+      <div className="settings-preference-row">
+        <span className="settings-row-icon"><Monitor size={19} aria-hidden="true"/></span>
+        <span className="settings-row-copy"><strong>Масштаб інтерфейсу</strong><small>Розмір тексту та елементів програми</small></span>
+        <div className="settings-zoom-controls">
+          <button type="button" className="secondary-button" aria-label="Зменшити масштаб" disabled={busy || index <= 0} onClick={() => void changeZoom(zoomPercents[index - 1]!)}><Minus size={16}/></button>
+          <output className="settings-zoom-value" aria-live="polite">{zoom ? `${zoom.percent}%` : '—'}</output>
+          <button type="button" className="secondary-button" aria-label="Збільшити масштаб" disabled={busy || index < 0 || index >= zoomPercents.length - 1} onClick={() => void changeZoom(zoomPercents[index + 1]!)}><Plus size={16}/></button>
+          <button type="button" className="secondary-button" aria-label="Відновити стандартний масштаб" title="Відновити стандартний масштаб" disabled={busy || !zoom || zoom.percent === 100} onClick={() => void changeZoom(100)}><RotateCcw size={16}/></button>
+        </div>
+      </div>
+      <div className="settings-preference-row">
+        <span className="settings-row-icon"><PanelLeft size={19} aria-hidden="true"/></span>
+        <span className="settings-row-copy"><strong>Компактна бічна панель</strong><small>Показувати лише іконки навігації</small></span>
+        <Switch checked={compact} onChange={onCompactChange} aria-label="Компактна бічна панель"/>
+      </div>
+    </div>
+    {error && <Alert variant="warning">{error}</Alert>}
+    <p className="settings-local-note"><Info size={15} aria-hidden="true"/>Параметри застосовуються на цьому комп’ютері.</p>
+  </section>
+}
+
+function AboutSettings() {
+  const [version, setVersion] = useState<string | null>(null)
+  useEffect(() => {
+    let active = true
+    void window.hromadaHR.system.getInfo().then(result => { if (active && result.ok) setVersion(result.data.version) }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  return <section className="settings-about-composition" aria-label="Про HromadaHR">
+    <div className="settings-about-hero">
+      <img src={hrLogo} alt="" width="76" height="76"/>
+      <h3>HromadaHR</h3><p>Автоматизована система кадрового обліку</p>
+      <span className="settings-about-version">Версія {version ?? '—'}</span>
+    </div>
+    <p className="settings-about-purpose">Система для обліку працівників та їхніх кадрових відомостей. Працює автономно, дані зберігаються локально в SQLite.</p>
+    <div className="settings-about-credits">
+      <div><span className="settings-row-icon"><Code2 size={20} aria-hidden="true"/></span><span className="settings-row-copy"><small>Розробник</small><strong>Анатолій Мироненко</strong></span></div>
+      <div><span className="settings-row-icon"><Landmark size={20} aria-hidden="true"/></span><span className="settings-row-copy"><small>Створено для потреб</small><strong>Вишнівської селищної територіальної громади</strong><small>Кам’янський район, Дніпропетровська область</small></span></div>
+    </div>
+  </section>
+}
+
+export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onClose, onRequestRestore, onRestored }: {
+  compactSidebar: boolean
+  onCompactSidebarChange: (value: boolean) => void
+  onClose: () => void
+  onRequestRestore: (proceed: () => void) => void
+  onRestored: () => void
+}) {
+  const [section, setSection] = useState<Section>('general')
+  const [visited, setVisited] = useState<Section[]>(['general'])
+  const [backup, setBackup] = useState({ dirty: false, busy: false })
+  const [controlBusy, setControlBusy] = useState(false)
+  const [generalBusy, setGeneralBusy] = useState(false)
+  const content = useRef<HTMLDivElement>(null)
+  const busy = backup.busy || controlBusy || generalBusy
+  function select(id: Section) {
+    if (busy) return
+    setVisited(previous => previous.includes(id) ? previous : [...previous, id])
+    setSection(id)
+    if (content.current) content.current.scrollTop = 0
+  }
+  return <Modal title="Налаштування" description="Персоналізація та керування застосунком" headerIcon={<Settings size={20} aria-hidden="true"/>}
+    onClose={onClose} size="large" className="settings-modal" dirty={backup.dirty} busy={busy} initialFocus="dialog"
+    footer={<button type="button" className="secondary-button" disabled={busy} onClick={() => confirmModalClose(backup.dirty, onClose)}>Закрити</button>}>
+    <div className="settings-layout">
+      <nav className="settings-sidebar-nav" aria-label="Категорії налаштувань">
+        {categories.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`settings-nav-item${section === id ? ' is-active' : ''}`}
+          aria-current={section === id ? 'page' : undefined} disabled={busy} onClick={() => select(id)} tabIndex={-1}><Icon size={19} aria-hidden="true"/><span>{label}</span></button>)}
+        <div className="settings-nav-product"><img src={hrLogo} alt=""/><span>HromadaHR</span></div>
+      </nav>
+      <div className="settings-content" ref={content}>
+        <header className="settings-category-heading"><h2>{categories.find(item => item.id === section)?.label}</h2></header>
+        {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
+        {visited.includes('control') && <div hidden={section !== 'control'}><PersonnelControlSettings onBusyChange={setControlBusy}/></div>}
+        {visited.includes('backup') && <div hidden={section !== 'backup'}><BackupSettings onStateChange={setBackup} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
+        {section === 'about' && <AboutSettings/>}
+      </div>
+    </div>
+  </Modal>
+}

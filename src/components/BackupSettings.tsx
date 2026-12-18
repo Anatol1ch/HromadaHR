@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { BackupStatus, FolderSelection, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import Alert from './Alert'
+import AsyncActionButton from './AsyncActionButton'
 import Modal from './Modal'
 
 const messages: Partial<Record<IpcErrorCode, string>> = {
@@ -25,7 +26,11 @@ const messages: Partial<Record<IpcErrorCode, string>> = {
 const message = (code: IpcErrorCode) => messages[code] ?? 'Операція недоступна. Перезапустіть застосунок або зверніться по технічну допомогу.'
 const time = (value: string | null) => value ? formatDateTime(value) : 'Ще немає'
 
-export default function BackupSettings() {
+export default function BackupSettings({ onStateChange, onRequestRestore, onRestored }: {
+  onStateChange: (state: { dirty: boolean; busy: boolean }) => void
+  onRequestRestore: (proceed: () => void) => void
+  onRestored: () => void
+}) {
   const [copiesRevision, setCopiesRevision] = useState(0)
   const [status, setStatus] = useState<BackupStatus | null>(null)
   const [statusError, setStatusError] = useState('')
@@ -35,6 +40,7 @@ export default function BackupSettings() {
   const [restoreConsumed, setRestoreConsumed] = useState(false)
   const [reloadPending, setReloadPending] = useState(false)
   const [running, setRunning] = useState(false)
+  const [runningAction, setRunningAction] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ error: boolean; warning?: boolean; text: string } | null>(null)
   const mounted = useRef(false)
   const restoreNotified = useRef(false)
@@ -60,10 +66,10 @@ export default function BackupSettings() {
   }, [])
 
   async function act<T>(operation: () => Promise<IpcResult<T>>, done: (data: T) => void,
-    failed: (code: IpcErrorCode) => void = code => setFeedback({ error: true, text: message(code) })) {
+    failed: (code: IpcErrorCode) => void = code => setFeedback({ error: true, text: message(code) }), kind?: string) {
     if (actionInFlight.current || status?.busy || reloadPending) return
     actionInFlight.current = true
-    setRunning(true); setFeedback(null)
+    setRunning(true); setRunningAction(kind ?? null); setFeedback(null)
     try {
       const result = await operation()
       if (mounted.current) {
@@ -71,7 +77,7 @@ export default function BackupSettings() {
         else failed(result.error.code)
       }
     } catch { if (mounted.current) failed('UNAVAILABLE') }
-    finally { actionInFlight.current = false; if (mounted.current) setRunning(false) }
+    finally { actionInFlight.current = false; if (mounted.current) { setRunning(false); setRunningAction(null) } }
   }
   useEffect(() => { if (feedback && !feedback.error && !feedback.warning) notifySystemToast('success', 'Готово', feedback.text) }, [feedback])
   useEffect(() => {
@@ -83,6 +89,7 @@ export default function BackupSettings() {
   const busy = running || status?.busy === true || reloadPending
   const configured = status?.targets.every(target => target.path !== null) === true
   const dirty = choices.some(Boolean)
+  useEffect(() => { onStateChange({ dirty, busy: running || reloadPending }) }, [dirty, running, reloadPending, onStateChange])
   const canSave = dirty && ([0, 1] as const).every(index => choices[index] || status?.targets[index].path)
   const overview = backupOverview(status)
   const partial = status?.lastBackup?.result === 'partial'
@@ -95,7 +102,7 @@ export default function BackupSettings() {
       acceptStatus(data)
       const successes = data.lastBackup?.copies ?? data.targets.filter(target => !target.error).length
       setFeedback({ error: successes === 0, warning: successes === 1, text: successes === 2 ? 'Резервну копію збережено в обох місцях.' : successes === 1 ? 'Резервну копію збережено лише в одному місці. Дублікат створити не вдалося.' : 'Не вдалося зберегти резервну копію в жодному місці.' })
-    })
+    }, undefined, 'manual')
   }
   function closeRestore() {
     if (actionInFlight.current || busy) return
@@ -123,14 +130,14 @@ export default function BackupSettings() {
     })
   }
   function confirmRestore() {
-    if (!restore || restoreConsumed) return
-    void act(() => {
+    if (!restore || restoreConsumed || dirty) return
+    onRequestRestore(() => { void act(() => {
       setRestoreConsumed(true)
       return window.hromadaHR.backup.confirmRestore(restore.token)
     }, result => {
-      if (result.restored) setReloadPending(true)
+      if (result.restored) { setReloadPending(true); onRestored() }
       else { setRestore(null); setRestoreError(null); setRestoreConsumed(false) }
-    }, code => setRestoreError({ code, operation: 'confirm' }))
+    }, code => setRestoreError({ code, operation: 'confirm' })) })
   }
   return <section className="backup-settings" aria-labelledby="backup-title" aria-busy={busy}>
     <header className="dashboard-panel backup-summary">
@@ -141,7 +148,8 @@ export default function BackupSettings() {
         {status?.sameVolume && <p className="backup-volume-warning" role="note"><TriangleAlert size={16} aria-hidden="true"/>Місця на одному томі: відмова диска загрожує обом копіям.</p>}
         {!configured && <p className="backup-setup-hint">Виберіть і збережіть обидва місця зберігання.</p>}
       </div>
-      {configured && <button type="button" className="primary-button" disabled={busy || dirty} onClick={createBackup} tabIndex={-1}><RefreshCw size={17} aria-hidden="true"/>Створити резервну копію</button>}
+      {configured && <AsyncActionButton className="primary-button" disabled={busy || dirty} pending={runningAction === 'manual'} pendingLabel="Створюємо копію…"
+        label="Створити резервну копію" icon={<RefreshCw size={17} aria-hidden="true"/>} onClick={createBackup} tabIndex={-1}/>}
       <div className="backup-summary-feedback">
         {statusError && <Alert variant="error">{statusError}{status && ' Показано останні відомі дані.'}</Alert>}
         {(feedback?.error || feedback?.warning) && <Alert variant={feedback.error ? 'error' : 'warning'}>{feedback.text}</Alert>}
@@ -181,10 +189,11 @@ export default function BackupSettings() {
       <div><strong>{configured ? 'Незбережені зміни' : 'Налаштування тек'}</strong>
         <p>{configured ? 'Автоматичне резервування поки працює зі старими шляхами.' : 'Виберіть дві теки та збережіть налаштування, щоб увімкнути резервування.'}</p></div>
       <div className="backup-toolbar" role="group" aria-label="Збереження змін тек">
-        <button type="button" className="primary-button" disabled={busy || !canSave}
+        <AsyncActionButton className="primary-button" disabled={busy || !canSave} pending={runningAction === 'save'} pendingLabel="Зберігаємо…"
+          label={configured ? 'Зберегти зміни' : 'Зберегти налаштування'} icon={<Save size={17} aria-hidden="true"/>}
           onClick={() => { void act(() => window.hromadaHR.backup.saveConfig([choices[0]?.token ?? null, choices[1]?.token ?? null]), data => {
             acceptStatus(data); setChoices([null, null]); setFeedback({ error: false, text: 'Теки збережено. Автоматичне резервування активовано.' })
-          }) }} tabIndex={0}><Save size={17} aria-hidden="true"/>{configured ? 'Зберегти зміни' : 'Зберегти налаштування'}</button>
+          }, undefined, 'save') }} tabIndex={0}/>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => {
           if (actionInFlight.current || busy) return
           setChoices([null, null]); setFeedback(null)
@@ -192,7 +201,7 @@ export default function BackupSettings() {
       </div>
     </section> : null}
 
-    <BackupCopies busy={busy || !status} revision={copiesRevision} onSelect={selectCopy} onChoose={chooseRestore} />
+    <BackupCopies busy={busy || !status || dirty} revision={copiesRevision} onSelect={selectCopy} onChoose={chooseRestore} />
 
     {restore && <Modal title="Відновлення з резервної копії" headerIcon={<ShieldAlert size={21} aria-hidden="true"/>}
       className="backup-restore-modal" onClose={closeRestore} busy={busy}>

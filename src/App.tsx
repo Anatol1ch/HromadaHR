@@ -14,7 +14,7 @@ import { Activity, BookOpen, BookText, ChevronRight, CircleHelp, Code2, ArrowUpR
 import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompactSidebar } from './lib/sidebar-preference'
 import communityCoat from '../assets/community-coat.png'
 import type { StorageStatus } from '../shared/ipc'
-import SettingsPage from './components/SettingsPage'
+import SettingsDialog from './components/SettingsDialog'
 import HelpDialog from './components/HelpDialog'
 import RecoveryScreen from './components/RecoveryScreen'
 
@@ -24,7 +24,6 @@ const sections = [
   { id: 'employees', label: 'Працівники', icon: UsersRound },
   { id: 'documents', label: 'Реєстри', icon: BookText },
   { id: 'dictionaries', label: 'Довідники', icon: BookOpen },
-  { id: 'settings', label: 'Налаштування', icon: Settings },
 ] as const
 
 // Temporary product choice. Set to true to restore the accepted bell UI.
@@ -33,7 +32,6 @@ const PERSONNEL_CONTROL_BELL_ENABLED = false
 type SectionId = typeof sections[number]['id']
 type Section = typeof sections[number]
 
-const settingsSection = sections.find(section => section.id === 'settings')!
 function NavigationItem({ section, active, onNavigate, reminderCount }: {
   section: Section
   active: SectionId
@@ -96,6 +94,8 @@ export default function App() {
   const [returnToEmployeeRegistry,setReturnToEmployeeRegistry]=useState(0)
   const intentSequence=useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [restored, setRestored] = useState(false)
   const navigationGuard = useRef<NavigationGuard>(proceed => proceed())
   function navigate(id: SectionId) {
     if (id === active) {
@@ -169,7 +169,7 @@ export default function App() {
         </div>
       </div>
       <nav className="nav-list" aria-label="Робочий простір">
-        {sections.filter(section => section.id !== 'settings').map(section =>
+        {sections.map(section =>
           <NavigationItem key={section.id} section={section} active={active} onNavigate={navigate}
             reminderCount={section.id === 'overview' && !control.error ? control.data?.activeCount : undefined} />)}
       </nav>
@@ -180,7 +180,10 @@ export default function App() {
           <CircleHelp size={20} strokeWidth={1.8} aria-hidden="true"/><span className="nav-item-label">Допомога та підтримка</span>
         </button>
         <nav className="sidebar-system-nav" aria-label="Системні налаштування">
-          <NavigationItem section={settingsSection} active={active} onNavigate={navigate} />
+          <button type="button" className={`nav-item${settingsOpen ? ' active' : ''}`} aria-label="Налаштування"
+            aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)} tabIndex={-1}>
+            <Settings size={20} strokeWidth={1.8} aria-hidden="true"/><span className="nav-item-label">Налаштування</span>
+          </button>
         </nav>
       </div>
     </aside>
@@ -208,14 +211,17 @@ export default function App() {
       </header>
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
-        {active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
+        {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
-          <DocumentsWorkspace navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> : active === 'settings' ? <SettingsPage navigationGuard={navigationGuard}/> :
+          <DocumentsWorkspace navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> :
           active==='overview'?<PersonnelControlOverview model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
           <DictionariesWorkspace navigationGuard={navigationGuard}/>}
       </main>
     </div>
+    {settingsOpen && <SettingsDialog compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact}
+      onClose={() => setSettingsOpen(false)} onRequestRestore={proceed => navigationGuard.current(proceed)}
+      onRestored={() => setRestored(true)}/>}
     {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
   </div>
 }

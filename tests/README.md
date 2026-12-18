@@ -33,7 +33,7 @@
 ## Запуск
 
 ```powershell
-pnpm test                  # усі 87 node сценарії + Electron Main storage smoke
+pnpm test                  # усі 93 Node сценарії + Electron Main storage smoke
 pnpm test all              # те саме явно
 pnpm test documents        # тільки документальний модуль
 pnpm test leaves seniority # потрібні модулі
