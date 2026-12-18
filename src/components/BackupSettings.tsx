@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ChevronRight, CircleCheck, CircleX, Clock3, DatabaseBackup, FolderOpen, HardDrive, History, Info, Pencil, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { Archive, CircleCheck, CircleX, DatabaseBackup, FolderOpen, HardDrive, History, Info, Pencil, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { BackupStatus, FolderSelection, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import { backupOverview } from '../backup/presentation'
@@ -140,8 +140,8 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
   const tone = statusError ? 'warning' : !status || busy || !last ? 'info' : last.result === 'success' ? 'success' : last.result === 'partial' ? 'warning' : 'error'
   const StatusIcon = tone === 'success' ? CircleCheck : tone === 'warning' ? TriangleAlert : tone === 'error' ? CircleX : Info
   const resultLabel = statusError ? 'Поточний стан невідомий' : !status ? 'Завантаження стану…' : busy ? 'Виконується операція' :
-    !last ? 'Немає підтверджених операцій' : last.result === 'success' ? 'Останнє резервування успішне' :
-      last.result === 'partial' ? 'Резервування завершено частково' : 'Останнє резервування не вдалося'
+    !last ? 'Немає підтверджених операцій' : last.result === 'success' ? 'Резервування успішне' :
+      last.result === 'partial' ? 'Частковий успіх резервування' : 'Резервування не вдалося'
 
   return <section className="backup-settings" aria-label="Керування резервним копіюванням">
     <header className="settings-category-heading backup-page-heading">
@@ -153,12 +153,10 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
       <div className="backup-status-panel">
         <div className="backup-status-main" data-tone={tone}>
           <span className="backup-status-icon"><StatusIcon size={21} aria-hidden="true"/></span>
-          <div className="backup-status-copy">
-            <strong>{resultLabel}</strong>
-            {!statusError && !busy && last?.result === 'partial' && <p>Копію розміщено в {last.copies} із 2 місць.</p>}
-            {statusError && status && <p>Дати наведено за останніми отриманими даними.</p>}
-          </div>
+          <strong>{resultLabel}</strong>
         </div>
+        {!statusError && !busy && last?.result === 'partial' && <p className="backup-status-note">Копію розміщено в {last.copies} із 2 місць.</p>}
+        {statusError && status && <p className="backup-status-note">Дати наведено за останніми отриманими даними.</p>}
         {(overview.lastSuccess || last) && <dl className="backup-status-dates">
           {last && last.result !== 'success' && <div><dt>Остання спроба</dt><dd>{formatDateTime(last.time)}</dd></div>}
           <div><dt>Остання успішна копія</dt><dd>{overview.lastSuccess ? formatDateTime(overview.lastSuccess) : 'Ще немає'}</dd></div>
@@ -176,8 +174,9 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
         {([0, 1] as const).map(index => {
           const target = status?.targets[index]
           return <div className="backup-location-card" key={index}>
-            <div className="backup-location-heading"><span className="settings-row-icon"><HardDrive size={19} aria-hidden="true"/></span>
-              <strong>{index === 0 ? 'Основне' : 'Додаткове'}</strong>
+            <div className="backup-location-heading"><div className="backup-location-title">
+              <span className="settings-row-icon"><HardDrive size={19} aria-hidden="true"/></span>
+              <strong>{index === 0 ? 'Основне' : 'Додаткове'}</strong></div>
               <button type="button" className="secondary-button backup-open-folder" tabIndex={-1} aria-label={'Відкрити: ' + slotName(index)} title="Відкрити збережену теку"
               disabled={busy || statusError || !target?.path || !target.available}
               onClick={() => { if (target) void act('open', 'main', () => window.hromadaHR.backup.openBackupFolder(target.slot), () => {}) }}>
@@ -185,7 +184,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
             </div>
             <span className="backup-location-path" title={target?.path ?? undefined}>{target?.path ?? (status ? 'Теку не налаштовано' : 'Немає підтверджених даних')}</span>
             <span className="backup-state" data-tone={statusError || !target || !target.path ? 'info' : target.available ? 'success' : 'error'}>
-              {statusError ? 'Стан невідомий' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступна' : 'Недоступна'}
+              {statusError ? 'Стан невідомий' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступне' : 'Недоступне'}
             </span>
           </div>
         })}
@@ -196,16 +195,14 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
       <div className="backup-management-grid">
         {([
           { id: 'copies', label: 'Резервні копії', icon: Archive },
-          { id: 'history', label: 'Історія резервування', icon: History },
+          { id: 'history', label: 'Історія', icon: History },
         ] as const).map(({ id, label, icon: Icon }) =>
           <button type="button" className="backup-management-row" tabIndex={-1} key={id} disabled={localBusy} onClick={() => openPanel(id)}>
             <span className="settings-row-icon"><Icon size={19} aria-hidden="true"/></span>
             <strong>{label}</strong>
-            <ChevronRight size={18} aria-hidden="true"/>
           </button>)}
       </div>
     </section>
-    <p className="backup-policy"><Clock3 size={16} aria-hidden="true"/>Щоденне резервування · 14 останніх автоматичних копій</p>
 
     {panel === 'folders' && <Modal title="Місця зберігання" headerIcon={<HardDrive size={20} aria-hidden="true"/>}
       size="wide" className="backup-edit-modal" dirty={dirty} busy={localBusy} initialFocus="dialog" onClose={closePanel}
