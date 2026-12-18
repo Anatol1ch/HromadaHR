@@ -446,3 +446,7 @@ HromadaAID `src/components/DecisionFormModal.tsx` на SHA `364f547200ebd63f9a2f
 ## 13.2 — Полірування оболонки
 
 HromadaAID `src/SettingsPage.tsx`, `src/styles.css`, `src/App.tsx` read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Геометрію та локальне вирівнювання адаптовано до HR. Редактор кадрового горизонту вилучено за погодженим рішенням про фіксовані 15 днів.
+
+## 13.3 — Резервування
+
+HromadaAID `server-manager/src/BackupManagement.tsx` перевірено read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Композицію стану, дій і окремих представлень адаптовано до чинних компонентів HR. Серверні та облікові механізми несумісні з автономною моделлю HR і не переносилися. Реалізовано локальні діалоги зі збереженням чинних IPC.

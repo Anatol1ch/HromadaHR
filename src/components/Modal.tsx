@@ -77,7 +77,7 @@ export default function Modal({ title, description, children, footer, onClose, d
     openModalStack.push(layer)
     const dialog = dialogRef.current
     const previousFocus = openerRef.current
-    const previousModal = previousFocus?.closest<HTMLElement>('.app-modal')
+    const previousModal = (returnFocusRef.current ?? previousFocus)?.closest<HTMLElement>('.app-modal')
     const previousInert = previousModal?.inert ?? false
     if (previousModal && previousModal !== dialogRef.current) previousModal.inert = true
     document.body.style.overflow = 'hidden'

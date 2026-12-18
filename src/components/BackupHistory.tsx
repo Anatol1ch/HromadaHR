@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { History } from 'lucide-react'
 import type { BackupHistory as HistoryData } from '../../shared/backupHistory'
 import { formatDateTime } from '../lib/dates'
 import Alert from './Alert'
@@ -28,15 +27,15 @@ export default function BackupHistory() {
   }, [])
   const rows = history?.events.filter(event => filter === 'all' || event.result === filter || (filter === 'error' && event.result === 'partial')) ?? []
   const visible = expanded ? rows : rows.slice(0, 5)
-  return <section className="dashboard-panel backup-history" aria-labelledby="backup-history-title">
-    <div className="backup-history-heading"><h3 id="backup-history-title"><History size={18} aria-hidden="true"/>Історія операцій</h3>
+  return <section className="backup-detail-content" aria-label="Журнал операцій">
+    <div className="backup-detail-toolbar"><span className="backup-detail-note">Результат операції</span>
       <Select label="Фільтр історії резервування" value={filter} onChange={setFilter} advanceOnSelect={false}
         options={[{ value: 'all', label: 'Усі' }, { value: 'success', label: 'Успішні' }, { value: 'error', label: 'Помилки' }]}/>
     </div>
-    {!history && <p className="backup-history-empty" role="status">Завантаження історії…</p>}
+    {!history && <p className="backup-detail-note" role="status">Завантаження історії…</p>}
     {history && !history.available && <Alert variant="error">Історія недоступна або не збережена повністю. Це не змінює результат резервування.</Alert>}
-    {history?.available && !history.events.length && <p className="backup-history-empty">Історія операцій почне накопичуватися після оновлення</p>}
-    {history && history.events.length > 0 && !rows.length && <p className="backup-history-empty">Немає записів за цим фільтром</p>}
+    {history?.available && !history.events.length && <p className="backup-detail-note">Історія операцій почне накопичуватися після оновлення.</p>}
+    {history && history.events.length > 0 && !rows.length && <p className="backup-detail-note">Немає записів за цим фільтром.</p>}
     {visible.length > 0 && <DictionaryTable label="Історія операцій резервування" className="backup-history-table"
       columns={[{ label: 'Дата й час', width: '24%' }, { label: 'Операція', width: '34%' }, { label: 'Місце', width: '17%' }, { label: 'Результат', width: '25%' }]}>
       {visible.map((event, index) => <tr key={`${event.time}-${event.operation}-${event.slot}-${index}`}>

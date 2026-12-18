@@ -1,220 +1,254 @@
-import BackupCopies from './BackupCopies'
-import { DatabaseBackup, FolderOpen, HardDrive, Save, ShieldAlert, RefreshCw, TriangleAlert } from 'lucide-react'
-import { backupOverview } from '../backup/presentation.ts'
-import { formatDateTime } from '../lib/dates'
-import { notifySystemToast } from './SystemToastHost'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Archive, ChevronRight, Clock3, DatabaseBackup, FolderOpen, HardDrive, History, Pencil, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { BackupStatus, FolderSelection, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
+import { backupOverview } from '../backup/presentation'
+import { formatDateTime } from '../lib/dates'
 import Alert from './Alert'
 import AsyncActionButton from './AsyncActionButton'
-import Modal from './Modal'
+import BackupCopies from './BackupCopies'
+import BackupHistory from './BackupHistory'
+import Modal, { confirmModalClose } from './Modal'
+import { notifySystemToast } from './SystemToastHost'
 
 const messages: Partial<Record<IpcErrorCode, string>> = {
   BUSY: 'Інша операція ще виконується. Спробуйте пізніше.',
-  NOT_CONFIGURED: 'Спочатку виберіть і збережіть обидві теки.',
+  NOT_CONFIGURED: 'Виберіть і збережіть обидві теки.',
   INVALID_FOLDERS: 'Виберіть різні, невкладені теки поза каталогом даних застосунку.',
-  FOLDER_UNAVAILABLE: 'Немає доступу до вибраної теки або неможливо записати файл.',
+  FOLDER_UNAVAILABLE: 'Немає доступу до теки або неможливо записати файл.',
   INVALID_SELECTION: 'Вибір застарів. Виберіть теку або копію ще раз.',
   INVALID_BACKUP: 'Файл не є справною резервною копією HromadaHR.',
   UNSUPPORTED_SCHEMA: 'Версія або структура цієї копії не підтримується.',
-  BACKUP_FAILED: 'Не вдалося завершити резервування. Перевірте доступ і вільне місце в теці.',
+  BACKUP_FAILED: 'Не вдалося завершити резервування. Перевірте доступ і вільне місце.',
   RESTORE_FAILED: 'Відновлення не завершено. Попередні дані збережено.',
-  RECOVERY_REQUIRED: 'Відновлення потребує технічної допомоги. Файли збережено; перезапустіть застосунок.',
-  STORAGE_UNAVAILABLE: 'Сховище недоступне. Спочатку усуньте помилку його відкриття.',
+  RECOVERY_REQUIRED: 'Відновлення потребує технічної допомоги. Перезапустіть застосунок.',
+  STORAGE_UNAVAILABLE: 'Сховище недоступне.',
 }
-const message = (code: IpcErrorCode) => messages[code] ?? 'Операція недоступна. Перезапустіть застосунок або зверніться по технічну допомогу.'
-const time = (value: string | null) => value ? formatDateTime(value) : 'Ще немає'
+const message = (code: IpcErrorCode) => messages[code] ?? 'Операція недоступна. Спробуйте пізніше.'
+type Panel = 'folders' | 'copies' | 'history'
+type Action = 'manual' | 'save' | 'folder1' | 'folder2' | 'open' | 'select' | 'choose' | 'restore'
+type Feedback = { panel: Panel | 'main' | 'restore'; code: IpcErrorCode }
+const slotName = (index: number) => index === 0 ? 'Основне місце зберігання' : 'Додаткове місце зберігання'
 
 export default function BackupSettings({ onStateChange, onRequestRestore, onRestored }: {
   onStateChange: (state: { dirty: boolean; busy: boolean }) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
 }) {
-  const [copiesRevision, setCopiesRevision] = useState(0)
   const [status, setStatus] = useState<BackupStatus | null>(null)
-  const [statusError, setStatusError] = useState('')
+  const [statusError, setStatusError] = useState(false)
+  const [panel, setPanel] = useState<Panel | null>(null)
   const [choices, setChoices] = useState<[FolderSelection | null, FolderSelection | null]>([null, null])
+  const [action, setAction] = useState<Action | null>(null)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [restore, setRestore] = useState<RestoreSelection | null>(null)
-  const [restoreError, setRestoreError] = useState<{ code: IpcErrorCode; operation: 'choose' | 'confirm' } | null>(null)
-  const [restoreConsumed, setRestoreConsumed] = useState(false)
+  const [consumed, setConsumed] = useState(false)
   const [reloadPending, setReloadPending] = useState(false)
-  const [running, setRunning] = useState(false)
-  const [runningAction, setRunningAction] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState<{ error: boolean; warning?: boolean; text: string } | null>(null)
   const mounted = useRef(false)
-  const restoreNotified = useRef(false)
-  const actionInFlight = useRef(false)
-  useEffect(() => {
-    mounted.current = true
-    let active = true, polling = false
-    const refresh = async () => {
-      if (polling) return
-      polling = true
-      try {
-        const result = await window.hromadaHR.backup.getStatus()
-        if (active && !actionInFlight.current) {
-          if (result.ok) { setStatus(result.data); setStatusError('') }
-          else setStatusError(message(result.error.code))
-        }
-      } catch { if (active && !actionInFlight.current) setStatusError(message('UNAVAILABLE')) }
-      finally { polling = false }
-    }
-    void refresh()
-    const timer = setInterval(() => { void refresh() }, 5000)
-    return () => { active = false; mounted.current = false; clearInterval(timer) }
-  }, [])
-
-  async function act<T>(operation: () => Promise<IpcResult<T>>, done: (data: T) => void,
-    failed: (code: IpcErrorCode) => void = code => setFeedback({ error: true, text: message(code) }), kind?: string) {
-    if (actionInFlight.current || status?.busy || reloadPending) return
-    actionInFlight.current = true
-    setRunning(true); setRunningAction(kind ?? null); setFeedback(null)
-    try {
-      const result = await operation()
-      if (mounted.current) {
-        if (result.ok) done(result.data)
-        else failed(result.error.code)
-      }
-    } catch { if (mounted.current) failed('UNAVAILABLE') }
-    finally { actionInFlight.current = false; if (mounted.current) { setRunning(false); setRunningAction(null) } }
-  }
-  useEffect(() => { if (feedback && !feedback.error && !feedback.warning) notifySystemToast('success', 'Готово', feedback.text) }, [feedback])
-  useEffect(() => {
-    if (status?.lastRestore === 'success' && !restoreNotified.current) {
-      restoreNotified.current = true
-      notifySystemToast('success', 'Дані відновлено', 'Відновлення з резервної копії завершено.')
-    }
-  }, [status?.lastRestore])
-  const busy = running || status?.busy === true || reloadPending
-  const configured = status?.targets.every(target => target.path !== null) === true
+  const inFlight = useRef(false)
+  const readRevision = useRef(0)
+  const restoreOpener = useRef<HTMLElement | null>(null)
   const dirty = choices.some(Boolean)
-  useEffect(() => { onStateChange({ dirty, busy: running || reloadPending }) }, [dirty, running, reloadPending, onStateChange])
+  const localBusy = action !== null || reloadPending
+  const busy = localBusy || status?.busy === true
+  const configured = status?.targets.every(target => target.path !== null) === true
   const canSave = dirty && ([0, 1] as const).every(index => choices[index] || status?.targets[index].path)
   const overview = backupOverview(status)
-  const partial = status?.lastBackup?.result === 'partial'
-  const backupFailed = status?.lastBackup?.result === 'error'
-  const stateTone = busy ? 'info' : statusError || backupFailed ? 'error' : partial ? 'warning' : overview.errors ? 'error' : configured ? 'success' : 'info'
-  const stateLabel = busy ? 'Виконується операція' : statusError || backupFailed ? 'Є помилка' : partial ? 'Частково' : overview.errors ? 'Потребує уваги' : !status ? 'Завантаження…' : configured ? 'Активне' : 'Потребує налаштування'
-  function acceptStatus(data: BackupStatus) { setStatus(data); setStatusError(''); setCopiesRevision(value => value + 1) }
-  function createBackup() {
-    void act(() => window.hromadaHR.backup.runManual(), data => {
-      acceptStatus(data)
-      const successes = data.lastBackup?.copies ?? data.targets.filter(target => !target.error).length
-      setFeedback({ error: successes === 0, warning: successes === 1, text: successes === 2 ? 'Резервну копію збережено в обох місцях.' : successes === 1 ? 'Резервну копію збережено лише в одному місці. Дублікат створити не вдалося.' : 'Не вдалося зберегти резервну копію в жодному місці.' })
-    }, undefined, 'manual')
+
+  const refreshStatus = useCallback(async () => {
+    if (inFlight.current) return
+    const revision = ++readRevision.current
+    try {
+      const result = await window.hromadaHR.backup.getStatus()
+      if (!mounted.current || revision !== readRevision.current) return
+      if (result.ok) { setStatus(result.data); setStatusError(false) }
+      else setStatusError(true)
+    } catch { if (mounted.current && revision === readRevision.current) setStatusError(true) }
+  }, [])
+  useEffect(() => {
+    mounted.current = true
+    void refreshStatus()
+    const timer = window.setInterval(() => void refreshStatus(), 5000)
+    return () => { mounted.current = false; readRevision.current++; clearInterval(timer) }
+  }, [refreshStatus])
+  useEffect(() => { onStateChange({ dirty, busy: localBusy }) }, [dirty, localBusy, onStateChange])
+
+  async function act<T>(kind: Action, scope: Feedback['panel'], operation: () => Promise<IpcResult<T>>, done: (data: T) => void) {
+    if (inFlight.current || status?.busy || reloadPending) return
+    inFlight.current = true
+    readRevision.current++
+    setAction(kind); setFeedback(null)
+    try {
+      const result = await operation()
+      if (!mounted.current) return
+      if (result.ok) done(result.data)
+      else setFeedback({ panel: scope, code: result.error.code })
+    } catch { if (mounted.current) setFeedback({ panel: scope, code: 'UNAVAILABLE' }) }
+    finally {
+      inFlight.current = false
+      if (mounted.current) { setAction(null); void refreshStatus() }
+    }
   }
-  function closeRestore() {
-    if (actionInFlight.current || busy) return
-    setRestore(null); setRestoreError(null); setRestoreConsumed(false)
+  function openPanel(next: Panel) { if (!inFlight.current) { setFeedback(null); setPanel(next) } }
+  function closePanel() {
+    if (inFlight.current || reloadPending) return
+    setPanel(null); setChoices([null, null]); setFeedback(null)
+  }
+  function chooseFolder(index: 0 | 1) {
+    void act(index === 0 ? 'folder1' : 'folder2', 'folders',
+      () => window.hromadaHR.backup.chooseFolder(index === 0 ? 1 : 2), value => {
+        if (value) setChoices(previous => index === 0 ? [value, previous[1]] : [previous[0], value])
+      })
+  }
+  function saveFolders() {
+    if (!canSave) return
+    void act('save', 'folders', () => window.hromadaHR.backup.saveConfig([choices[0]?.token ?? null, choices[1]?.token ?? null]), data => {
+      setStatus(data); setStatusError(false); setChoices([null, null]); setPanel(null)
+      notifySystemToast('success', 'Місця зберігання збережено', 'Автоматичне резервування використовуватиме активну конфігурацію.')
+    })
+  }
+  function createBackup() {
+    void act('manual', 'main', () => window.hromadaHR.backup.runManual(), data => {
+      setStatus(data); setStatusError(false)
+      if (data.lastBackup?.result === 'success') notifySystemToast('success', 'Копію створено', 'Копію збережено в обох місцях.')
+    })
+  }
+  function rememberOpener() { restoreOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null }
+  function selectCopy(id: string) {
+    rememberOpener()
+    void act('select', 'copies', () => window.hromadaHR.backup.selectCopy(id), selection => { setRestore(selection); setConsumed(false) })
   }
   function chooseRestore() {
-    void act(() => {
-      // Main invalidates the prior selection even when the new picker cancels.
-      if (restore) setRestoreConsumed(true)
-      setRestoreError(null)
+    if (!restore) rememberOpener()
+    void act('choose', restore ? 'restore' : 'copies', () => {
+      if (restore) setConsumed(true)
       return window.hromadaHR.backup.chooseRestore()
-    }, selection => {
-      setRestore(selection); setRestoreError(null); setRestoreConsumed(false)
-    }, code => {
-      if (restore) setRestoreError({ code, operation: 'choose' })
-      else setFeedback({ error: true, text: message(code) })
-    })
-  }
-  function selectCopy(id: string) {
-    void act(() => window.hromadaHR.backup.selectCopy(id), selection => {
-      setRestore(selection); setRestoreError(null); setRestoreConsumed(false)
-    }, code => {
-      setFeedback({ error: true, text: message(code) })
-      setCopiesRevision(value => value + 1)
-    })
+    }, selection => { setRestore(selection); setConsumed(false) })
   }
   function confirmRestore() {
-    if (!restore || restoreConsumed || dirty) return
-    onRequestRestore(() => { void act(() => {
-      setRestoreConsumed(true)
+    if (!restore || consumed || dirty) return
+    onRequestRestore(() => { void act('restore', 'restore', () => {
+      setConsumed(true)
       return window.hromadaHR.backup.confirmRestore(restore.token)
     }, result => {
       if (result.restored) { setReloadPending(true); onRestored() }
-      else { setRestore(null); setRestoreError(null); setRestoreConsumed(false) }
-    }, code => setRestoreError({ code, operation: 'confirm' })) })
+      else { setRestore(null); setConsumed(false) }
+    }) })
   }
-  return <section className="backup-settings" aria-labelledby="backup-title" aria-busy={busy}>
-    <header className="dashboard-panel backup-summary">
-      <div className="backup-summary-info">
-        <div className="backup-summary-heading"><DatabaseBackup size={22} aria-hidden="true"/><h2 id="backup-title">Резервне копіювання</h2>
-          <span className="backup-state" data-tone={stateTone} role="status">{stateLabel}</span></div>
-        <p className="backup-last-success">Остання успішна копія: <strong>{status ? time(overview.lastSuccess) : statusError ? 'Немає підтверджених даних' : 'Перевірка…'}</strong></p>
-        {status?.sameVolume && <p className="backup-volume-warning" role="note"><TriangleAlert size={16} aria-hidden="true"/>Місця на одному томі: відмова диска загрожує обом копіям.</p>}
-        {!configured && <p className="backup-setup-hint">Виберіть і збережіть обидва місця зберігання.</p>}
-      </div>
-      {configured && <AsyncActionButton className="primary-button" disabled={busy || dirty} pending={runningAction === 'manual'} pendingLabel="Створюємо копію…"
-        label="Створити резервну копію" icon={<RefreshCw size={17} aria-hidden="true"/>} onClick={createBackup} tabIndex={-1}/>}
-      <div className="backup-summary-feedback">
-        {statusError && <Alert variant="error">{statusError}{status && ' Показано останні відомі дані.'}</Alert>}
-        {(feedback?.error || feedback?.warning) && <Alert variant={feedback.error ? 'error' : 'warning'}>{feedback.text}</Alert>}
-        {!(feedback?.error || feedback?.warning) && status?.lastBackup?.result === 'partial' && <Alert variant="warning">Останнє резервування завершено частково: копія збережена лише в одному місці.</Alert>}
-        {!feedback && status?.lastBackup?.result === 'error' && <Alert variant="error">Останнє резервування не вдалося. Попередні успішні копії не підтверджують успіх цієї спроби.</Alert>}
-        {status?.lastRestore === 'rolled-back' && <Alert variant="warning">Відновлення не вдалося. Попередню справну базу повернуто.</Alert>}
-      </div>
-    </header>
+  const errorFor = (scope: Feedback['panel']) => feedback?.panel === scope && <Alert variant="error">{message(feedback.code)}</Alert>
+  const last = overview.lastBackup
+  const resultLabel = !last ? 'Немає підтверджених операцій' : last.result === 'success' ? 'Успішно' : last.result === 'partial' ? 'Частково' : 'Помилка'
+  const tone = !last ? 'info' : last.result === 'success' ? 'success' : last.result === 'partial' ? 'warning' : 'error'
 
-    <div className="backup-target-grid">
-      {([0, 1] as const).map(index => {
-        const target = status?.targets[index], choice = choices[index]
-        const path = choice?.path ?? target?.path
-        return <section className="dashboard-panel backup-target-card" key={index} aria-labelledby={'backup-slot-' + index}>
-          <div className="backup-target-heading"><HardDrive size={19} aria-hidden="true"/><h3 id={'backup-slot-' + index}>{index === 0 ? 'Основне місце зберігання' : 'Додаткове місце зберігання'}</h3>
-            <span className="backup-state" data-tone={choice ? 'info' : !target?.path ? 'info' : target.available ? 'success' : 'error'}>
-              {choice ? 'Не збережено' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступна' : 'Недоступна'}
-            </span></div>
-          <div className="backup-folder-controls">
-            <input className="backup-folder-address" aria-label={index === 0 ? 'Шлях основного місця' : 'Шлях додаткового місця'} readOnly tabIndex={-1} value={path ?? ''} title={path ?? undefined} placeholder="Теку ще не вибрано"/>
-            <button type="button" className="secondary-button backup-folder-open" title="Відкрити теку" aria-label="Відкрити теку" disabled={busy || !!choice || !target?.path || !target.available}
-              onClick={() => { if (target) void act(() => window.hromadaHR.backup.openBackupFolder(target.slot), () => {}, code => setFeedback({ error: true, text: code === 'FOLDER_UNAVAILABLE' ? 'Не вдалося відкрити теку. Перевірте носій і доступ до неї.' : message(code) })) }} tabIndex={-1}><FolderOpen size={17} aria-hidden="true"/></button>
-            <button type="button" className="secondary-button" disabled={busy} onClick={() => {
-              void act(() => window.hromadaHR.backup.chooseFolder(index === 0 ? 1 : 2), value => {
-                if (value) setChoices(previous => index === 0 ? [value, previous[1]] : [previous[0], value])
-              })
-            }} tabIndex={0}>Змінити теку</button>
+  return <section className="backup-settings" aria-label="Керування резервним копіюванням">
+    <section className="backup-section" aria-labelledby="backup-status-heading">
+      <h3 id="backup-status-heading">Загальний стан резервування</h3>
+      <div className="backup-status-panel">
+        <div className="backup-status-main">
+          <div className="backup-status-copy">
+            <div className="backup-status-line"><span className="backup-state" data-tone={tone}>{resultLabel}</span>
+              {last && <span className="backup-detail-note">Остання операція · {formatDateTime(last.time)}</span>}</div>
+            <p>Остання успішна копія <strong>{overview.lastSuccess ? formatDateTime(overview.lastSuccess) : '—'}</strong></p>
+            {last && <p>Розміщено: <strong>{last.copies} із 2</strong></p>}
           </div>
-          <p className="backup-last-success">{choice ? 'Остання копія в активній конфігурації' : 'Остання успішна копія'}: <strong>{target ? time(target.lastSuccess) : 'Немає підтверджених даних'}</strong></p>
-          {target?.error && <Alert variant="error">{choice && 'Активна тека: '}{message(target.error)}</Alert>}
-          {target?.path && !target.available && !target.error && <Alert variant="warning">Активна тека недоступна. Перевірте носій і доступ.</Alert>}
-        </section>
-      })}
-    </div>
-
-    {dirty ? <section className="backup-unsaved" aria-label="Незбережені зміни тек">
-      <div><strong>{configured ? 'Незбережені зміни' : 'Налаштування тек'}</strong>
-        <p>{configured ? 'Автоматичне резервування поки працює зі старими шляхами.' : 'Виберіть дві теки та збережіть налаштування, щоб увімкнути резервування.'}</p></div>
-      <div className="backup-toolbar" role="group" aria-label="Збереження змін тек">
-        <AsyncActionButton className="primary-button" disabled={busy || !canSave} pending={runningAction === 'save'} pendingLabel="Зберігаємо…"
-          label={configured ? 'Зберегти зміни' : 'Зберегти налаштування'} icon={<Save size={17} aria-hidden="true"/>}
-          onClick={() => { void act(() => window.hromadaHR.backup.saveConfig([choices[0]?.token ?? null, choices[1]?.token ?? null]), data => {
-            acceptStatus(data); setChoices([null, null]); setFeedback({ error: false, text: 'Теки збережено. Автоматичне резервування активовано.' })
-          }, undefined, 'save') }} tabIndex={0}/>
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => {
-          if (actionInFlight.current || busy) return
-          setChoices([null, null]); setFeedback(null)
-        }} tabIndex={0}>Скасувати зміни</button>
+          <AsyncActionButton className="primary-button" tabIndex={-1} disabled={!configured || busy || statusError} pending={action === 'manual'}
+            pendingLabel="Створюємо…" label="Створити копію" icon={<DatabaseBackup size={17} aria-hidden="true"/>} onClick={createBackup}/>
+        </div>
+        <p className="backup-policy"><Clock3 size={16} aria-hidden="true"/>Автоматичне резервування щодня. Ротація зберігає 14 автоматичних копій; ручні копії зберігаються.</p>
+        {statusError && <Alert variant="error">Поточний стан не підтверджено.{status && ' Показано останні отримані дані.'}</Alert>}
+        {!status && !statusError && <p className="backup-detail-note" role="status">Завантаження стану…</p>}
+        {status?.busy && <p className="backup-detail-note" role="status">Виконується операція резервування.</p>}
+        {status?.lastRestore === 'rolled-back' && <Alert variant="warning">Відновлення не завершено. Попередню справну базу повернуто.</Alert>}
+        {errorFor('main')}
       </div>
-    </section> : null}
+    </section>
+    <section className="backup-section" aria-labelledby="backup-folders-heading">
+      <header className="backup-section-heading"><h3 id="backup-folders-heading">Місця зберігання</h3>
+        <button type="button" className="secondary-button backup-compact-button" tabIndex={-1} disabled={localBusy || !status || statusError}
+          onClick={() => openPanel('folders')}><Pencil size={16} aria-hidden="true"/>Змінити</button>
+      </header>
+      <div className="backup-row-group">
+        {([0, 1] as const).map(index => {
+          const target = status?.targets[index]
+          return <div className="backup-location-row" key={index}>
+            <span className="settings-row-icon"><HardDrive size={19} aria-hidden="true"/></span>
+            <div className="backup-location-copy"><strong>{slotName(index)}</strong>
+              <span className="backup-path" title={target?.path ?? undefined}>{target?.path ?? (status ? 'Теку не налаштовано' : 'Немає підтверджених даних')}</span>
+              {target?.error && !statusError && <span className="backup-location-error">{message(target.error)}</span>}</div>
+            <span className="backup-state" data-tone={statusError || !target || !target.path ? 'info' : target.available ? 'success' : 'error'}>
+              {statusError ? 'Стан невідомий' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступна' : 'Недоступна'}
+            </span>
+            <button type="button" className="secondary-button backup-open-folder" tabIndex={-1} aria-label={'Відкрити: ' + slotName(index)} title="Відкрити збережену теку"
+              disabled={busy || statusError || !target?.path || !target.available}
+              onClick={() => { if (target) void act('open', 'main', () => window.hromadaHR.backup.openBackupFolder(target.slot), () => {}) }}>
+              <FolderOpen size={18} aria-hidden="true"/></button>
+          </div>
+        })}
+      </div>
+      {status?.sameVolume && <p className="backup-volume-warning"><TriangleAlert size={16} aria-hidden="true"/>Обидві теки на одному томі. Відмова диска загрожує обом копіям.</p>}
+    </section>
+    <section className="backup-section" aria-labelledby="backup-manage-heading">
+      <h3 id="backup-manage-heading">Керування резервними копіями</h3>
+      <div className="backup-row-group">
+        {([
+          { id: 'copies', label: 'Резервні копії', description: 'Перегляд копій і відновлення даних', icon: Archive },
+          { id: 'history', label: 'Історія резервування', description: 'Журнал виконаних операцій', icon: History },
+        ] as const).map(({ id, label, description, icon: Icon }) =>
+          <button type="button" className="backup-management-row" tabIndex={-1} key={id} disabled={localBusy} onClick={() => openPanel(id)}>
+            <span className="settings-row-icon"><Icon size={19} aria-hidden="true"/></span>
+            <span className="settings-row-copy"><strong>{label}</strong><small>{description}</small></span>
+            <ChevronRight size={18} aria-hidden="true"/>
+          </button>)}
+      </div>
+    </section>
 
-    <BackupCopies busy={busy || !status || dirty} revision={copiesRevision} onSelect={selectCopy} onChoose={chooseRestore} />
-
-    {restore && <Modal title="Відновлення з резервної копії" headerIcon={<ShieldAlert size={21} aria-hidden="true"/>}
-      className="backup-restore-modal" onClose={closeRestore} busy={busy}>
-      <dl className="backup-restore-details"><div><dt>Вибраний файл</dt><dd>{restore.fileName}</dd></div><div><dt>Версія схеми</dt><dd>{restore.schemaVersion}</dd></div></dl>
-      <p className="backup-restore-warning">Поточні дані буде замінено вмістом цієї копії.</p>
-      <p>Перед заміною буде створено захисну копію. Далі з’явиться обов’язкове системне підтвердження.</p>
-      {restoreError && <Alert variant="error">{restoreError.operation === 'confirm' && restoreError.code === 'UNAVAILABLE' ? 'Результат відновлення не підтверджено. Перевірте стан застосунку перед повторним вибором копії.' : message(restoreError.code)}</Alert>}
-      {restoreConsumed && !busy && <button type="button" className="secondary-button" onClick={chooseRestore} tabIndex={0}><FolderOpen size={17} aria-hidden="true"/>Вибрати копію повторно</button>}
-      {busy && <p role="status">{reloadPending ? 'Дані відновлено. Інтерфейс перезавантажується…' : 'Операція виконується. Не від’єднуйте носій.'}</p>}
-      <footer className="recipient-form-actions"><div>
-        <button type="button" className="secondary-button" data-modal-autofocus disabled={busy} onClick={closeRestore}>Скасувати</button>
-        <button type="button" className="danger-button" disabled={busy || restoreConsumed} aria-busy={running} onClick={confirmRestore} tabIndex={0}>Продовжити відновлення</button>
-      </div></footer>
+    {panel === 'folders' && <Modal title="Місця зберігання" headerIcon={<HardDrive size={20} aria-hidden="true"/>}
+      size="wide" className="backup-edit-modal" dirty={dirty} busy={localBusy} initialFocus="dialog" onClose={closePanel}
+      footer={<div className="backup-modal-actions">
+        <button type="button" className="secondary-button" disabled={localBusy} onClick={() => confirmModalClose(dirty, closePanel)}>Скасувати</button>
+        <AsyncActionButton className="primary-button" disabled={!canSave || busy} pending={action === 'save'} pendingLabel="Зберігаємо…"
+          label="Зберегти" icon={<Save size={16} aria-hidden="true"/>} onClick={saveFolders}/>
+      </div>}>
+      <div className="backup-detail-content">
+        <p className="backup-detail-note">Виберіть дві різні теки. Вкладені шляхи та каталог даних застосунку використовувати не можна.</p>
+        {([0, 1] as const).map(index => <div className="backup-folder-field" key={index}>
+          <strong>{slotName(index)}</strong>
+          <span className="backup-path">{choices[index]?.path ?? status?.targets[index].path ?? 'Теку не вибрано'}</span>
+          <AsyncActionButton className="secondary-button" disabled={busy} pending={action === (index === 0 ? 'folder1' : 'folder2')}
+            pendingLabel="Вибираємо…" label="Вибрати теку…" icon={<FolderOpen size={16} aria-hidden="true"/>} onClick={() => chooseFolder(index)}/>
+        </div>)}
+        {status?.sameVolume && !dirty && <Alert variant="warning">Збережені теки розташовані на одному томі.</Alert>}
+        {dirty && <p className="backup-detail-note">Нові шляхи стануть активними після збереження.</p>}
+        {errorFor('folders')}
+      </div>
+    </Modal>}
+    {panel === 'copies' && <Modal title="Резервні копії" headerIcon={<Archive size={20} aria-hidden="true"/>}
+      size="large" className="backup-detail-modal" busy={localBusy} initialFocus="dialog" onClose={closePanel}
+      footer={<div className="backup-modal-actions"><button type="button" className="secondary-button" disabled={localBusy} onClick={closePanel}>Закрити</button></div>}>
+      {errorFor('copies')}
+      <BackupCopies busy={busy || statusError} revision={status?.lastBackup?.time ? Date.parse(status.lastBackup.time) : 0}
+        choosing={action === 'choose'} onSelect={selectCopy} onChoose={chooseRestore}/>
+    </Modal>}
+    {panel === 'history' && <Modal title="Історія резервування" headerIcon={<History size={20} aria-hidden="true"/>}
+      size="large" className="backup-detail-modal" initialFocus="dialog" onClose={closePanel}
+      footer={<div className="backup-modal-actions"><button type="button" className="secondary-button" onClick={closePanel}>Закрити</button></div>}>
+      <BackupHistory/>
+    </Modal>}
+    {restore && <Modal title="Відновлення з резервної копії" headerIcon={<ShieldAlert size={20} aria-hidden="true"/>}
+      className="backup-restore-modal" busy={localBusy} returnFocus={restoreOpener.current}
+      onClose={() => { if (!inFlight.current && !reloadPending) { setRestore(null); setConsumed(false); setFeedback(null) } }}
+      footer={<div className="backup-modal-actions">
+        <button type="button" className="secondary-button" data-modal-autofocus disabled={localBusy} onClick={() => { setRestore(null); setConsumed(false); setFeedback(null) }}>Скасувати</button>
+        <AsyncActionButton className="danger-button" disabled={busy || consumed} pending={action === 'restore'} pendingLabel="Відновлюємо…"
+          label="Продовжити відновлення" icon={<RefreshCw size={16} aria-hidden="true"/>} onClick={confirmRestore}/>
+      </div>}>
+      <div className="backup-detail-content">
+        <dl className="backup-restore-details"><div><dt>Вибраний файл</dt><dd>{restore.fileName}</dd></div><div><dt>Версія схеми</dt><dd>{restore.schemaVersion}</dd></div></dl>
+        <Alert variant="warning">Поточні дані буде замінено вмістом цієї копії. Перед заміною буде створено захисну копію та показано системне підтвердження.</Alert>
+        {errorFor('restore')}
+        {consumed && !localBusy && <button type="button" className="secondary-button" onClick={chooseRestore}><FolderOpen size={16} aria-hidden="true"/>Вибрати копію повторно</button>}
+        {reloadPending && <p role="status">Дані відновлено. Інтерфейс перезавантажується…</p>}
+      </div>
     </Modal>}
   </section>
 }
