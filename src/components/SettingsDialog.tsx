@@ -124,7 +124,7 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
         <div className="settings-nav-product"><img src={hrLogo} alt=""/><span>HromadaHR</span></div>
       </nav>
       <div className="settings-content" ref={content}>
-        <header className="settings-category-heading"><h2>{section === 'backup' ? 'Резервне копіювання' : categories.find(item => item.id === section)?.label}</h2></header>
+        {section !== 'backup' && <header className="settings-category-heading"><h2>{categories.find(item => item.id === section)?.label}</h2></header>}
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
         {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onStateChange={setBackup} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
         {section === 'about' && <AboutSettings/>}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ChevronRight, Clock3, DatabaseBackup, FolderOpen, HardDrive, History, Pencil, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { Archive, ChevronRight, CircleCheck, CircleX, Clock3, DatabaseBackup, FolderOpen, HardDrive, History, Info, Pencil, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { BackupStatus, FolderSelection, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import { backupOverview } from '../backup/presentation'
@@ -137,27 +137,32 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
   }
   const errorFor = (scope: Feedback['panel']) => feedback?.panel === scope && <Alert variant="error">{message(feedback.code)}</Alert>
   const last = overview.lastBackup
-  const resultLabel = !last ? 'Немає підтверджених операцій' : last.result === 'success' ? 'Успішно' : last.result === 'partial' ? 'Частково' : 'Помилка'
-  const tone = !last ? 'info' : last.result === 'success' ? 'success' : last.result === 'partial' ? 'warning' : 'error'
+  const tone = statusError ? 'warning' : !status || busy || !last ? 'info' : last.result === 'success' ? 'success' : last.result === 'partial' ? 'warning' : 'error'
+  const StatusIcon = tone === 'success' ? CircleCheck : tone === 'warning' ? TriangleAlert : tone === 'error' ? CircleX : Info
+  const resultLabel = statusError ? 'Поточний стан невідомий' : !status ? 'Завантаження стану…' : busy ? 'Виконується операція' :
+    !last ? 'Немає підтверджених операцій' : last.result === 'success' ? 'Останнє резервування успішне' :
+      last.result === 'partial' ? 'Резервування завершено частково' : 'Останнє резервування не вдалося'
 
   return <section className="backup-settings" aria-label="Керування резервним копіюванням">
-    <section className="backup-section" aria-labelledby="backup-status-heading">
-      <h3 id="backup-status-heading">Загальний стан резервування</h3>
+    <header className="settings-category-heading backup-page-heading">
+      <h2>Резервне копіювання</h2>
+      <AsyncActionButton className="primary-button" tabIndex={-1} disabled={!configured || busy || statusError} pending={action === 'manual'}
+        pendingLabel="Створюємо…" label="Створити копію" icon={<DatabaseBackup size={17} aria-hidden="true"/>} onClick={createBackup}/>
+    </header>
+    <section className="backup-section" aria-label="Стан резервування">
       <div className="backup-status-panel">
-        <div className="backup-status-main">
+        <div className="backup-status-main" data-tone={tone}>
+          <span className="backup-status-icon"><StatusIcon size={21} aria-hidden="true"/></span>
           <div className="backup-status-copy">
-            <div className="backup-status-line"><span className="backup-state" data-tone={tone}>{resultLabel}</span>
-              {last && <span className="backup-detail-note">Остання операція · {formatDateTime(last.time)}</span>}</div>
-            <p>Остання успішна копія <strong>{overview.lastSuccess ? formatDateTime(overview.lastSuccess) : '—'}</strong></p>
-            {last && <p>Розміщено: <strong>{last.copies} із 2</strong></p>}
+            <strong>{resultLabel}</strong>
+            {!statusError && !busy && last?.result === 'partial' && <p>Копію розміщено в {last.copies} із 2 місць.</p>}
+            {statusError && status && <p>Дати наведено за останніми отриманими даними.</p>}
           </div>
-          <AsyncActionButton className="primary-button" tabIndex={-1} disabled={!configured || busy || statusError} pending={action === 'manual'}
-            pendingLabel="Створюємо…" label="Створити копію" icon={<DatabaseBackup size={17} aria-hidden="true"/>} onClick={createBackup}/>
         </div>
-        <p className="backup-policy"><Clock3 size={16} aria-hidden="true"/>Автоматичне резервування щодня. Ротація зберігає 14 автоматичних копій; ручні копії зберігаються.</p>
-        {statusError && <Alert variant="error">Поточний стан не підтверджено.{status && ' Показано останні отримані дані.'}</Alert>}
-        {!status && !statusError && <p className="backup-detail-note" role="status">Завантаження стану…</p>}
-        {status?.busy && <p className="backup-detail-note" role="status">Виконується операція резервування.</p>}
+        {(overview.lastSuccess || last) && <dl className="backup-status-dates">
+          {last && last.result !== 'success' && <div><dt>Остання спроба</dt><dd>{formatDateTime(last.time)}</dd></div>}
+          <div><dt>Остання успішна копія</dt><dd>{overview.lastSuccess ? formatDateTime(overview.lastSuccess) : 'Ще немає'}</dd></div>
+        </dl>}
         {status?.lastRestore === 'rolled-back' && <Alert variant="warning">Відновлення не завершено. Попередню справну базу повернуто.</Alert>}
         {errorFor('main')}
       </div>
@@ -167,40 +172,40 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
         <button type="button" className="secondary-button backup-compact-button" tabIndex={-1} disabled={localBusy || !status || statusError}
           onClick={() => openPanel('folders')}><Pencil size={16} aria-hidden="true"/>Змінити</button>
       </header>
-      <div className="backup-row-group">
+      <div className="backup-location-grid">
         {([0, 1] as const).map(index => {
           const target = status?.targets[index]
-          return <div className="backup-location-row" key={index}>
-            <span className="settings-row-icon"><HardDrive size={19} aria-hidden="true"/></span>
-            <div className="backup-location-copy"><strong>{slotName(index)}</strong>
-              <span className="backup-path" title={target?.path ?? undefined}>{target?.path ?? (status ? 'Теку не налаштовано' : 'Немає підтверджених даних')}</span>
-              {target?.error && !statusError && <span className="backup-location-error">{message(target.error)}</span>}</div>
-            <span className="backup-state" data-tone={statusError || !target || !target.path ? 'info' : target.available ? 'success' : 'error'}>
-              {statusError ? 'Стан невідомий' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступна' : 'Недоступна'}
-            </span>
-            <button type="button" className="secondary-button backup-open-folder" tabIndex={-1} aria-label={'Відкрити: ' + slotName(index)} title="Відкрити збережену теку"
+          return <div className="backup-location-card" key={index}>
+            <div className="backup-location-heading"><span className="settings-row-icon"><HardDrive size={19} aria-hidden="true"/></span>
+              <strong>{index === 0 ? 'Основне' : 'Додаткове'}</strong>
+              <button type="button" className="secondary-button backup-open-folder" tabIndex={-1} aria-label={'Відкрити: ' + slotName(index)} title="Відкрити збережену теку"
               disabled={busy || statusError || !target?.path || !target.available}
               onClick={() => { if (target) void act('open', 'main', () => window.hromadaHR.backup.openBackupFolder(target.slot), () => {}) }}>
               <FolderOpen size={18} aria-hidden="true"/></button>
+            </div>
+            <span className="backup-location-path" title={target?.path ?? undefined}>{target?.path ?? (status ? 'Теку не налаштовано' : 'Немає підтверджених даних')}</span>
+            <span className="backup-state" data-tone={statusError || !target || !target.path ? 'info' : target.available ? 'success' : 'error'}>
+              {statusError ? 'Стан невідомий' : !target ? 'Перевірка…' : !target.path ? 'Не налаштовано' : target.available ? 'Доступна' : 'Недоступна'}
+            </span>
           </div>
         })}
       </div>
       {status?.sameVolume && <p className="backup-volume-warning"><TriangleAlert size={16} aria-hidden="true"/>Обидві теки на одному томі. Відмова диска загрожує обом копіям.</p>}
     </section>
-    <section className="backup-section" aria-labelledby="backup-manage-heading">
-      <h3 id="backup-manage-heading">Керування резервними копіями</h3>
-      <div className="backup-row-group">
+    <section className="backup-section" aria-label="Керування резервними копіями">
+      <div className="backup-management-grid">
         {([
-          { id: 'copies', label: 'Резервні копії', description: 'Перегляд копій і відновлення даних', icon: Archive },
-          { id: 'history', label: 'Історія резервування', description: 'Журнал виконаних операцій', icon: History },
-        ] as const).map(({ id, label, description, icon: Icon }) =>
+          { id: 'copies', label: 'Резервні копії', icon: Archive },
+          { id: 'history', label: 'Історія резервування', icon: History },
+        ] as const).map(({ id, label, icon: Icon }) =>
           <button type="button" className="backup-management-row" tabIndex={-1} key={id} disabled={localBusy} onClick={() => openPanel(id)}>
             <span className="settings-row-icon"><Icon size={19} aria-hidden="true"/></span>
-            <span className="settings-row-copy"><strong>{label}</strong><small>{description}</small></span>
+            <strong>{label}</strong>
             <ChevronRight size={18} aria-hidden="true"/>
           </button>)}
       </div>
     </section>
+    <p className="backup-policy"><Clock3 size={16} aria-hidden="true"/>Щоденне резервування · 14 останніх автоматичних копій</p>
 
     {panel === 'folders' && <Modal title="Місця зберігання" headerIcon={<HardDrive size={20} aria-hidden="true"/>}
       size="wide" className="backup-edit-modal" dirty={dirty} busy={localBusy} initialFocus="dialog" onClose={closePanel}
@@ -218,6 +223,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
             pendingLabel="Вибираємо…" label="Вибрати теку…" icon={<FolderOpen size={16} aria-hidden="true"/>} onClick={() => chooseFolder(index)}/>
         </div>)}
         {status?.sameVolume && !dirty && <Alert variant="warning">Збережені теки розташовані на одному томі.</Alert>}
+        {!statusError && status?.targets.map(target => target.error && <Alert key={target.slot} variant="error">{slotName(target.slot - 1)} · {message(target.error)}</Alert>)}
         {dirty && <p className="backup-detail-note">Нові шляхи стануть активними після збереження.</p>}
         {errorFor('folders')}
       </div>
@@ -226,6 +232,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
       size="large" className="backup-detail-modal" busy={localBusy} initialFocus="dialog" onClose={closePanel}
       footer={<div className="backup-modal-actions"><button type="button" className="secondary-button" disabled={localBusy} onClick={closePanel}>Закрити</button></div>}>
       {errorFor('copies')}
+      <p className="backup-detail-note">Ротація зберігає 14 останніх автоматичних копій. Ручні копії зберігаються без автоматичного видалення.</p>
       <BackupCopies busy={busy || statusError} revision={status?.lastBackup?.time ? Date.parse(status.lastBackup.time) : 0}
         choosing={action === 'choose'} onSelect={selectCopy} onChoose={chooseRestore}/>
     </Modal>}
