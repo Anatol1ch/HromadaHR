@@ -15,8 +15,7 @@ const api: HromadaHRApi = {
     deleteDocument:(id,revision)=>call(ipcChannels.documentsDelete,id,revision),
   },
   personnelControl:{
-    getOverview:()=>call(ipcChannels.controlOverview),getSettings:()=>call(ipcChannels.controlSettings),
-    saveSettings:input=>call(ipcChannels.controlSaveSettings,input),setReminderState:input=>call(ipcChannels.controlSetState,input),
+    getOverview:()=>call(ipcChannels.controlOverview),setReminderState:input=>call(ipcChannels.controlSetState,input),
     onChanged:listener=>{const handler=()=>listener();ipcRenderer.on('personnelControl:changed',handler);return()=>{ipcRenderer.removeListener('personnelControl:changed',handler)}},
   },
   seniorityRanks: {

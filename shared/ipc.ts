@@ -11,7 +11,7 @@ import type { LeaveApi, LeaveErrorCode, ConfirmedLeavePeriod, LeavePeriodInput, 
 import type { AvailableBackups, BackupApi, BackupStatus, FolderSelection, RestoreSelection, BackupSlot, BackupErrorCode } from './backup.js'
 export const ipcChannels = {
   documentsList:'documents:listDocuments', documentsGet:'documents:getDocument', documentsCreate:'documents:createDocument', documentsUpdate:'documents:updateDocument', documentsDelete:'documents:deleteDocument',
-  controlOverview:'personnelControl:getOverview',controlSettings:'personnelControl:getSettings',controlSaveSettings:'personnelControl:saveSettings',controlSetState:'personnelControl:setReminderState',
+  controlOverview:'personnelControl:getOverview',controlSetState:'personnelControl:setReminderState',
   seniorityGetRankProjection:'seniorityRanks:getRankProjection',
   seniorityGetServiceProjection: 'seniorityRanks:getServiceProjection',
   seniorityGetServiceAccounting: 'seniorityRanks:getServiceAccounting',
@@ -84,8 +84,6 @@ export interface IpcOperations {
   [ipcChannels.documentsUpdate]: {args:[PersonnelDocumentUpdateInput]; result:PersonnelDocument}
   [ipcChannels.documentsDelete]: {args:[string,number]; result:null}
   [ipcChannels.controlOverview]:{args:[];result:import('./personnel-control.js').ControlOverview}
-  [ipcChannels.controlSettings]:{args:[];result:import('./personnel-control.js').ControlSettings}
-  [ipcChannels.controlSaveSettings]:{args:[import('./personnel-control.js').ControlSettings];result:import('./personnel-control.js').ControlSettings}
   [ipcChannels.controlSetState]:{args:[import('./personnel-control.js').ReminderStateInput];result:import('./personnel-control.js').ControlOverview}
   [ipcChannels.seniorityGetRankProjection]:{args:[string];result:import('./rank-projection.js').RankProjection}
   [ipcChannels.seniorityGetServiceProjection]: { args: [string]; result: import('./service-calculations.js').ServiceProjection }

@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Code2, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, ShieldCheck, DatabaseBackup } from 'lucide-react'
+import { Code2, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, DatabaseBackup } from 'lucide-react'
 import { zoomPercents, type ZoomPercent, type ZoomStatus } from '../../shared/zoom'
 import hrLogo from '../../assets/hromadahr.svg?no-inline'
 import Modal, { confirmModalClose } from './Modal'
 import Switch from './Switch'
 import Alert from './Alert'
 import BackupSettings from './BackupSettings'
-import PersonnelControlSettings from './personnel-control/PersonnelControlSettings'
 
 const categories = [
   { id: 'general', label: 'Загальні', icon: SlidersHorizontal },
-  { id: 'control', label: 'Кадровий контроль', icon: ShieldCheck },
-  { id: 'backup', label: 'Резервне копіювання', icon: DatabaseBackup },
+  { id: 'backup', label: 'Резервування', icon: DatabaseBackup },
   { id: 'about', label: 'Про програму', icon: Info },
 ] as const
 type Section = typeof categories[number]['id']
@@ -55,7 +53,6 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
   }
   const index = zoom ? zoomPercents.indexOf(zoom.percent) : -1
   return <section className="settings-section-block">
-    <h3>Інтерфейс та відображення</h3>
     <div className="settings-group">
       <div className="settings-preference-row">
         <span className="settings-row-icon"><Monitor size={19} aria-hidden="true"/></span>
@@ -74,7 +71,6 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
       </div>
     </div>
     {error && <Alert variant="warning">{error}</Alert>}
-    <p className="settings-local-note"><Info size={15} aria-hidden="true"/>Параметри застосовуються на цьому комп’ютері.</p>
   </section>
 }
 
@@ -107,19 +103,18 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
   onRestored: () => void
 }) {
   const [section, setSection] = useState<Section>('general')
-  const [visited, setVisited] = useState<Section[]>(['general'])
+  const [backupVisited, setBackupVisited] = useState(false)
   const [backup, setBackup] = useState({ dirty: false, busy: false })
-  const [controlBusy, setControlBusy] = useState(false)
   const [generalBusy, setGeneralBusy] = useState(false)
   const content = useRef<HTMLDivElement>(null)
-  const busy = backup.busy || controlBusy || generalBusy
+  const busy = backup.busy || generalBusy
   function select(id: Section) {
     if (busy) return
-    setVisited(previous => previous.includes(id) ? previous : [...previous, id])
+    if (id === 'backup') setBackupVisited(true)
     setSection(id)
     if (content.current) content.current.scrollTop = 0
   }
-  return <Modal title="Налаштування" description="Персоналізація та керування застосунком" headerIcon={<Settings size={20} aria-hidden="true"/>}
+  return <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
     onClose={onClose} size="large" className="settings-modal" dirty={backup.dirty} busy={busy} initialFocus="dialog"
     footer={<button type="button" className="secondary-button" disabled={busy} onClick={() => confirmModalClose(backup.dirty, onClose)}>Закрити</button>}>
     <div className="settings-layout">
@@ -129,10 +124,9 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
         <div className="settings-nav-product"><img src={hrLogo} alt=""/><span>HromadaHR</span></div>
       </nav>
       <div className="settings-content" ref={content}>
-        <header className="settings-category-heading"><h2>{categories.find(item => item.id === section)?.label}</h2></header>
+        <header className="settings-category-heading"><h2>{section === 'backup' ? 'Резервне копіювання' : categories.find(item => item.id === section)?.label}</h2></header>
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
-        {visited.includes('control') && <div hidden={section !== 'control'}><PersonnelControlSettings onBusyChange={setControlBusy}/></div>}
-        {visited.includes('backup') && <div hidden={section !== 'backup'}><BackupSettings onStateChange={setBackup} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
+        {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onStateChange={setBackup} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
         {section === 'about' && <AboutSettings/>}
       </div>
     </div>

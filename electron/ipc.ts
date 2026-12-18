@@ -69,8 +69,6 @@ export function registerIpcHandlers(
   register(ipcChannels.documentsUpdate,z.tuple([documentSchemas.updateInput]),documentSchemas.document,([input])=>documents!.updateDocument(input))
   register(ipcChannels.documentsDelete,z.tuple([documentSchemas.id,documentSchemas.revision]),z.null(),([id,revision])=>documents!.deleteDocument(id,revision))
   register(ipcChannels.controlOverview,z.tuple([]),controlSchemas.overview,()=>control!.getOverview())
-  register(ipcChannels.controlSettings,z.tuple([]),controlSchemas.settings,()=>control!.getSettings())
-  register(ipcChannels.controlSaveSettings,z.tuple([controlSchemas.settings]),controlSchemas.settings,([input])=>control!.saveSettings(input))
   register(ipcChannels.controlSetState,z.tuple([controlSchemas.stateInput]),controlSchemas.overview,([input])=>control!.setReminderState(input))
   register(ipcChannels.seniorityGetRankProjection,z.tuple([senioritySchemas.id]),senioritySchemas.rankProjection,([id])=>seniority!.getRankProjection(id))
   register(ipcChannels.seniorityGetServiceProjection, z.tuple([senioritySchemas.id]), senioritySchemas.serviceProjection, ([id]) => seniority!.getServiceProjection(id))
@@ -206,7 +204,7 @@ export function registerIpcHandlers(
         if (!parsed.success) return { ok: false, error: { code: 'INVALID_ARGUMENTS' } }
         const notify = () => {
           const channels = new Set<string>([
-            ipcChannels.controlSaveSettings,ipcChannels.controlSetState,
+            ipcChannels.controlSetState,
             ipcChannels.personnelCreateEmployee,ipcChannels.personnelUpdateEmployee,ipcChannels.personnelDeleteEmployee,
             ipcChannels.senioritySaveServiceAccounting,ipcChannels.seniorityClearServiceAccounting,ipcChannels.senioritySaveAllowance,ipcChannels.seniorityClearAllowance,ipcChannels.senioritySaveRank,ipcChannels.seniorityClearRank,
             ipcChannels.leaveSaveServiceLeaveStart,ipcChannels.leaveSaveRights,ipcChannels.leaveSavePeriods,ipcChannels.leaveDeletePeriod,ipcChannels.backupConfirmRestore,

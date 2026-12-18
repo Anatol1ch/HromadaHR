@@ -4,6 +4,7 @@ import { calculateService, projectService } from './service-calculations.js'
 import { projectRank } from './rank-projection.js'
 import { projectOmsServiceLeave,type OmsServiceLeaveFacts } from './service-leave-calculations.js'
 import type { ControlDirection,ControlCategory,PersonnelIssue,PersonnelIssueMetric,EmployeeCardTab } from './personnel-control.js'
+import { PERSONNEL_WARNING_HORIZON_DAYS } from './personnel-control.js'
 import { isIsoCalendarDate } from '../src/lib/dates.js'
 export interface ControlFacts {employee:EmployeeCard;serviceAccounting:ServiceAccountingInput|null;allowance:Allowance|null;rank:CurrentRank|null;leave:OmsServiceLeaveFacts}
 export type DraftIssue=Omit<PersonnelIssue,'fingerprint'|'state'|'snoozedUntil'>&{fingerprintData:string}
@@ -37,10 +38,10 @@ function thresholdEvent<T extends {reviewOn:string|null;nextThreshold:object|nul
  }
  return pending?[pending]:[]
 }
-export function buildPersonnelIssues(f:ControlFacts,on:string,horizon:number):DraftIssue[] {
+export function buildPersonnelIssues(f:ControlFacts,on:string):DraftIssue[] {
  const e=f.employee
  if(e.employeeType!=='official'||!isIsoCalendarDate(on))return []
- const through=controlDay(on,horizon)??'9999-12-31',issues:DraftIssue[]=[]
+ const through=controlDay(on,PERSONNEL_WARNING_HORIZON_DAYS)??'9999-12-31',issues:DraftIssue[]=[]
  const name=[e.lastName,e.firstName,e.middleName].filter(Boolean).join(' ')
  const service=projectService(f.serviceAccounting,on,e.employeeType,f.allowance)
  const rank=projectRank(e,f.rank,on),leave=projectOmsServiceLeave(f.serviceAccounting,on,e.employeeType,f.leave)

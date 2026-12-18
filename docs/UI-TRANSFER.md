@@ -1145,3 +1145,7 @@ Read-only HromadaAID `src/components/DecisionFormModal.tsx` перевірено
 ## 13.1 — Модальні налаштування
 
 Read-only джерело HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` — `src/App.tsx`, `src/SettingsPage.tsx`, `src/styles.css` (settings-modal, settings-layout, settings-sidebar-nav, settings-preference-row, settings-about-*). Адаптовано оболонку Modal, геометрію 900 × 720, навігацію 220 px, адаптивні переходи, групи рядків, кнопки масштабу та композицію About. Кольори замінено токенами HR; використано чинні HR Switch, Select і резервування. Серверні та облікові сценарії виключено. Клавіатурні правила HR збережено.
+
+## 13.2 — Полірування оболонки налаштувань
+
+Read-only звірка HromadaAID `src/App.tsx`, `src/SettingsPage.tsx`, `src/styles.css` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Збережено геометрію 900 × 720, вертикальну навігацію й footer. Локально виправлено специфічність заголовка, центрування і відступ, вимкнено рамку фокусу лише на контейнері. Залишено три секції; груповий заголовок і загальне пояснення з «Загальних» вилучено. Палітра й поведінка спільного Modal незмінні.

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildPersonnelIssues,controlDay,comparePersonnelIssues } from '../dist-electron/shared/personnel-control-calculations.js'
-import { warningHorizons } from '../dist-electron/shared/personnel-control.js'
+import { PERSONNEL_WARNING_HORIZON_DAYS } from '../dist-electron/shared/personnel-control.js'
 import { requestEmployeeNavigation } from '../src/employees/navigation.ts'
 import { createCloseGuards } from '../src/employees/closeGuards.ts'
 import { createControlRequests } from '../src/components/personnel-control/requests.ts'
@@ -10,20 +10,19 @@ const allowance={employeeId:'e',status:'confirmed',percentage:10,effectiveOn:'20
 const rank={employeeId:'e',rank:15,origin:'oms_assigned',assignedOn:'2025-01-01',reviewAnchorOn:null,documentType:null,documentNumber:null,documentDate:null,confirmedAt:'2020-01-01T00:00:00.000Z'}
 const employee={id:'e',lastName:'Тест',firstName:'Анна',middleName:null,employeeType:'official',positionCategory:'VII',positionStartedOn:'2025-01-01',positionId:'p',departmentId:'d'}
 const facts={employee,serviceAccounting:base,allowance,rank,leave:{acquiredOn:null,rightStatus:'has_right',periods:[]}}
-const items=(f=facts,on='2026-01-01',horizon=30)=>buildPersonnelIssues(f,on,horizon)
+const items=(f=facts,on='2026-01-01')=>buildPersonnelIssues(f,on)
 const control=(rows,direction)=>rows.find(i=>i.direction===direction&&i.id.endsWith(':control'))
 
 test('allowance control ignores legacy manual dates and uses projected thresholds',()=>{
- for(const days of warningHorizons){
-  const on='2026-01-01',date=controlDay(on,days)
-  const f={...facts,allowance:{...allowance,reviewOn:date}}
-  assert.equal(control(items(f,on,days),'allowance'),undefined)
- }
+ assert.equal(PERSONNEL_WARNING_HORIZON_DAYS,15)
+ assert.equal(control(items(facts,'2026-12-17'),'rank')?.date,'2027-01-01')
+ assert.equal(control(items(facts,'2026-12-16'),'rank'),undefined)
+ assert.equal(control(items({...facts,allowance:{...allowance,reviewOn:'2026-01-02'}}),'allowance'),undefined)
  const f={...facts,serviceAccounting:{...base,years:5},allowance:{...allowance,reviewOn:'2026-01-02'}}
  const rows=items(f);assert.equal(rows.filter(i=>i.direction==='allowance'&&i.id.endsWith('control')).length,1)
  assert.deepEqual(control(rows,'allowance').dates,[{source:'projection',date:'2026-01-02'}])
 
- const projected=items(facts,'2026-01-01',366)
+ const projected=items(facts,'2026-12-20')
  const allowanceIssue=control(projected,'allowance')
  assert.deepEqual(allowanceIssue.metrics,[
   {label:'Підтверджена надбавка',value:'10%',kind:'confirmed'},
@@ -37,7 +36,7 @@ test('allowance control ignores legacy manual dates and uses projected threshold
  ])
  const leaveFacts={...facts,serviceAccounting:{mode:'snapshot',years:10,months:0,days:0,asOfDate:'2027-01-01'},
   leave:{acquiredOn:null,rightStatus:'has_right',periods:[{id:'period',employeeId:'e',leaveType:'oms_service_additional',periodStart:'2027-01-01',periodEnd:'2027-12-31',accountingBasis:'confirmed_entitlement',confirmedDays:4,referenceEntitlementDays:null,status:'confirmed'}]}}
- const leaveIssue=control(items(leaveFacts,'2027-06-01',366),'service_leave')
+ const leaveIssue=control(items(leaveFacts,'2027-12-20'),'service_leave')
  assert.deepEqual(leaveIssue.metrics.slice(0,2),[
   {label:'Підтверджена тривалість',value:'4 к. дн.',kind:'confirmed'},
   {label:'Розрахункова тривалість',value:'5 к. дн.',kind:'calculated'},
