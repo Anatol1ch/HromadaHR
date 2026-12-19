@@ -466,3 +466,7 @@ HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `sr
 ## 13.5.6 — Modal і рух
 
 HromadaAID src/components/Modal.tsx та src/styles.css перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Рух адаптовано до чинного Modal HR; політика клавіатури й захист підтверджень лишаються локальними.
+
+## 13.6 — Завершення етапу
+
+Прийнято адаптації налаштувань, Modal і журналу, описані в записах 13.1–13.5.6. Джерела та перевірені SHA наведені у відповідних записах. Додаткового перенесення з HromadaAID під час документування не виконувалося.
