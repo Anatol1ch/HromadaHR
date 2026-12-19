@@ -1169,3 +1169,7 @@ Read-only перевірено HromadaAID `server-manager/src/BackupManagement.t
 ## 13.4 — Про програму та історія версій
 
 Read-only перевірено HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `src/components/ReleaseUpdateDetails.tsx` і `src/styles.css` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Адаптовано бренд, інформаційні рядки, двопанельний Modal і текстове представлення опису. Використано токени HR та локальні записи.
+
+## 13.5.1 — Шліфування налаштувань
+
+Локально уточнено композицію SettingsDialog, статусу й полів BackupSettings. Використано токени HR та наявний Modal; список історії версій отримав узгоджені відступи. Backend і джерела HromadaAID залишилися незмінними.

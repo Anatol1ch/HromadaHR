@@ -53,7 +53,7 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
     finally { pending.current = false; setBusy(false) }
   }
   const index = zoom ? zoomPercents.indexOf(zoom.percent) : -1
-  return <section className="settings-section-block">
+  return <section className="settings-section-block" aria-label="Загальні">
     <div className="settings-group">
       <div className="settings-preference-row">
         <span className="settings-row-icon"><Monitor size={19} aria-hidden="true"/></span>
@@ -83,7 +83,7 @@ function AboutSettings() {
     void window.hromadaHR.system.getInfo().then(result => { if (active && result.ok) setVersion(result.data.version) }).catch(() => {})
     return () => { active = false }
   }, [])
-  return <section className="settings-about-composition" aria-label="Про HromadaHR">
+  return <section className="settings-about-composition" aria-label="Про програму">
     <div className="settings-about-hero">
       <img src={hrLogo} alt="" width="76" height="76"/>
       <h3>HromadaHR</h3><p>Автоматизована система кадрового обліку</p>
@@ -116,10 +116,17 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
   const content = useRef<HTMLDivElement>(null)
   const busy = backup.busy || generalBusy
   function select(id: Section) {
-    if (busy) return
-    if (id === 'backup') setBackupVisited(true)
-    setSection(id)
-    if (content.current) content.current.scrollTop = 0
+    if (busy || id === section) return
+    const proceed = () => {
+      if (backup.dirty && section === 'backup') {
+        setBackupVisited(false)
+        setBackup({ dirty: false, busy: false })
+      }
+      if (id === 'backup') setBackupVisited(true)
+      setSection(id)
+      if (content.current) content.current.scrollTop = 0
+    }
+    confirmModalClose(backup.dirty && section === 'backup', proceed)
   }
   return <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
     onClose={onClose} size="large" className="settings-modal" dirty={backup.dirty} busy={busy} initialFocus="dialog"
@@ -131,7 +138,6 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
         <div className="settings-nav-product"><img src={hrLogo} alt=""/><span>HromadaHR</span></div>
       </nav>
       <div className="settings-content" ref={content}>
-        {section !== 'backup' && <header className="settings-category-heading"><h2>{categories.find(item => item.id === section)?.label}</h2></header>}
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
         {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onStateChange={setBackup} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
         {section === 'about' && <AboutSettings/>}
