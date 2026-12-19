@@ -2,13 +2,40 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCloseGuards } from '../src/employees/closeGuards.ts'
 import { confirmModalClose, getCloseConfirmation, finishCloseConfirmation, cancelCloseConfirmation } from '../src/components/closeConfirmation.ts'
+import { blocksSequentialTab, extendedNavigationEnabled, installKeyboardPolicy, keyboardPolicy } from '../src/lib/keyboardPolicy.ts'
 
 function ownerLayer(state, owner) {
   return { dirty: () => state.dirty, busy: () => state.busy, confirm: (dirty, proceed) => confirmModalClose(dirty, proceed, owner) }
 }
 function discard() { const request = getCloseConfirmation(); assert.ok(request); finishCloseConfirmation(request, true) }
 
-test('explicit modal owners isolate nested cancel, Escape/close requests and a single pending discard dialog', () => {
+test('form-entry keyboard policy and explicit modal owners preserve safe closure', () => {
+  const key = (key, modifiers = {}) => ({ key, altKey: false, ctrlKey: false, metaKey: false, ...modifiers })
+  assert.equal(extendedNavigationEnabled(), false)
+  assert.equal(blocksSequentialTab(key('Tab')), true)
+  assert.equal(blocksSequentialTab(key('Tab', { shiftKey: true })), true)
+  for (const input of [key('a', { ctrlKey: true }), key('c', { ctrlKey: true }), key('ArrowLeft'), key('Enter'), key('Escape'), key('Tab', { ctrlKey: true })])
+    assert.equal(blocksSequentialTab(input), false)
+  const mode = keyboardPolicy.mode
+  try {
+    keyboardPolicy.mode = 'standard'
+    assert.equal(extendedNavigationEnabled(), true)
+    assert.equal(blocksSequentialTab(key('Tab')), false)
+  } finally { keyboardPolicy.mode = mode }
+  const previousDocument = globalThis.document
+  let handler, removed = false
+  try {
+    globalThis.document = {
+      addEventListener: (type, callback, capture) => { assert.equal(type, 'keydown'); assert.equal(capture, true); handler = callback },
+      removeEventListener: (type, callback, capture) => { assert.equal(type, 'keydown'); assert.equal(callback, handler); assert.equal(capture, true); removed = true }
+    }
+    const uninstall = installKeyboardPolicy()
+    let prevented = 0
+    handler({ ...key('Tab'), preventDefault: () => prevented++ })
+    handler({ ...key('z', { ctrlKey: true }), preventDefault: () => prevented++ })
+    assert.equal(prevented, 1)
+    uninstall(); assert.equal(removed, true)
+  } finally { if (previousDocument === undefined) delete globalThis.document; else globalThis.document = previousDocument }
   const guards = createCloseGuards()
   const parent = ownerLayer({ dirty: true, busy: false }, { isConnected: true })
   const childOwner = { isConnected: true }

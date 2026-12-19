@@ -29,6 +29,33 @@ let modalSequence = 0
 const openModalStack: number[] = []
 let initialBodyOverflow = ''
 
+// Closing callbacks run immediately. Keep only an inert visual copy for the
+// exit animation when React removes the dialog, including direct parent closes.
+function preserveModalExit(dialog: HTMLElement) {
+  const backdrop = dialog.parentElement
+  if (!backdrop?.classList.contains('modal-backdrop') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const snapshot = backdrop.cloneNode(true) as HTMLElement
+  const originals = [backdrop, ...backdrop.querySelectorAll<HTMLElement>('*')]
+  const copies = [snapshot, ...snapshot.querySelectorAll<HTMLElement>('*')]
+  const scroll = originals.flatMap((element, index) => element.scrollTop || element.scrollLeft
+    ? [{ element: copies[index], top: element.scrollTop, left: element.scrollLeft }] : [])
+  snapshot.classList.add('modal-exit-snapshot')
+  snapshot.inert = true
+  snapshot.setAttribute('aria-hidden', 'true')
+  for (const element of snapshot.querySelectorAll('[id], [autofocus]')) {
+    element.removeAttribute('id'); element.removeAttribute('autofocus')
+  }
+  queueMicrotask(() => {
+    // StrictMode replays effects without removing the dialog.
+    if (dialog.isConnected) return
+    document.body.append(snapshot)
+    for (const item of scroll) { item.element.scrollTop = item.top; item.element.scrollLeft = item.left }
+    const remove = () => { snapshot.remove(); window.clearTimeout(timeout) }
+    const timeout = window.setTimeout(remove, 300)
+    snapshot.addEventListener('animationend', event => { if (event.target === snapshot) remove() })
+  })
+}
+
 function retainModalFooterActions(node: ReactNode): ReactNode {
   return Children.map(node, child => {
     if (!isValidElement(child)) return child
@@ -61,6 +88,11 @@ export default function Modal({ title, description, children, footer, onClose, d
   closeRef.current = onClose
   dirtyRef.current = dirty
   busyRef.current = busy
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    return () => { if (dialog) preserveModalExit(dialog) }
+  }, [])
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current

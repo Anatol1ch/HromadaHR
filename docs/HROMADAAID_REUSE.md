@@ -462,3 +462,7 @@ HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `sr
 ## 13.5.5 — Налаштування резервування
 
 Повторно враховано read-only референс server-manager/src/BackupManagement.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Серверні операції не переносилися. Збережено автономну перевірку та IPC HromadaHR; адаптивність уточнено чинними токенами.
+
+## 13.5.6 — Modal і рух
+
+HromadaAID src/components/Modal.tsx та src/styles.css перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Рух адаптовано до чинного Modal HR; політика клавіатури й захист підтверджень лишаються локальними.

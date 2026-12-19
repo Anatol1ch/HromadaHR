@@ -76,7 +76,10 @@
   --motion-duration-fast: 150ms;
   --motion-duration-popup: 120ms;
   --motion-duration-page: 160ms;
-  --motion-duration-modal: 180ms;
+  --motion-duration-modal: 220ms;
+  --motion-duration-modal-exit: 160ms;
+  --motion-duration-settings: 200ms;
+  --motion-duration-press: 90ms;
   --motion-duration-skeleton: 1500ms;
 }
 

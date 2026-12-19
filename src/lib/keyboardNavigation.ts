@@ -1,5 +1,6 @@
 /** DOM order is the form's reading order. Popups own their internal keyboard controls. */
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { extendedNavigationEnabled } from './keyboardPolicy'
 
 const focusSelector = 'input, select, textarea, button, a[href], [tabindex]'
 const fieldSelector = 'input, select, textarea, button[role="combobox"]'
@@ -34,7 +35,7 @@ export function advanceField(from: HTMLElement) {
   const fields = primaryFields(region)
   const index = fields.indexOf(from)
   if (index < 0) return
-  const submit = region instanceof HTMLFormElement
+  const submit = extendedNavigationEnabled() && region instanceof HTMLFormElement
     ? Array.from(region.elements).find((element): element is HTMLElement =>
       element instanceof HTMLElement && scope.contains(element) && isAvailable(element) &&
       element.matches('button[type="submit"], button:not([type]), input[type="submit"]'))
@@ -46,22 +47,24 @@ export function advanceField(from: HTMLElement) {
 export function advanceFormFieldOnEnter(event: ReactKeyboardEvent<HTMLFormElement>) {
   const target = event.target
   if (event.defaultPrevented || event.key !== 'Enter' || event.ctrlKey || event.altKey || event.metaKey
-    || event.shiftKey || event.nativeEvent.isComposing || event.repeat || !(target instanceof HTMLInputElement)
+    || event.shiftKey || event.nativeEvent.isComposing || !(target instanceof HTMLInputElement)
     || target.closest('form') !== event.currentTarget || target.closest(popupSelector)
-    || target.readOnly || target.disabled || target.getAttribute('aria-expanded') === 'true'
-    || !['text', 'search', 'email', 'tel', 'url', 'number', 'checkbox', 'radio'].includes(target.type)) return
+    || !['text', 'search', 'email', 'tel', 'url', 'number', 'password', 'checkbox', 'radio'].includes(target.type)) return
+  // Never let an input implicitly submit, including repeats or readonly fields.
   event.preventDefault()
+  if (event.repeat || target.readOnly || target.disabled || target.getAttribute('aria-expanded') === 'true') return
   advanceField(target)
 }
 
 /** Wait for conditional/disabled fields to reflect the newly selected value. */
 export function advanceAfterSelection(from: HTMLElement | null) {
-  if (!from?.closest('form')) return
+  if (!extendedNavigationEnabled() || !from?.closest('form')) return
   const scope = activeKeyboardScope()
   requestAnimationFrame(() => { if (activeKeyboardScope() === scope) advanceField(from) })
 }
 
 export function tabFromPopup(from: HTMLElement, backwards: boolean) {
+  if (!extendedNavigationEnabled()) return false
   const scope = from.closest<HTMLElement>('.calendar-popover') ?? activeKeyboardScope()
   if (!scope.contains(from)) return false
   const fields = focusableElements(scope, true)

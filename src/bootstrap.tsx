@@ -4,6 +4,7 @@ import { Component, StrictMode } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { installKeyboardPolicy } from './lib/keyboardPolicy'
 import './styles.css'
 
 // Adapted from HromadaAID 33eca107 src/main.tsx. No auth/update gate.
@@ -19,6 +20,7 @@ class StartupBoundary extends Component<{ children: ReactNode }, { failed: boole
   }
 }
 
+installKeyboardPolicy()
 createRoot(document.getElementById('root')!).render(
   <StrictMode><StartupBoundary>
     <><App /><SystemToastHost /><UnsavedChangesConfirmation /></>

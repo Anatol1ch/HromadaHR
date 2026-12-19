@@ -129,8 +129,8 @@
 }
 @media (prefers-reduced-motion:reduce) { .settings-nav-item { transition:none; } }
 
-.settings-content > section, .settings-content > div:not([hidden]) { animation:settings-content-appear var(--motion-duration-page) ease-out; }
-@keyframes settings-content-appear { from { opacity:0; } to { opacity:1; } }
+.settings-content > section, .settings-content > div:not([hidden]) { animation:settings-content-appear var(--motion-duration-settings) ease-out; }
+@keyframes settings-content-appear { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
 @media (prefers-reduced-motion:reduce) {
   .settings-content > section, .settings-content > div:not([hidden]) { animation:none; }
 }
@@ -231,4 +231,32 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .backup-management-row, .backup-folder-action, .settings-about-history { transition:none; }
+}
+
+@media screen {
+  .settings-nav-item, .settings-about-history, .backup-management-row, .backup-folder-action {
+    transition:background-color var(--motion-duration-fast),color var(--motion-duration-fast),border-color var(--motion-duration-fast);
+  }
+  .settings-nav-item svg, .settings-about-history .settings-row-icon, .backup-management-row .settings-row-icon {
+    transition:color var(--motion-duration-fast),background-color var(--motion-duration-fast),transform var(--motion-duration-fast) ease-out;
+  }
+  .settings-nav-item:hover:not(:disabled) svg { color:var(--accent-hover); }
+  .settings-zoom-controls > button:hover:not(:disabled) { color:var(--accent-hover); background:var(--accent-soft); border-color:var(--border-accent); }
+  :is(.settings-about-history,.backup-management-row):hover:not(:disabled) {
+    background:var(--accent-soft); border-color:var(--border-accent);
+  }
+  :is(.settings-about-history,.backup-management-row):hover:not(:disabled) .settings-row-copy strong { color:var(--accent-hover); }
+  :is(.settings-about-history,.backup-management-row,.settings-nav-item):active:not(:disabled) { background:var(--surface-selected); }
+  .backup-journal-table tbody tr:has(.registry-action-button:not(:disabled)):hover { background:var(--accent-soft); }
+  .backup-journal-table tbody tr { transition:background-color var(--motion-duration-fast); }
+  :is(.settings-about-history,.backup-management-row,.settings-nav-item):active:not(:disabled) > :is(svg,.settings-row-icon) {
+    transform:scale(.95); transition-duration:var(--motion-duration-press); transition-timing-function:ease-in;
+  }
+  .backup-folder-action > svg { transition:transform var(--motion-duration-fast) ease-out; }
+  .backup-folder-action:active:not(:disabled) > svg { transform:scale(.94); transition-duration:var(--motion-duration-press); transition-timing-function:ease-in; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .settings-nav-item, .settings-about-history, .backup-management-row, .backup-folder-action,
+  .settings-nav-item svg, .settings-about-history .settings-row-icon, .backup-management-row .settings-row-icon,
+  .backup-folder-action > svg, .backup-journal-table tbody tr { transition:none !important; transform:none !important; }
 }
