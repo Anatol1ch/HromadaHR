@@ -450,3 +450,7 @@ HromadaAID `src/SettingsPage.tsx`, `src/styles.css`, `src/App.tsx` read-only н�
 ## 13.3 — Резервування
 
 HromadaAID `server-manager/src/BackupManagement.tsx` перевірено read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Композицію стану, дій і окремих представлень адаптовано до чинних компонентів HR. Серверні та облікові механізми несумісні з автономною моделлю HR і не переносилися. Реалізовано локальні діалоги зі збереженням чинних IPC.
+
+## 13.4 — Про програму та історія версій
+
+HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `src/components/ReleaseUpdateDetails.tsx`, `src/styles.css` перевірено read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Адаптовано композицію About, список версій, область опису й безпечне текстове представлення ReleaseNotes. Мережеве оновлення та історію AID виключено. Реалізовано локальний Modal HR.

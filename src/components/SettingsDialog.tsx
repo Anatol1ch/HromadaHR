@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Code2, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, DatabaseBackup } from 'lucide-react'
+import { ChevronRight, Code2, History, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, DatabaseBackup } from 'lucide-react'
 import { zoomPercents, type ZoomPercent, type ZoomStatus } from '../../shared/zoom'
 import hrLogo from '../../assets/hromadahr.svg?no-inline'
 import Modal, { confirmModalClose } from './Modal'
 import Switch from './Switch'
 import Alert from './Alert'
 import BackupSettings from './BackupSettings'
+import ReleaseHistoryModal from './ReleaseHistoryModal'
 
 const categories = [
   { id: 'general', label: 'Загальні', icon: SlidersHorizontal },
@@ -76,6 +77,7 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
 
 function AboutSettings() {
   const [version, setVersion] = useState<string | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
   useEffect(() => {
     let active = true
     void window.hromadaHR.system.getInfo().then(result => { if (active && result.ok) setVersion(result.data.version) }).catch(() => {})
@@ -85,13 +87,18 @@ function AboutSettings() {
     <div className="settings-about-hero">
       <img src={hrLogo} alt="" width="76" height="76"/>
       <h3>HromadaHR</h3><p>Автоматизована система кадрового обліку</p>
-      <span className="settings-about-version">Версія {version ?? '—'}</span>
+      <span className="settings-about-version">{version ? `Версія ${version}` : 'Версія недоступна'}</span>
     </div>
-    <p className="settings-about-purpose">Система для обліку працівників та їхніх кадрових відомостей. Працює автономно, дані зберігаються локально в SQLite.</p>
-    <div className="settings-about-credits">
-      <div><span className="settings-row-icon"><Code2 size={20} aria-hidden="true"/></span><span className="settings-row-copy"><small>Розробник</small><strong>Анатолій Мироненко</strong></span></div>
-      <div><span className="settings-row-icon"><Landmark size={20} aria-hidden="true"/></span><span className="settings-row-copy"><small>Створено для потреб</small><strong>Вишнівської селищної територіальної громади</strong><small>Кам’янський район, Дніпропетровська область</small></span></div>
+    <div className="settings-group settings-about-credits">
+      <div className="settings-preference-row"><span className="settings-row-icon"><Code2 size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Розробник</small><strong>Анатолій Мироненко</strong></span></div>
+      <div className="settings-preference-row"><span className="settings-row-icon"><Landmark size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Створено для потреб</small><strong>Вишнівської селищної територіальної громади</strong><small>Кам’янський район, Дніпропетровська область</small></span></div>
     </div>
+    <button type="button" className="settings-about-history" tabIndex={-1} onClick={() => setHistoryOpen(true)}>
+      <span className="settings-row-icon"><History size={19} aria-hidden="true"/></span>
+      <span className="settings-row-copy"><strong>Історія версій</strong><small>Нові можливості та вдосконалення</small></span>
+      <ChevronRight size={18} aria-hidden="true"/>
+    </button>
+    {historyOpen && <ReleaseHistoryModal currentVersion={version} onClose={() => setHistoryOpen(false)}/>}
   </section>
 }
 

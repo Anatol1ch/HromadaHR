@@ -1165,3 +1165,7 @@ Read-only перевірено HromadaAID `server-manager/src/BackupManagement.t
 ## 13.3.3 — Спрощення резервування
 
 Використано чинні Modal, DictionaryTable, Select, AsyncActionButton та семантичні токени HR. Збережено адаптацію HromadaAID із 13.3. Статус і доступність тек мають незалежне представлення, історія розташована під переліком копій.
+
+## 13.4 — Про програму та історія версій
+
+Read-only перевірено HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `src/components/ReleaseUpdateDetails.tsx` і `src/styles.css` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Адаптовано бренд, інформаційні рядки, двопанельний Modal і текстове представлення опису. Використано токени HR та локальні записи.
