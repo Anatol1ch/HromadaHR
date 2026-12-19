@@ -1,6 +1,6 @@
 import { opendir } from 'node:fs/promises'
 import { backupName } from './names.js'
-import { fileDigest, publishImage } from './images.js'
+import { publishImage } from './images.js'
 import { BackupCatalog } from './catalog.js'
 import Database from 'better-sqlite3'
 import { BackupHistoryStore } from './history.js'
@@ -8,10 +8,10 @@ import type { BackupEvent } from '../../shared/backupHistory.js'
 import { randomUUID } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmdirSync, unlinkSync } from 'node:fs'
-import type { BackupSlot, BackupStatus, BackupTarget, FolderSelection, RestoreSelection } from '../../shared/backup.js'
+import type { BackupSlot, BackupStatus, BackupTarget, RestoreSelection } from '../../shared/backup.js'
 import type { Storage } from '../storage/index.js'
 import { inspectDatabase } from '../storage/validation.js'
-import { BackupError, directory, pathKey, plannedBackupFolder, prepareBackupFolders, rotateAutomatic, sameFile, snapshot, syncFile, validateDestination, validateFolders } from './files.js'
+import { BackupError, directory, fileDigest, pathKey, plannedBackupFolder, prepareBackupFolder, rotateAutomatic, sameFile, snapshot, syncFile, validateBackupDestination, validateFolders } from './files.js'
 import { beginEmergencyReplacement, beginReplacement, preserveDamagedSet, recoverInterruptedRestore, restoreFiles } from './recovery.js'
 import { storageErrorCode } from '../storage/errors.js'
 
@@ -32,7 +32,6 @@ export class BackupService {
   private timer: ReturnType<typeof setInterval> | undefined
   private lastRestore: BackupStatus['lastRestore'] = null
   private lastBackup: BackupStatus['lastBackup'] = null
-  private folders = new Map<BackupSlot, FolderSelection & { expires: number }>()
   private restoreSelection: (RestoreSelection & { staged: string; expires: number }) | undefined
 
   constructor(private storage: Storage, private now: () => Date = () => new Date(),
@@ -82,44 +81,26 @@ export class BackupService {
     try { return await operation() } finally { this.busy = false }
   }
 
-  async chooseFolder(slot: BackupSlot, pick: () => Promise<string | null>): Promise<FolderSelection | null> {
+  async chooseFolder(slot: BackupSlot, pick: () => Promise<string | null>): Promise<BackupStatus | null> {
     return this.exclusive(async () => {
+      if (slot !== 1 && slot !== 2) throw new BackupError('INVALID_SELECTION')
       this.db()
       const path = await pick()
       if (!path) return null
-      let normalized: string
-      try { normalized = plannedBackupFolder(path) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
-      const selection = { token: randomUUID(), path: normalized, expires: this.now().getTime() + 10 * 60 * 1000 }
-      this.folders.set(slot, selection)
-      return { token: selection.token, path: selection.path }
-    })
-  }
-
-  async saveConfig(tokens: [string | null, string | null]) {
-    return this.exclusive(async () => {
       const config = this.config()
-      const paths = tokens.map((token, index) => {
-        if (token === null) return index === 0 ? config.folder1 : config.folder2
-        const selected = this.folders.get((index + 1) as BackupSlot)
-        if (!selected || selected.token !== token || selected.expires < this.now().getTime()) throw new BackupError('INVALID_SELECTION')
-        return selected.path
-      })
-      if (!paths[0] || !paths[1]) throw new BackupError('NOT_CONFIGURED')
-      let validated: ReturnType<typeof validateFolders>
-      try { validated = prepareBackupFolders(paths as [string, string], [tokens[0] !== null, tokens[1] !== null], this.storage.getFile()) }
+      let normalized: string
+      let planned: string
+      try { planned = plannedBackupFolder(path) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
+      try { normalized = prepareBackupFolder(planned, slot === 1 ? config.folder2 : config.folder1, this.storage.getFile()) }
       catch (error) { throw error instanceof BackupError ? error : new BackupError('FOLDER_UNAVAILABLE') }
       const db = this.db()
-      db.transaction(() => {
-        db.prepare('UPDATE backup_config SET folder1=?, folder2=? WHERE id=1').run(...validated.paths)
-        validated.paths.forEach((path, index) => {
-          if (path !== (index === 0 ? config.folder1 : config.folder2)) {
-            db.prepare(`UPDATE backup_state SET auto_day=NULL, last_attempt=NULL, last_success=NULL,
-              last_kind=NULL, error=NULL, file_name=NULL, retry_after=0, attempt_day=NULL, attempt_count=0 WHERE slot=?`).run(index + 1)
-          }
-        })
-      }).immediate()
-      this.folders.clear()
-      this.record('config', 'success')
+      try { db.transaction(() => {
+        if (normalized === (slot === 1 ? config.folder1 : config.folder2)) return
+        db.prepare(slot === 1 ? 'UPDATE backup_config SET folder1=? WHERE id=1' : 'UPDATE backup_config SET folder2=? WHERE id=1').run(normalized)
+        db.prepare(`UPDATE backup_state SET auto_day=NULL, last_attempt=NULL, last_success=NULL,
+          last_kind=NULL, error=NULL, file_name=NULL, retry_after=0, attempt_day=NULL, attempt_count=0 WHERE slot=?`).run(slot)
+      }).immediate() } catch { throw new BackupError('CONFIG_SAVE_FAILED') }
+      this.record('config', 'success', slot)
       return this.getStatus()
     })
   }
@@ -196,11 +177,8 @@ export class BackupService {
           let file: string | null = null, error: BackupTarget['error'] = preparationError
           try {
             if (error || !source || !name) throw new BackupError(error ?? 'BACKUP_FAILED')
-            const destination = validateDestination(folder, this.storage.getFile())
             const other = row.slot === 1 ? config.folder2 : config.folder1
-            let otherOnline = false
-            try { directory(other); otherOnline = true } catch {}
-            if (otherOnline) validateFolders([folder, other], this.storage.getFile(), false)
+            const destination = validateBackupDestination(folder, other, this.storage.getFile())
             file = publishImage(source, destination, name, config.instance_id, this.storage.manifest)
           } catch (cause) { error = cause instanceof BackupError ? cause.code : 'BACKUP_FAILED' }
           db.transaction(() => {
@@ -254,7 +232,6 @@ export class BackupService {
     })
   }
   invalidateSelections() {
-    this.folders.clear()
     if (this.restoreSelection) {
       try { unlinkSync(this.restoreSelection.staged) } catch { /* App-owned staging only; never remove a source. */ }
     }

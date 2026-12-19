@@ -44,7 +44,7 @@ test('typed leave IPC validates sender and payloads and completes service roundt
   registerIpcHandlers({ handle: (channel, handler) => handlers.set(channel, handler) }, () => win, url,
     () => ({ name: 'HromadaHR', version: '0.1.0', mode: 'built' }), () => ({ state: 'ready', created: false, schemaVersion: 6 }),
     { getStatus: () => ({}), listCopies: () => ({}), selectCopy: () => ({}), openBackupFolder: () => null,
-      chooseFolder: () => null, saveConfig: () => ({}), runManual: () => ({}), chooseRestore: () => null,
+      chooseFolder: () => null, runManual: () => ({}), chooseRestore: () => null,
       confirmRestore: () => ({}), retryStorage: () => ({}) }, () => {}, personnel, leave)
   const event = { sender: contents, senderFrame: contents.mainFrame }
   const api = preload(async (channel, ...args) => handlers.get(channel)(event, ...args))

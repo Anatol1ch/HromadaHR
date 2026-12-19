@@ -1,20 +1,13 @@
 import Database from 'better-sqlite3'
-import { createHash, randomUUID } from 'node:crypto'
-import { closeSync, lstatSync, openSync, readSync, realpathSync, unlinkSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { lstatSync, realpathSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Migration } from '../storage/migrations.js'
 import { inspectDatabase } from '../storage/validation.js'
-import { BackupError, pathKey, syncFile } from './files.js'
+import { BackupError, fileDigest, pathKey, syncFile } from './files.js'
 import { moveNoReplace, openPreservationHandle } from './windows-files.js'
 import { backupName } from './names.js'
 
-export function fileDigest(path: string) {
-  const fd = openSync(path, 'r'), hash = createHash('sha256'), buffer = Buffer.alloc(64 * 1024)
-  try {
-    for (;;) { const count = readSync(fd, buffer, 0, buffer.length, null); if (!count) break; hash.update(buffer.subarray(0, count)) }
-    return hash.digest('hex')
-  } finally { closeSync(fd) }
-}
 function identity(path: string) {
   const file = lstatSync(path, { bigint: true })
   if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1n || pathKey(realpathSync.native(path)) !== pathKey(path)) throw new BackupError('INVALID_BACKUP')

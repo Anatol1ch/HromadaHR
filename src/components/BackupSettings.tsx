@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react'
-import type { BackupStatus, FolderSelection, RestoreSelection } from '../../shared/backup'
+import { Archive, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
+import type { BackupStatus, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import { backupOverview } from '../backup/presentation'
 import { formatDateTime } from '../lib/dates'
@@ -15,6 +15,7 @@ const messages: Partial<Record<IpcErrorCode, string>> = {
   NOT_CONFIGURED: 'Виберіть і збережіть обидві теки.',
   INVALID_FOLDERS: 'Виберіть різні, невкладені теки поза каталогом даних застосунку.',
   FOLDER_UNAVAILABLE: 'Немає доступу до теки або неможливо записати файл.',
+  CONFIG_SAVE_FAILED: 'Не вдалося зберегти шлях. Попереднє налаштування залишилося чинним.',
   INVALID_SELECTION: 'Вибір застарів. Виберіть теку або копію ще раз.',
   INVALID_BACKUP: 'Файл не є справною резервною копією HromadaHR.',
   UNSUPPORTED_SCHEMA: 'Версія або структура цієї копії не підтримується.',
@@ -25,19 +26,18 @@ const messages: Partial<Record<IpcErrorCode, string>> = {
 }
 const message = (code: IpcErrorCode) => messages[code] ?? 'Операція недоступна. Спробуйте пізніше.'
 type Panel = 'copies'
-type Action = 'manual' | 'save' | 'folder1' | 'folder2' | 'open' | 'select' | 'choose' | 'restore'
+type Action = 'manual' | 'folder1' | 'folder2' | 'open' | 'select' | 'choose' | 'restore'
 type Feedback = { panel: Panel | 'folders' | 'main' | 'restore'; code: IpcErrorCode }
 const slotName = (index: number) => index === 0 ? 'Основне місце зберігання' : 'Додаткове місце зберігання'
 
-export default function BackupSettings({ onStateChange, onRequestRestore, onRestored }: {
-  onStateChange: (state: { dirty: boolean; busy: boolean }) => void
+export default function BackupSettings({ onBusyChange, onRequestRestore, onRestored }: {
+  onBusyChange: (busy: boolean) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
 }) {
   const [status, setStatus] = useState<BackupStatus | null>(null)
   const [statusError, setStatusError] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [choices, setChoices] = useState<[FolderSelection | null, FolderSelection | null]>([null, null])
   const [action, setAction] = useState<Action | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [openError, setOpenError] = useState<number | null>(null)
@@ -48,11 +48,9 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
   const inFlight = useRef(false)
   const readRevision = useRef(0)
   const restoreOpener = useRef<HTMLElement | null>(null)
-  const dirty = choices.some(Boolean)
   const localBusy = action !== null || reloadPending
   const busy = localBusy || status?.busy === true
   const configured = status?.targets.every(target => target.path !== null) === true
-  const canSave = dirty && ([0, 1] as const).every(index => choices[index] || status?.targets[index].path)
   const overview = backupOverview(status)
 
   const refreshStatus = useCallback(async () => {
@@ -71,7 +69,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
     const timer = window.setInterval(() => void refreshStatus(), 5000)
     return () => { mounted.current = false; readRevision.current++; clearInterval(timer) }
   }, [refreshStatus])
-  useEffect(() => { onStateChange({ dirty, busy: localBusy }) }, [dirty, localBusy, onStateChange])
+  useEffect(() => { onBusyChange(localBusy) }, [localBusy, onBusyChange])
 
   async function act<T>(kind: Action, scope: Feedback['panel'], operation: () => Promise<IpcResult<T>>, done: (data: T) => void,
     failed: (code: IpcErrorCode) => void = code => setFeedback({ panel: scope, code })) {
@@ -98,27 +96,19 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
   function chooseFolder(index: 0 | 1) {
     void act(index === 0 ? 'folder1' : 'folder2', 'folders',
       () => window.hromadaHR.backup.chooseFolder(index === 0 ? 1 : 2), value => {
-        if (value) setChoices(previous => {
-          const choice = value.path === status?.targets[index].path ? null : value
-          return index === 0 ? [choice, previous[1]] : [previous[0], choice]
-        })
+        if (value) {
+          setStatus(value); setStatusError(false)
+          notifySystemToast('success', 'Шлях збережено', 'Місце резервування налаштовано.')
+        }
       })
-  }
-  function saveFolders() {
-    if (!canSave) return
-    void act('save', 'folders', () => window.hromadaHR.backup.saveConfig([choices[0]?.token ?? null, choices[1]?.token ?? null]), data => {
-      setStatus(data); setStatusError(false); setChoices([null, null]); setPanel(null)
-      notifySystemToast('success', 'Місця зберігання збережено', 'Автоматичне резервування використовуватиме активну конфігурацію.')
-    })
   }
   function openFolder(index: 0 | 1) {
     const target = status?.targets[index]
-    if (!target?.path || statusError || choices[index] || busy) return
+    if (!target?.path || statusError || busy) return
     void act('open', 'main', () => window.hromadaHR.backup.openBackupFolder(target.slot),
       () => {}, () => setOpenError(index))
   }
   function createBackup() {
-    if (dirty) return
     void act('manual', 'main', () => window.hromadaHR.backup.runManual(), data => {
       setStatus(data); setStatusError(false)
       if (data.lastBackup?.result === 'success') notifySystemToast('success', 'Копію створено', 'Копію збережено в обох місцях.')
@@ -126,12 +116,10 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
   }
   function rememberOpener() { restoreOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null }
   function selectCopy(id: string) {
-    if (dirty) return
     rememberOpener()
     void act('select', 'copies', () => window.hromadaHR.backup.selectCopy(id), selection => { setRestore(selection); setConsumed(false) })
   }
   function chooseRestore() {
-    if (dirty) return
     if (!restore) rememberOpener()
     void act('choose', restore ? 'restore' : 'copies', () => {
       if (restore) setConsumed(true)
@@ -139,7 +127,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
     }, selection => { setRestore(selection); setConsumed(false) })
   }
   function confirmRestore() {
-    if (!restore || consumed || dirty) return
+    if (!restore || consumed) return
     onRequestRestore(() => { void act('restore', 'restore', () => {
       setConsumed(true)
       return window.hromadaHR.backup.confirmRestore(restore.token)
@@ -162,10 +150,10 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
         <div className="backup-status-main">
           <span className="backup-status-icon"><StatusIcon size={21} aria-hidden="true"/></span>
           <div className="backup-status-copy"><strong>{resultLabel}</strong>
-            {!busy && last && configured && <p>{statusError ? 'Останні відомі дані' : last.result === 'success' ? 'Остання копія' : 'Остання спроба'} · {formatDateTime(last.time)}</p>}
+          {!busy && last && configured && <p>{statusError ? 'Останні відомі дані' : last.result === 'success' ? 'Остання копія' : 'Остання спроба'} · {formatDateTime(last.time)}</p>}
           </div>
         </div>
-        <AsyncActionButton className="primary-button" tabIndex={-1} disabled={!configured || busy || statusError || dirty} pending={action === 'manual'}
+        <AsyncActionButton className="primary-button" tabIndex={-1} disabled={!configured || busy || statusError} pending={action === 'manual'}
           pendingLabel="Створюємо…" label="Створити копію" icon={<Plus size={17} aria-hidden="true"/>} onClick={createBackup}/>
       </div>
       {statusError && <Alert variant="warning" className="backup-warning">Поточний стан резервування не підтверджено.</Alert>}
@@ -181,14 +169,13 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
         <header className="backup-section-heading"><h3 id="backup-folders-heading"><HardDrive size={19} aria-hidden="true"/>Місця зберігання</h3></header>
         {([0, 1] as const).map(index => {
           const target = status?.targets[index]
-          const choice = choices[index]
           const unknown = statusError || !target
           const unconfigured = !unknown && !target.path
           const available = !unknown && !!target.path && target.available
-          const tone = choice ? 'draft' : unknown || unconfigured ? 'info' : available ? 'success' : 'error'
-          const LocationIcon = choice ? CircleDashed : unknown ? CircleHelp : unconfigured ? CircleDashed : available ? CircleCheck : CircleX
-          const path = choice?.path ?? target?.path
-          const label = choice ? 'Не збережено' : unknown ? 'Стан невідомий' : unconfigured ? 'Не налаштовано' : available ? 'Доступний' : 'Недоступний'
+          const tone = unknown || unconfigured ? 'info' : available ? 'success' : 'error'
+          const LocationIcon = unknown ? CircleHelp : unconfigured ? CircleDashed : available ? CircleCheck : CircleX
+          const path = target?.path
+          const label = unknown ? 'Стан невідомий' : unconfigured ? 'Не налаштовано' : available ? 'Доступний' : 'Недоступний'
           return <div className="backup-location-card" data-tone={tone} key={index}>
             <div className="backup-location-heading"><span className="backup-location-title">
               {index === 0 ? <HardDrive size={19} aria-hidden="true"/> : <DatabaseBackup size={19} aria-hidden="true"/>}
@@ -196,7 +183,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
               <span className="backup-location-status"><LocationIcon size={16} aria-hidden="true"/>{label}</span></div>
             <div className="backup-location-path-row">
               <button type="button" className="backup-folder-action" tabIndex={-1} aria-label={'Відкрити збережену теку: ' + slotName(index)}
-                title="Відкрити збережену теку" disabled={busy || statusError || !target?.path || !!choice}
+                title="Відкрити збережену теку" disabled={busy || statusError || !target?.path}
                 onClick={() => openFolder(index)}>
                 {unconfigured ? <Folder size={18} aria-hidden="true"/> : <FolderOpen size={18} aria-hidden="true"/>}</button>
               <span className="backup-location-path" title={path ?? undefined}>{path ?? (unconfigured ? 'Вибрати теку' : '—')}</span>
@@ -204,18 +191,13 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
                 title="Вибрати теку" disabled={busy || statusError || !status} aria-busy={action === (index === 0 ? 'folder1' : 'folder2') || undefined}
                 onClick={() => chooseFolder(index)}>
                 {action === (index === 0 ? 'folder1' : 'folder2') ? <LoaderCircle className="formation-spinner" size={18} aria-hidden="true"/> :
-                  unconfigured && !choice ? <FolderPlus size={18} aria-hidden="true"/> : <Pencil size={18} aria-hidden="true"/>}</button>
+                  unconfigured ? <FolderPlus size={18} aria-hidden="true"/> : <Pencil size={18} aria-hidden="true"/>}</button>
             </div>
             {openError === index && <p className="backup-folder-error" role="alert">Не вдалося відкрити теку. Перевірте доступ.</p>}
           </div>
         })}
         {status?.sameVolume && !statusError && <p className="backup-volume-warning"><TriangleAlert size={16} aria-hidden="true"/>Збережені теки на одному томі. Відмова диска загрожує обом копіям.</p>}
         {errorFor('folders')}
-        {dirty && <div className="backup-edit-actions">
-          <button type="button" className="secondary-button" disabled={busy} onClick={() => { if (!inFlight.current) { setChoices([null, null]); setFeedback(null) } }}>Скасувати</button>
-          <AsyncActionButton className="primary-button" disabled={!canSave || busy || statusError} pending={action === 'save'} pendingLabel="Зберігаємо…"
-            label="Зберегти" icon={<Save size={16} aria-hidden="true"/>} onClick={saveFolders}/>
-        </div>}
       </div>
     </section>
     <section className="backup-section" aria-label="Керування резервними копіями">
@@ -230,8 +212,7 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
       size="wide" className="backup-detail-modal" busy={localBusy} initialFocus="dialog" onClose={closePanel}
       footer={<div className="backup-modal-actions"><button type="button" className="secondary-button" disabled={localBusy} onClick={closePanel}>Закрити</button></div>}>
       {errorFor('copies')}
-      {dirty && <Alert variant="warning">Збережіть або скасуйте зміни місць зберігання перед відновленням.</Alert>}
-      <BackupJournal busy={busy || statusError || dirty} revision={JSON.stringify([status?.lastBackup?.time, status?.targets.map(target => target.path)])}
+      <BackupJournal busy={busy || statusError} revision={JSON.stringify([status?.lastBackup?.time, status?.targets.map(target => target.path)])}
         choosing={action === 'choose'} onSelect={selectCopy} onChoose={chooseRestore}/>
     </Modal>}
     {restore && <Modal title="Відновлення з резервної копії" headerIcon={<ShieldAlert size={20} aria-hidden="true"/>}

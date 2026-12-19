@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Code2, History, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, DatabaseBackup } from 'lucide-react'
 import { zoomPercents, type ZoomPercent, type ZoomStatus } from '../../shared/zoom'
 import hrLogo from '../../assets/hromadahr.svg?no-inline'
-import Modal, { confirmModalClose } from './Modal'
+import Modal from './Modal'
 import Switch from './Switch'
 import Alert from './Alert'
 import BackupSettings from './BackupSettings'
@@ -111,26 +111,19 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
 }) {
   const [section, setSection] = useState<Section>('general')
   const [backupVisited, setBackupVisited] = useState(false)
-  const [backup, setBackup] = useState({ dirty: false, busy: false })
+  const [backupBusy, setBackupBusy] = useState(false)
   const [generalBusy, setGeneralBusy] = useState(false)
   const content = useRef<HTMLDivElement>(null)
-  const busy = backup.busy || generalBusy
+  const busy = backupBusy || generalBusy
   function select(id: Section) {
     if (busy || id === section) return
-    const proceed = () => {
-      if (backup.dirty && section === 'backup') {
-        setBackupVisited(false)
-        setBackup({ dirty: false, busy: false })
-      }
-      if (id === 'backup') setBackupVisited(true)
-      setSection(id)
-      if (content.current) content.current.scrollTop = 0
-    }
-    confirmModalClose(backup.dirty && section === 'backup', proceed)
+    if (id === 'backup') setBackupVisited(true)
+    setSection(id)
+    if (content.current) content.current.scrollTop = 0
   }
   return <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
-    onClose={onClose} size="large" className="settings-modal" dirty={backup.dirty} busy={busy} initialFocus="dialog"
-    footer={<button type="button" className="secondary-button" disabled={busy} onClick={() => confirmModalClose(backup.dirty, onClose)}>Закрити</button>}>
+    onClose={onClose} size="large" className="settings-modal" busy={busy} initialFocus="dialog"
+    footer={<button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Закрити</button>}>
     <div className="settings-layout">
       <nav className="settings-sidebar-nav" aria-label="Категорії налаштувань">
         {categories.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`settings-nav-item${section === id ? ' is-active' : ''}`}
@@ -139,7 +132,7 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
       </nav>
       <div className="settings-content" ref={content}>
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
-        {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onStateChange={setBackup} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
+        {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onBusyChange={setBackupBusy} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
         {section === 'about' && <AboutSettings/>}
       </div>
     </div>

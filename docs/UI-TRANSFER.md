@@ -408,7 +408,7 @@ Main не зливати. Наступні кадрові модулі без о
 - Збережена конфігурація без draft: лише «Створити резервну копію». З draft: компактна панель «Зберегти зміни / Скасувати зміни» з нагадуванням про старі auto-шляхи; cancel відкидає тільки локальний вибір, не змінює активний backend. Початкове налаштування пропонує дві теки, Save доступний після двох виборів; ручної копії до збереження немає. Busy/ref, toast, явні часткові помилки збережені.
 - Активний доступний шлях — selectable текстова button-link із ArrowUpRight, title/aria-label/focus. Мишаче виділення не відкриває каталог, Ctrl+C зберігається; Enter активує дію. Draft/недоступний шлях — лише текст без open.
 - Новий єдиний Main operation backup.openBackupFolder(slot): strict tuple 1|2, чинні sender/mainFrame/URL та result=null Zod. Controller читає збережений path через BackupService.getStatus, відхиляє busy/відсутність/недоступність, повторно виконує directory (absolute/directory/realpath/access) та shell.openPath; shell errors нормалізуються FOLDER_UNAVAILABLE, без технічних деталей. Renderer не передає path. У тесті OS opener ін'єктується лише в Main-конструктор; production використовує Electron shell. BackupService не змінено.
-- Технічний details і його CSS повністю вилучені з BackupSettings. Поля BackupStatus/БД/журналу, 14 auto/два місця/retry policy збережені. Restore picker/Modal/token/native confirm/algorithm, RecoveryScreen та історія не змінені.
+- Технічний details і його CSS повністю вилучені з BackupSettings. Поля BackupStatus/БД/журналу, 30 auto/два місця/retry policy збережені. Restore picker/Modal/token/native confirm/algorithm, RecoveryScreen та історія не змінені.
 
 Перевірки: pnpm typecheck, pnpm build, git diff --check; одна цільова tests/open-backup-folder.test.mjs перевірка в Electron Main із mock shell.openPath та temp профілем — пройшла (slot allowlist, extra/path args, sender/frame/URL, повторна перевірка missing/unavailable/not-configured, shell error без витоку, busy). Перший запуск test harness мав timeout через top-level await app.whenReady в ESM; виправлено лише тестовий запуск на whenReady().then, повторний запуск успішний. Провідник реально не відкривався, продукційні дані не використовувалися. Нових GUI-тестів/повної регресії немає. Наявне preload allowlist очікування оновлено для одного нового методу.
 
@@ -1181,3 +1181,7 @@ Read-only перевірено HromadaAID `src/SettingsPage.tsx`, `src/component
 ## 13.5.4 — Журнал резервування
 
 Повторно використано компоненти HromadaHR DictionaryTable, RegistryActionButton, Modal та Alert. HromadaAID server-manager/src/BackupManagement.tsx перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Серверні операції й авторизацію не переносили. Композицію адаптовано до локального журналу HR.
+
+## 13.5.5 — Полірування налаштувань
+
+Збережено композицію HR та спільні Modal, Alert і токени. Вибір і збереження шляху виконуються одним захищеним викликом Main. Адаптивні стилі локальні для налаштувань та історії версій.

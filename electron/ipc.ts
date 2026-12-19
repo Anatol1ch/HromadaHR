@@ -36,7 +36,7 @@ const storageStatus = z.union([
   ]) }),
 ]) satisfies z.ZodType<StorageStatus>
 
-const backupError = z.enum(['BUSY', 'NOT_CONFIGURED', 'INVALID_FOLDERS', 'FOLDER_UNAVAILABLE', 'INVALID_SELECTION',
+const backupError = z.enum(['BUSY', 'NOT_CONFIGURED', 'INVALID_FOLDERS', 'FOLDER_UNAVAILABLE', 'CONFIG_SAVE_FAILED', 'INVALID_SELECTION',
   'INVALID_BACKUP', 'UNSUPPORTED_SCHEMA', 'BACKUP_FAILED', 'RESTORE_FAILED', 'RECOVERY_REQUIRED', 'CANCELLED', 'STORAGE_UNAVAILABLE'])
 const backupTarget = z.strictObject({ slot: z.union([z.literal(1), z.literal(2)]), path: z.string().nullable(), available: z.boolean(),
   autoDay: z.string().nullable(), lastAttempt: z.string().nullable(), lastSuccess: z.string().nullable(),
@@ -52,7 +52,7 @@ export function registerIpcHandlers(
   allowedUrl: string,
   getInfo: () => SystemInfo,
   getStorageStatus: () => StorageStatus,
-  backup: Pick<BackupController, 'listCopies' | 'selectCopy' | 'openBackupFolder' | 'getStatus' | 'chooseFolder' | 'saveConfig' | 'runManual' | 'chooseRestore' | 'confirmRestore' | 'retryStorage'>,
+  backup: Pick<BackupController, 'listCopies' | 'selectCopy' | 'openBackupFolder' | 'getStatus' | 'chooseFolder' | 'runManual' | 'chooseRestore' | 'confirmRestore' | 'retryStorage'>,
   quit: () => void,
   personnel: PersonnelService,
   leave: LeaveService,
@@ -113,8 +113,7 @@ export function registerIpcHandlers(
   register(ipcChannels.backupOpenFolder, z.tuple([z.union([z.literal(1), z.literal(2)])]), z.null(), ([slot]) => backup.openBackupFolder(slot))
   register(ipcChannels.backupGetStatus, z.tuple([]), backupStatus, backup.getStatus)
   register(ipcChannels.backupChooseFolder, z.tuple([z.union([z.literal(1), z.literal(2)])]),
-    z.strictObject({ token, path: z.string() }).nullable(), ([slot]) => backup.chooseFolder(slot))
-  register(ipcChannels.backupSaveConfig, z.tuple([z.tuple([token.nullable(), token.nullable()])]), backupStatus, ([tokens]) => backup.saveConfig(tokens))
+    backupStatus.nullable(), ([slot]) => backup.chooseFolder(slot))
   register(ipcChannels.backupRunManual, z.tuple([]), backupStatus, backup.runManual)
   register(ipcChannels.backupChooseRestore, z.tuple([]),
     z.strictObject({ token, fileName: z.string(), schemaVersion: z.number().int().positive() }).nullable(), backup.chooseRestore)

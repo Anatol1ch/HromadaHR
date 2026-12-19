@@ -22,17 +22,11 @@ export class BackupController {
     if (status.busy) throw new BackupError('BUSY')
     const target = status.targets.find(value => value.slot === slot)
     if (!target?.path) throw new BackupError('NOT_CONFIGURED')
-    if (!target.available) throw new BackupError('FOLDER_UNAVAILABLE')
     try {
       const path = directory(target.path)
       if (await this.openPath(path)) throw new Error('Open failed')
       return null
     } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
-  }
-  saveConfig = async (tokens: [string | null, string | null]) => {
-    const status = await this.service.saveConfig(tokens)
-    setImmediate(() => { void this.service.runAutomatic().catch(() => {}) })
-    return status
   }
   private window() {
     const window = this.getWindow()
@@ -42,12 +36,16 @@ export class BackupController {
   private check(window: BrowserWindow, generation: number) {
     if (window !== this.getWindow() || window.isDestroyed() || generation !== this.generation) throw new BackupError('INVALID_SELECTION')
   }
-  chooseFolder = (slot: BackupSlot) => this.service.chooseFolder(slot, async () => {
-    const window = this.window(), generation = this.generation
-    const result = await dialog.showOpenDialog(window, { title: `Тека резервування ${slot}`, properties: ['openDirectory', 'dontAddToRecent'] })
-    this.check(window, generation)
-    return result.canceled ? null : result.filePaths[0] ?? null
-  })
+  chooseFolder = async (slot: BackupSlot) => {
+    const status = await this.service.chooseFolder(slot, async () => {
+      const window = this.window(), generation = this.generation
+      const result = await dialog.showOpenDialog(window, { title: `Тека резервування ${slot}`, properties: ['openDirectory', 'dontAddToRecent'] })
+      this.check(window, generation)
+      return result.canceled ? null : result.filePaths[0] ?? null
+    })
+    if (status) setImmediate(() => { void this.service.runAutomatic().catch(() => {}) })
+    return status
+  }
   chooseRestore = () => this.service.chooseRestore(async () => {
     const window = this.window(), generation = this.generation
     const result = await dialog.showOpenDialog(window, { title: 'Виберіть резервну копію HromadaHR',

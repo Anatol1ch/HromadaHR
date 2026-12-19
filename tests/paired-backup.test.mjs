@@ -39,9 +39,7 @@ if (!process.versions.electron) {
       await storage.initializeSafely(() => file)
       service = new BackupService(storage, () => new Date(clock))
       folders.forEach(folder => mkdirSync(folder, { recursive: true }))
-      const picks = []
-      for (const slot of [1, 2]) picks.push(await service.chooseFolder(slot, async () => folders[slot - 1]))
-      await service.saveConfig(picks.map(pick => pick.token))
+      for (const slot of [1, 2]) await service.chooseFolder(slot, async () => folders[slot - 1])
       storage.getDatabase().exec("CREATE TABLE test_value(v); INSERT INTO test_value VALUES ('original')")
       let backups = 0
       const db = storage.getDatabase(), original = db.backup

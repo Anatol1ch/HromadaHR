@@ -458,3 +458,7 @@ HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `sr
 ## 13.5.4 — Журнал резервування
 
 Джерело server-manager/src/BackupManagement.tsx, SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9 перевірено read-only. Враховано розділення вибору файла та дій із каталогом. Таблицю реалізовано чинним DictionaryTable HR; серверні механізми несумісні й не переносилися.
+
+## 13.5.5 — Налаштування резервування
+
+Повторно враховано read-only референс server-manager/src/BackupManagement.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Серверні операції не переносилися. Збережено автономну перевірку та IPC HromadaHR; адаптивність уточнено чинними токенами.

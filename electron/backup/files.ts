@@ -1,8 +1,8 @@
 import { backupName } from './names.js'
 import Database from 'better-sqlite3'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync,
-  realpathSync, readdirSync, statSync, unlinkSync } from 'node:fs'
+  readSync, realpathSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import type { BackupErrorCode } from '../../shared/backup.js'
 import { inspectDatabase } from '../storage/validation.js'
@@ -12,6 +12,14 @@ import { moveNoReplace } from './windows-files.js'
 
 export class BackupError extends Error {
   constructor(readonly code: BackupErrorCode) { super(code) }
+}
+
+export function fileDigest(path: string) {
+  const fd = openSync(path, 'r'), hash = createHash('sha256'), buffer = Buffer.alloc(64 * 1024)
+  try {
+    for (;;) { const count = readSync(fd, buffer, 0, buffer.length, null); if (!count) break; hash.update(buffer.subarray(0, count)) }
+    return hash.digest('hex')
+  } finally { closeSync(fd) }
 }
 
 export function pathKey(path: string) {
@@ -26,29 +34,35 @@ export function plannedBackupFolder(parent: string) {
   const normalized = directory(parent, true)
   return basename(normalized).toLowerCase() === backupFolderName.toLowerCase() ? normalized : join(normalized, backupFolderName)
 }
-// Validate both final locations before creating either directory.
-export function prepareBackupFolders(folders: [string, string], create: [boolean, boolean], activeFile: string) {
-  const paths = folders.map((folder, index) => {
-    try {
-      const entry = lstatSync(folder)
-      if (!entry.isDirectory() || entry.isSymbolicLink()) throw new BackupError('INVALID_FOLDERS')
-      return directory(folder)
-    } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') || !create[index]) throw error
-      return join(directory(dirname(folder)), basename(folder))
-    }
-  }) as [string, string]
-  const keys = paths.map(pathKey)
-  const active = pathKey(realpathSync.native(dirname(activeFile)))
-  if (overlaps(keys[0], keys[1]) || keys.some(key => overlaps(key, active))) throw new BackupError('INVALID_FOLDERS')
-  paths.forEach((path, index) => {
-    if (!create[index]) return
-    try { mkdirSync(path) } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error
-    }
-    if (lstatSync(path).isSymbolicLink()) throw new BackupError('INVALID_FOLDERS')
-  })
-  return validateFolders(paths, activeFile)
+// A saved peer may be offline. Its previously canonical path still protects
+// against overlapping selections while it is unavailable.
+function validateAgainstPeer(folder: string, other: string | null, activeFile: string) {
+  const key = pathKey(folder), active = pathKey(realpathSync.native(dirname(activeFile)))
+  if (overlaps(key, active)) throw new BackupError('INVALID_FOLDERS')
+  if (other) {
+    let peer = other
+    try { peer = realpathSync.native(other) } catch { /* Offline saved path. */ }
+    if (overlaps(key, pathKey(peer)) || overlaps(key, pathKey(other))) throw new BackupError('INVALID_FOLDERS')
+  }
+}
+export function prepareBackupFolder(folder: string, other: string | null, activeFile: string) {
+  let path: string
+  try {
+    const entry = lstatSync(folder)
+    if (!entry.isDirectory() || entry.isSymbolicLink()) throw new BackupError('INVALID_FOLDERS')
+    path = directory(folder)
+  } catch (error) {
+    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error
+    path = join(directory(dirname(folder)), basename(folder))
+  }
+  validateAgainstPeer(path, other, activeFile)
+  try { mkdirSync(path) } catch (error) {
+    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error
+  }
+  if (lstatSync(path).isSymbolicLink()) throw new BackupError('INVALID_FOLDERS')
+  path = directory(path, true)
+  validateAgainstPeer(path, other, activeFile)
+  return path
 }
 export function directory(path: string, writeProbe = false) {
   if (!isAbsolute(path) || !statSync(path).isDirectory()) throw new BackupError('INVALID_FOLDERS')
@@ -73,6 +87,12 @@ export function validateDestination(folder: string, activeFile: string) {
   const normalized = directory(folder, true)
   if (overlaps(pathKey(normalized), pathKey(realpathSync.native(dirname(activeFile))))) throw new BackupError('INVALID_FOLDERS')
   return normalized
+}
+
+export function validateBackupDestination(folder: string, other: string, activeFile: string) {
+  const path = validateDestination(folder, activeFile)
+  validateAgainstPeer(path, other, activeFile)
+  return path
 }
 
 export function sameFile(first: string, second: string) {
@@ -132,6 +152,8 @@ export function rotateAutomatic(folder: string, instanceId: string, manifest: re
     const path = join(folder, name)
     try {
       if (!lstatSync(path).isFile()) return false
+      const digest = backupName(name)?.digest
+      if (digest && fileDigest(path) !== digest) return false
       inspectDatabase(path, manifest)
       const copy = new Database(path, { readonly: true, fileMustExist: true })
       try {
@@ -140,5 +162,5 @@ export function rotateAutomatic(folder: string, instanceId: string, manifest: re
       } finally { copy.close() }
     } catch { return false }
   })
-  for (const name of valid.slice(14)) unlinkSync(join(folder, basename(name)))
+  for (const name of valid.slice(30)) unlinkSync(join(folder, basename(name)))
 }

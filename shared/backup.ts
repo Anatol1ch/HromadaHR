@@ -1,4 +1,4 @@
-export type BackupErrorCode = 'BUSY' | 'NOT_CONFIGURED' | 'INVALID_FOLDERS' | 'FOLDER_UNAVAILABLE' |
+export type BackupErrorCode = 'BUSY' | 'NOT_CONFIGURED' | 'INVALID_FOLDERS' | 'FOLDER_UNAVAILABLE' | 'CONFIG_SAVE_FAILED' |
   'INVALID_SELECTION' | 'INVALID_BACKUP' | 'UNSUPPORTED_SCHEMA' | 'BACKUP_FAILED' |
   'RESTORE_FAILED' | 'RECOVERY_REQUIRED' | 'CANCELLED' | 'STORAGE_UNAVAILABLE'
 export type BackupSlot = 1 | 2
@@ -20,7 +20,6 @@ export interface BackupStatus {
   lastRestore: 'success' | 'rolled-back' | null
   lastBackup?: { time: string; result: 'success' | 'partial' | 'error'; copies: number } | null
 }
-export interface FolderSelection { token: string; path: string }
 export interface RestoreSelection { token: string; fileName: string; schemaVersion: number }
 export interface AvailableBackup { id: string; time: string; kind: 'auto' | 'manual'; slot: BackupSlot; available: boolean; locations: BackupSlot[]; snapshotName?: string }
 export interface AvailableBackups { copies: AvailableBackup[]; targets: { slot: BackupSlot; available: boolean }[]; limited: boolean }
@@ -30,8 +29,7 @@ export interface BackupApi {
   openBackupFolder(slot: BackupSlot): Promise<import('./ipc.js').IpcResult<null>>
   getHistory(): Promise<import('./ipc.js').IpcResult<import('./backupHistory.js').BackupHistory>>
   getStatus(): Promise<import('./ipc.js').IpcResult<BackupStatus>>
-  chooseFolder(slot: BackupSlot): Promise<import('./ipc.js').IpcResult<FolderSelection | null>>
-  saveConfig(tokens: [string | null, string | null]): Promise<import('./ipc.js').IpcResult<BackupStatus>>
+  chooseFolder(slot: BackupSlot): Promise<import('./ipc.js').IpcResult<BackupStatus | null>>
   runManual(): Promise<import('./ipc.js').IpcResult<BackupStatus>>
   chooseRestore(): Promise<import('./ipc.js').IpcResult<RestoreSelection | null>>
   confirmRestore(token: string): Promise<import('./ipc.js').IpcResult<{ restored: boolean }>>

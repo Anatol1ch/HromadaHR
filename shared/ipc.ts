@@ -8,7 +8,7 @@ import type { ContactId } from './contacts.js'
 import type { PersonnelApi, PersonnelErrorCode, EmployeeCard, EmployeeDetails, Department, Position, DictionaryKind, DictionarySnapshot } from './personnel.js'
 import type { LeaveApi, LeaveErrorCode, ConfirmedLeavePeriod, LeavePeriodInput, PeriodLeaveType, ProposedLeavePeriod } from './leave.js'
 // Only explicitly listed operations may cross the privilege boundary.
-import type { AvailableBackups, BackupApi, BackupStatus, FolderSelection, RestoreSelection, BackupSlot, BackupErrorCode } from './backup.js'
+import type { AvailableBackups, BackupApi, BackupStatus, RestoreSelection, BackupSlot, BackupErrorCode } from './backup.js'
 export const ipcChannels = {
   documentsList:'documents:listDocuments', documentsGet:'documents:getDocument', documentsCreate:'documents:createDocument', documentsUpdate:'documents:updateDocument', documentsDelete:'documents:deleteDocument',
   controlOverview:'personnelControl:getOverview',controlSetState:'personnelControl:setReminderState',
@@ -58,7 +58,7 @@ export const ipcChannels = {
   storageRetry: 'storage:retry', systemQuit: 'system:quit',
   backupListCopies: 'backup:listCopies', backupSelectCopy: 'backup:selectCopy',
   backupOpenFolder: 'backup:openBackupFolder',
-  backupGetStatus: 'backup:getStatus', backupChooseFolder: 'backup:chooseFolder', backupSaveConfig: 'backup:saveConfig',
+  backupGetStatus: 'backup:getStatus', backupChooseFolder: 'backup:chooseFolder',
   backupRunManual: 'backup:runManual', backupChooseRestore: 'backup:chooseRestore', backupConfirmRestore: 'backup:confirmRestore',
 } as const
 
@@ -144,8 +144,7 @@ export interface IpcOperations {
   [ipcChannels.storageRetry]: { args: []; result: StorageStatus }
   [ipcChannels.systemQuit]: { args: []; result: null }
   [ipcChannels.backupGetStatus]: { args: []; result: BackupStatus }
-  [ipcChannels.backupChooseFolder]: { args: [BackupSlot]; result: FolderSelection | null }
-  [ipcChannels.backupSaveConfig]: { args: [[string | null, string | null]]; result: BackupStatus }
+  [ipcChannels.backupChooseFolder]: { args: [BackupSlot]; result: BackupStatus | null }
   [ipcChannels.backupRunManual]: { args: []; result: BackupStatus }
   [ipcChannels.backupChooseRestore]: { args: []; result: RestoreSelection | null }
   [ipcChannels.backupConfirmRestore]: { args: [string]; result: { restored: boolean } }

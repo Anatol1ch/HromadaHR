@@ -1,5 +1,5 @@
 import { backupName } from './names.js'
-import { fileDigest } from './images.js'
+import { fileDigest } from './files.js'
 import { inspectDatabase } from '../storage/validation.js'
 import type { Migration } from '../storage/migrations.js'
 import Database from 'better-sqlite3'

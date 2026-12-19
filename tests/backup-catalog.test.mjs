@@ -41,9 +41,7 @@ if (!process.versions.electron) {
       assert.equal(storage.getStatus().state, 'ready')
       service = new BackupService(storage)
       const folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups')]; folders.forEach(folder => mkdirSync(folder, { recursive: true }))
-      const picks = []
-      for (const slot of [1, 2]) picks.push(await service.chooseFolder(slot, async () => folders[slot - 1]))
-      await service.saveConfig(picks.map(pick => pick.token))
+      for (const slot of [1, 2]) await service.chooseFolder(slot, async () => folders[slot - 1])
       storage.getDatabase().exec("CREATE TABLE test_value(v); INSERT INTO test_value VALUES ('snapshot')")
       await service.runManual(); await service.runAutomatic()
       // Keep this security fixture in the legacy format: independent snapshots

@@ -77,7 +77,6 @@ const api: HromadaHRApi = {
     getHistory: () => call(ipcChannels.backupGetHistory),
     getStatus: () => call(ipcChannels.backupGetStatus),
     chooseFolder: slot => call(ipcChannels.backupChooseFolder, slot),
-    saveConfig: tokens => call(ipcChannels.backupSaveConfig, tokens),
     runManual: () => call(ipcChannels.backupRunManual),
     chooseRestore: () => call(ipcChannels.backupChooseRestore),
     confirmRestore: token => call(ipcChannels.backupConfirmRestore, token),

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync, copyFileSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -9,7 +9,7 @@ import { Storage, openStorageSafely, storagePath } from '../dist-electron/electr
 import { migrations } from '../dist-electron/electron/storage/migrations.js'
 import { inspectDatabase } from '../dist-electron/electron/storage/validation.js'
 import { BackupService, localDay } from '../dist-electron/electron/backup/service.js'
-import { plannedBackupFolder, prepareBackupFolders, validateFolders } from '../dist-electron/electron/backup/files.js'
+import { plannedBackupFolder, prepareBackupFolder, validateFolders } from '../dist-electron/electron/backup/files.js'
 import { backupJournal } from '../dist-electron/shared/backupJournal.js'
 import { beginReplacement, restoreFiles } from '../dist-electron/electron/backup/recovery.js'
 import { PersonnelService } from '../dist-electron/electron/personnel/service.js'
@@ -27,9 +27,8 @@ function temporaryTest(name, run) {
     const folders = [join(root, 'first', 'HromadaHR-Backups'), join(root, 'second', 'HromadaHR-Backups')]
     folders.forEach(path => mkdirSync(dirname(path), { recursive: true }))
     const configure = async () => {
-      const first = await service.chooseFolder(1, async () => dirname(folders[0]))
-      const second = await service.chooseFolder(2, async () => dirname(folders[1]))
-      return service.saveConfig([first.token, second.token])
+      await service.chooseFolder(1, async () => dirname(folders[0]))
+      return service.chooseFolder(2, async () => dirname(folders[1]))
     }
     try { await run({ root, file, storage, service, clock, folders, configure }) }
     finally {
@@ -65,22 +64,52 @@ test('journal links only unique published snapshots and retains unlinked files a
 
 temporaryTest('online backup includes committed WAL data and publishes only complete verified snapshots', async ({ storage, service, configure, folders, file }) => {
   assert.equal(plannedBackupFolder(dirname(folders[0])), folders[0])
+  assert.equal(await service.chooseFolder(1, async () => null), null)
+  assert.equal(service.getStatus().targets[0].path, null)
   const first = await service.chooseFolder(1, async () => dirname(folders[0]))
+  assert.equal(first.targets[0].path, folders[0]); assert.equal(first.targets[1].path, null)
+  assert.equal(existsSync(folders[0]), true)
+  await assert.rejects(service.runManual(), hasCode('NOT_CONFIGURED'))
+  await service.runAutomatic()
+  await assert.rejects(service.chooseFolder(2, async () => dirname(folders[0])), hasCode('INVALID_FOLDERS'))
+  assert.throws(() => prepareBackupFolder(join(dirname(file), 'HromadaHR-Backups'), null, file), hasCode('INVALID_FOLDERS'))
+  assert.throws(() => prepareBackupFolder(folders[0], dirname(folders[0]), file), hasCode('INVALID_FOLDERS'))
   const second = await service.chooseFolder(2, async () => dirname(folders[1]))
-  assert.equal(first.path, folders[0]); assert.equal(second.path, folders[1])
-  assert.equal(existsSync(folders[0]), false) // Selection does not create the folder.
-  await assert.rejects(service.saveConfig([first.token, first.token]), hasCode('INVALID_SELECTION'))
-  assert.throws(() => prepareBackupFolders([folders[0], folders[0]], [true, true], file), hasCode('INVALID_FOLDERS'))
-  assert.throws(() => prepareBackupFolders([join(dirname(file), 'HromadaHR-Backups'), folders[1]], [true, true], file), hasCode('INVALID_FOLDERS'))
-  assert.throws(() => prepareBackupFolders([dirname(folders[0]), folders[0]], [false, true], file), hasCode('INVALID_FOLDERS'))
-  assert.equal(existsSync(folders[0]), false)
-  await service.saveConfig([first.token, second.token])
+  assert.equal(second.targets[1].path, folders[1])
+  let cancel
+  const selecting = service.chooseFolder(1, () => new Promise(resolve => { cancel = resolve }))
+  await assert.rejects(service.runManual(), hasCode('BUSY'))
+  cancel(null); assert.equal(await selecting, null)
+  const blocked = join(dirname(dirname(folders[0])), 'blocked')
+  mkdirSync(blocked); writeFileSync(join(blocked, 'HromadaHR-Backups'), 'not a directory')
+  await assert.rejects(service.chooseFolder(1, async () => blocked), hasCode('INVALID_FOLDERS'))
+  assert.equal(service.getStatus().targets[0].path, folders[0])
   assert.equal(plannedBackupFolder(folders[0]), folders[0]) // No repeated nesting.
-  assert.deepEqual(prepareBackupFolders(folders, [true, true], file).paths, folders) // Reuse.
+  assert.equal(prepareBackupFolder(folders[0], folders[1], file), folders[0]) // Reuse.
   assert.throws(() => plannedBackupFolder(file + '.missing'))
   assert.throws(() => plannedBackupFolder(file)) // A file cannot be selected as a folder.
-  assert.throws(() => prepareBackupFolders([join(folders[0], 'missing', 'child'), folders[1]], [true, true], file))
-  await configure()
+  assert.throws(() => prepareBackupFolder(join(folders[0], 'missing', 'child'), folders[1], file))
+  await assert.rejects(service.chooseFolder(1, async () => file), hasCode('FOLDER_UNAVAILABLE'))
+  const dbBefore = storage.getDatabase()
+  dbBefore.exec("CREATE TRIGGER fail_config BEFORE UPDATE ON backup_config BEGIN SELECT RAISE(ABORT, 'test'); END")
+  try { await assert.rejects(service.chooseFolder(1, async () => dirname(dirname(folders[1]))), hasCode('CONFIG_SAVE_FAILED')) }
+  finally { dbBefore.exec('DROP TRIGGER fail_config') }
+  assert.equal(service.getStatus().targets[0].path, folders[0])
+  // Both saved locations may be offline while either one is replaced.
+  renameSync(folders[0], folders[0] + '-offline'); renameSync(folders[1], folders[1] + '-offline')
+  const replacements = [join(dirname(dirname(folders[0])), 'replacement1'), join(dirname(dirname(folders[1])), 'replacement2')]
+  replacements.forEach(path => mkdirSync(path))
+  try {
+    const replaced = await service.chooseFolder(1, async () => replacements[0])
+    assert.equal(replaced.targets[0].path, join(replacements[0], 'HromadaHR-Backups'))
+    assert.equal(replaced.targets[1].available, false)
+    const both = await service.chooseFolder(2, async () => replacements[1])
+    assert.ok(both.targets.every(target => target.available))
+  } finally {
+    renameSync(folders[0] + '-offline', folders[0]); renameSync(folders[1] + '-offline', folders[1])
+  }
+  await service.chooseFolder(1, async () => folders[0])
+  await service.chooseFolder(2, async () => folders[1])
   const db = storage.getDatabase()
   db.pragma('wal_autocheckpoint=0')
   db.exec("CREATE TABLE test_payload(id INTEGER PRIMARY KEY, text TEXT); INSERT INTO test_payload VALUES (1,'WAL data')")
@@ -110,17 +139,27 @@ temporaryTest('online backup includes committed WAL data and publishes only comp
 
 
 
-temporaryTest('rotation retains 14 verified automatic copies, all manual copies, and unrelated files', async ({ service, configure, folders, clock }) => {
+temporaryTest('rotation retains 30 verified automatic copies, all manual copies, and unrelated files', async ({ service, configure, folders, clock }) => {
   await configure()
   await service.runManual(); await service.runManual()
+  const manual = copies(folders[0], 'manual')[0]
+  const protectedName = manual.replace('-manual-', '-protect-')
+  copyFileSync(join(folders[0], manual), join(folders[0], protectedName))
+  const damaged = manual.replace('-manual-', '-auto-')
+  copyFileSync(join(folders[0], manual), join(folders[0], damaged))
+  appendFileSync(join(folders[0], damaged), 'corrupt')
   writeFileSync(join(folders[0], 'unrelated.db'), 'keep')
   writeFileSync(join(folders[0], `hromadahr-${randomUUID()}-auto-2020-01-01T00-00-00-000Z-${randomUUID()}.db`), 'keep')
-  for (let index = 0; index < 17; index++) {
+  let oldest
+  for (let index = 0; index < 33; index++) {
     clock.value = new Date(2026, 10, index + 2, 12)
     await service.runAutomatic()
+    if (index === 0) oldest = copies(folders[1], 'auto')[0]
   }
-  assert.equal(copies(folders[1], 'auto').length, 14)
-  assert.equal(copies(folders[0], 'auto').length, 15) // Includes the unrelated namespace.
+  assert.equal(copies(folders[1], 'auto').length, 30)
+  assert.equal(existsSync(join(folders[1], oldest)), false)
+  assert.equal(copies(folders[0], 'auto').length, 32) // Unrelated namespace and damaged snapshot.
+  assert.ok(existsSync(join(folders[0], protectedName))); assert.ok(existsSync(join(folders[0], damaged)))
   for (const folder of folders) assert.equal(copies(folder, 'manual').length, 2)
   assert.equal(readFileSync(join(folders[0], 'unrelated.db'), 'utf8'), 'keep')
 })

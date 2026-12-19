@@ -27,7 +27,7 @@ function setup(getInfo = () => info, allowedUrl = url, personnel) {
       lastAttempt: null, lastSuccess: null, lastKind: null, error: null, fileName: null })),
       busy: false, sameVolume: false, lastRestore: null }),
     chooseFolder: async () => null, chooseRestore: async () => null,
-    saveConfig: async () => { throw new Error('Not selected') }, runManual: async () => { throw new Error('Not configured') },
+    runManual: async () => { throw new Error('Not configured') },
     confirmRestore: async () => { throw new Error('Not selected') },
     retryStorage: async () => ({ state: 'ready', created: false, schemaVersion: 1 }),
   }, () => {}, personnel, { listPeriods: () => [], proposePeriods: () => [], savePeriods: () => [], deletePeriod: () => null })
@@ -102,7 +102,7 @@ test('every backup operation rejects foreign sender, subframe and foreign URL be
   const uuid = '11111111-1111-4111-8111-111111111111'
   const operations = [
     [ipcChannels.backupGetStatus, []], [ipcChannels.backupChooseFolder, [1]],
-    [ipcChannels.backupSaveConfig, [[null, null]]], [ipcChannels.backupRunManual, []],
+    [ipcChannels.backupRunManual, []],
     [ipcChannels.backupChooseRestore, []], [ipcChannels.backupConfirmRestore, [uuid]],
   ]
   for (const [channel, args] of operations) {
