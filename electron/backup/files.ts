@@ -21,6 +21,35 @@ export function pathKey(path: string) {
 function overlaps(a: string, b: string) {
   return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) || b.startsWith(a.endsWith(sep) ? a : a + sep)
 }
+const backupFolderName = 'HromadaHR-Backups'
+export function plannedBackupFolder(parent: string) {
+  const normalized = directory(parent, true)
+  return basename(normalized).toLowerCase() === backupFolderName.toLowerCase() ? normalized : join(normalized, backupFolderName)
+}
+// Validate both final locations before creating either directory.
+export function prepareBackupFolders(folders: [string, string], create: [boolean, boolean], activeFile: string) {
+  const paths = folders.map((folder, index) => {
+    try {
+      const entry = lstatSync(folder)
+      if (!entry.isDirectory() || entry.isSymbolicLink()) throw new BackupError('INVALID_FOLDERS')
+      return directory(folder)
+    } catch (error) {
+      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') || !create[index]) throw error
+      return join(directory(dirname(folder)), basename(folder))
+    }
+  }) as [string, string]
+  const keys = paths.map(pathKey)
+  const active = pathKey(realpathSync.native(dirname(activeFile)))
+  if (overlaps(keys[0], keys[1]) || keys.some(key => overlaps(key, active))) throw new BackupError('INVALID_FOLDERS')
+  paths.forEach((path, index) => {
+    if (!create[index]) return
+    try { mkdirSync(path) } catch (error) {
+      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error
+    }
+    if (lstatSync(path).isSymbolicLink()) throw new BackupError('INVALID_FOLDERS')
+  })
+  return validateFolders(paths, activeFile)
+}
 export function directory(path: string, writeProbe = false) {
   if (!isAbsolute(path) || !statSync(path).isDirectory()) throw new BackupError('INVALID_FOLDERS')
   const normalized = realpathSync.native(path)

@@ -454,3 +454,7 @@ HromadaAID `server-manager/src/BackupManagement.tsx` перевірено read-o
 ## 13.4 — Про програму та історія версій
 
 HromadaAID `src/SettingsPage.tsx`, `src/components/ReleaseHistoryModal.tsx`, `src/components/ReleaseUpdateDetails.tsx`, `src/styles.css` перевірено read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Адаптовано композицію About, список версій, область опису й безпечне текстове представлення ReleaseNotes. Мережеве оновлення та історію AID виключено. Реалізовано локальний Modal HR.
+
+## 13.5.4 — Журнал резервування
+
+Джерело server-manager/src/BackupManagement.tsx, SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9 перевірено read-only. Враховано розділення вибору файла та дій із каталогом. Таблицю реалізовано чинним DictionaryTable HR; серверні механізми несумісні й не переносилися.

@@ -40,7 +40,7 @@ if (!process.versions.electron) {
       await storage.initializeSafely(() => file)
       assert.equal(storage.getStatus().state, 'ready')
       service = new BackupService(storage)
-      const folders = [join(root, 'one'), join(root, 'two')]; folders.forEach(folder => mkdirSync(folder))
+      const folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups')]; folders.forEach(folder => mkdirSync(folder, { recursive: true }))
       const picks = []
       for (const slot of [1, 2]) picks.push(await service.chooseFolder(slot, async () => folders[slot - 1]))
       await service.saveConfig(picks.map(pick => pick.token))

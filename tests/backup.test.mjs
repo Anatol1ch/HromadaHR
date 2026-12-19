@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { Storage, openStorageSafely, storagePath } from '../dist-electron/electron/storage/index.js'
 import { migrations } from '../dist-electron/electron/storage/migrations.js'
 import { inspectDatabase } from '../dist-electron/electron/storage/validation.js'
 import { BackupService, localDay } from '../dist-electron/electron/backup/service.js'
-import { validateFolders } from '../dist-electron/electron/backup/files.js'
+import { plannedBackupFolder, prepareBackupFolders, validateFolders } from '../dist-electron/electron/backup/files.js'
+import { backupJournal } from '../dist-electron/shared/backupJournal.js'
 import { beginReplacement, restoreFiles } from '../dist-electron/electron/backup/recovery.js'
 import { PersonnelService } from '../dist-electron/electron/personnel/service.js'
 
@@ -23,11 +24,11 @@ function temporaryTest(name, run) {
     await storage.initializeSafely(() => file)
     assert.equal(storage.getStatus().state, 'ready')
     const service = new BackupService(storage, () => new Date(clock.value))
-    const folders = [join(root, 'first'), join(root, 'second')]
-    folders.forEach(path => mkdirSync(path))
+    const folders = [join(root, 'first', 'HromadaHR-Backups'), join(root, 'second', 'HromadaHR-Backups')]
+    folders.forEach(path => mkdirSync(dirname(path), { recursive: true }))
     const configure = async () => {
-      const first = await service.chooseFolder(1, async () => folders[0])
-      const second = await service.chooseFolder(2, async () => folders[1])
+      const first = await service.chooseFolder(1, async () => dirname(folders[0]))
+      const second = await service.chooseFolder(2, async () => dirname(folders[1]))
       return service.saveConfig([first.token, second.token])
     }
     try { await run({ root, file, storage, service, clock, folders, configure }) }
@@ -40,6 +41,22 @@ function temporaryTest(name, run) {
 }
 const copies = (folder, kind) => readdirSync(folder).filter(name => name.includes(`-${kind}-`) && name.endsWith('.db'))
 
+test('journal links only unique published snapshots and retains unlinked files and events', () => {
+  const event = (snapshotName, extra = {}) => ({ time: '2026-12-01T10:00:00.000Z', operation: 'manual',
+    result: 'success', slot: null, code: null, snapshotId: 'a'.repeat(64), snapshotName, ...extra })
+  const copy = (id, snapshotName) => ({ id, snapshotName, time: '2026-12-01T09:00:00.000Z',
+    kind: 'manual', slot: 1, available: true, locations: [1, 2] })
+  const rows = backupJournal([event('exact'), event(undefined), event('ambiguous'), event('missing'),
+    event('exact', { duplicate: true })], [copy('one', 'exact'), copy('two', 'ambiguous'),
+    copy('three', 'ambiguous'), copy('orphan', undefined)])
+  assert.equal(rows.find(row => row.key === 'event-0').copy.id, 'one')
+  for (const index of [1, 2, 3, 4]) assert.equal(rows.find(row => row.key === 'event-' + index).copy, undefined)
+  for (const id of ['two', 'three', 'orphan']) assert.ok(rows.some(row => row.key === 'copy-' + id))
+  const repeated = backupJournal([event('exact'), event('exact')], [copy('one', 'exact')])
+  assert.ok(repeated.filter(row => row.event).every(row => !row.copy))
+  assert.ok(repeated.some(row => row.key === 'copy-one'))
+})
+
 
 
 
@@ -47,6 +64,22 @@ const copies = (folder, kind) => readdirSync(folder).filter(name => name.include
 
 
 temporaryTest('online backup includes committed WAL data and publishes only complete verified snapshots', async ({ storage, service, configure, folders, file }) => {
+  assert.equal(plannedBackupFolder(dirname(folders[0])), folders[0])
+  const first = await service.chooseFolder(1, async () => dirname(folders[0]))
+  const second = await service.chooseFolder(2, async () => dirname(folders[1]))
+  assert.equal(first.path, folders[0]); assert.equal(second.path, folders[1])
+  assert.equal(existsSync(folders[0]), false) // Selection does not create the folder.
+  await assert.rejects(service.saveConfig([first.token, first.token]), hasCode('INVALID_SELECTION'))
+  assert.throws(() => prepareBackupFolders([folders[0], folders[0]], [true, true], file), hasCode('INVALID_FOLDERS'))
+  assert.throws(() => prepareBackupFolders([join(dirname(file), 'HromadaHR-Backups'), folders[1]], [true, true], file), hasCode('INVALID_FOLDERS'))
+  assert.throws(() => prepareBackupFolders([dirname(folders[0]), folders[0]], [false, true], file), hasCode('INVALID_FOLDERS'))
+  assert.equal(existsSync(folders[0]), false)
+  await service.saveConfig([first.token, second.token])
+  assert.equal(plannedBackupFolder(folders[0]), folders[0]) // No repeated nesting.
+  assert.deepEqual(prepareBackupFolders(folders, [true, true], file).paths, folders) // Reuse.
+  assert.throws(() => plannedBackupFolder(file + '.missing'))
+  assert.throws(() => plannedBackupFolder(file)) // A file cannot be selected as a folder.
+  assert.throws(() => prepareBackupFolders([join(folders[0], 'missing', 'child'), folders[1]], [true, true], file))
   await configure()
   const db = storage.getDatabase()
   db.pragma('wal_autocheckpoint=0')
@@ -54,6 +87,8 @@ temporaryTest('online backup includes committed WAL data and publishes only comp
   assert.ok(statSync(file + '-wal').size > 0)
   const result = await service.runManual()
   assert.ok(result.targets.every(target => !target.error))
+  const journal = backupJournal(service.getHistory().events, (await service.listCopies()).copies)
+  assert.ok(journal.some(row => row.event?.operation === 'manual' && row.copy?.locations.length === 2))
   for (const folder of folders) {
     assert.equal(readdirSync(folder).some(name => name.includes('partial')), false)
     const copy = join(folder, copies(folder, 'manual')[0])

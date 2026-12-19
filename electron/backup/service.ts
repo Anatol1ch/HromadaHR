@@ -11,7 +11,7 @@ import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmdirSync,
 import type { BackupSlot, BackupStatus, BackupTarget, FolderSelection, RestoreSelection } from '../../shared/backup.js'
 import type { Storage } from '../storage/index.js'
 import { inspectDatabase } from '../storage/validation.js'
-import { BackupError, directory, pathKey, rotateAutomatic, sameFile, snapshot, syncFile, validateDestination, validateFolders } from './files.js'
+import { BackupError, directory, pathKey, plannedBackupFolder, prepareBackupFolders, rotateAutomatic, sameFile, snapshot, syncFile, validateDestination, validateFolders } from './files.js'
 import { beginEmergencyReplacement, beginReplacement, preserveDamagedSet, recoverInterruptedRestore, restoreFiles } from './recovery.js'
 import { storageErrorCode } from '../storage/errors.js'
 
@@ -38,7 +38,7 @@ export class BackupService {
   constructor(private storage: Storage, private now: () => Date = () => new Date(),
     private history = new BackupHistoryStore(() => join(dirname(storage.getFile()), 'backup-history.json'))) {}
   getHistory = () => this.history.get()
-  private record(operation: BackupEvent['operation'], result: BackupEvent['result'], slot: BackupSlot | null = null, code: BackupEvent['code'] = null, detail: Pick<BackupEvent, 'locations' | 'snapshotId' | 'duplicate'> = {}) {
+  private record(operation: BackupEvent['operation'], result: BackupEvent['result'], slot: BackupSlot | null = null, code: BackupEvent['code'] = null, detail: Pick<BackupEvent, 'locations' | 'snapshotId' | 'snapshotName' | 'duplicate'> = {}) {
     try { this.history.append({ time: this.now().toISOString(), operation, slot, result, code, ...detail }) } catch { /* Diagnostics must never affect the operation. */ }
   }
   isBusy() { return this.busy }
@@ -88,7 +88,7 @@ export class BackupService {
       const path = await pick()
       if (!path) return null
       let normalized: string
-      try { normalized = directory(path, true) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
+      try { normalized = plannedBackupFolder(path) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
       const selection = { token: randomUUID(), path: normalized, expires: this.now().getTime() + 10 * 60 * 1000 }
       this.folders.set(slot, selection)
       return { token: selection.token, path: selection.path }
@@ -106,7 +106,7 @@ export class BackupService {
       })
       if (!paths[0] || !paths[1]) throw new BackupError('NOT_CONFIGURED')
       let validated: ReturnType<typeof validateFolders>
-      try { validated = validateFolders(paths as [string, string], this.storage.getFile()) }
+      try { validated = prepareBackupFolders(paths as [string, string], [tokens[0] !== null, tokens[1] !== null], this.storage.getFile()) }
       catch (error) { throw error instanceof BackupError ? error : new BackupError('FOLDER_UNAVAILABLE') }
       const db = this.db()
       db.transaction(() => {
@@ -222,7 +222,7 @@ export class BackupService {
         const successes = locations.filter(item => item.result === 'success').length
         this.lastBackup = { time: now.toISOString(), result: successes === 2 ? 'success' : successes === 1 ? 'partial' : 'error', copies: successes }
         this.record(kind, this.lastBackup.result, null,
-          locations.find(item => item.code)?.code ?? null, { locations, ...(name ? { snapshotId: backupName(name)!.id } : {}), duplicate })
+          locations.find(item => item.code)?.code ?? null, { locations, ...(name ? { snapshotId: backupName(name)!.id, snapshotName: name } : {}), duplicate })
       } finally {
         if (temporary) {
           // Only this cycle's private scratch files; never destination backups.

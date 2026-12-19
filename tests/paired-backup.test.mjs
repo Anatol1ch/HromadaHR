@@ -32,13 +32,13 @@ if (!process.versions.electron) {
     const { inspectDatabase } = await import('../dist-electron/electron/storage/validation.js')
     const { BackupHistoryStore } = await import('../dist-electron/electron/backup/history.js')
     const { backupName } = await import('../dist-electron/electron/backup/names.js')
-    const storage = new Storage(), file = join(root, 'data', 'app.db'), folders = [join(root, 'one'), join(root, 'two')]
+    const storage = new Storage(), file = join(root, 'data', 'app.db'), folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups')]
     let service, clock = new Date(2026, 10, 4, 12)
     const names = folder => readdirSync(folder).filter(name => name.endsWith('.db'))
     try {
       await storage.initializeSafely(() => file)
       service = new BackupService(storage, () => new Date(clock))
-      folders.forEach(folder => mkdirSync(folder))
+      folders.forEach(folder => mkdirSync(folder, { recursive: true }))
       const picks = []
       for (const slot of [1, 2]) picks.push(await service.chooseFolder(slot, async () => folders[slot - 1]))
       await service.saveConfig(picks.map(pick => pick.token))

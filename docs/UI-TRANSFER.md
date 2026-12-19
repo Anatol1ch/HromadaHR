@@ -1177,3 +1177,7 @@ Read-only перевірено HromadaAID `src/SettingsPage.tsx`, `src/component
 ## 13.5.2 — Кольори та контрольні елементи
 
 Локально уточнено поверхні статусу й шляхів, семантичні бейджі, інтегровані іконкові кнопки та короткі роздільники. Попередження використовує спільний Alert і чинні токени HR.
+
+## 13.5.4 — Журнал резервування
+
+Повторно використано компоненти HromadaHR DictionaryTable, RegistryActionButton, Modal та Alert. HromadaAID server-manager/src/BackupManagement.tsx перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Серверні операції й авторизацію не переносили. Композицію адаптовано до локального журналу HR.

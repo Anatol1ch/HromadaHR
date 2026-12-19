@@ -22,7 +22,7 @@ export interface BackupStatus {
 }
 export interface FolderSelection { token: string; path: string }
 export interface RestoreSelection { token: string; fileName: string; schemaVersion: number }
-export interface AvailableBackup { id: string; time: string; kind: 'auto' | 'manual'; slot: BackupSlot; available: boolean; locations: BackupSlot[] }
+export interface AvailableBackup { id: string; time: string; kind: 'auto' | 'manual'; slot: BackupSlot; available: boolean; locations: BackupSlot[]; snapshotName?: string }
 export interface AvailableBackups { copies: AvailableBackup[]; targets: { slot: BackupSlot; available: boolean }[]; limited: boolean }
 export interface BackupApi {
   listCopies(): Promise<import('./ipc.js').IpcResult<AvailableBackups>>

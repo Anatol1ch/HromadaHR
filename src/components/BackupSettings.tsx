@@ -6,8 +6,7 @@ import { backupOverview } from '../backup/presentation'
 import { formatDateTime } from '../lib/dates'
 import Alert from './Alert'
 import AsyncActionButton from './AsyncActionButton'
-import BackupCopies from './BackupCopies'
-import BackupHistory from './BackupHistory'
+import BackupJournal from './BackupJournal'
 import Modal from './Modal'
 import { notifySystemToast } from './SystemToastHost'
 
@@ -228,15 +227,12 @@ export default function BackupSettings({ onStateChange, onRequestRestore, onRest
     </section>
 
     {panel === 'copies' && <Modal title="Резервні копії" headerIcon={<Archive size={20} aria-hidden="true"/>}
-      size="large" className="backup-detail-modal" busy={localBusy} initialFocus="dialog" onClose={closePanel}
+      size="wide" className="backup-detail-modal" busy={localBusy} initialFocus="dialog" onClose={closePanel}
       footer={<div className="backup-modal-actions"><button type="button" className="secondary-button" disabled={localBusy} onClick={closePanel}>Закрити</button></div>}>
       {errorFor('copies')}
-      <p className="backup-detail-note">Остання успішна копія · {overview.lastSuccess ? formatDateTime(overview.lastSuccess) : 'Ще немає'}</p>
-      <p className="backup-detail-note">Ротація зберігає 14 останніх автоматичних копій. Ручні копії зберігаються без автоматичного видалення.</p>
       {dirty && <Alert variant="warning">Збережіть або скасуйте зміни місць зберігання перед відновленням.</Alert>}
-      <BackupCopies busy={busy || statusError || dirty} revision={status?.lastBackup?.time ? Date.parse(status.lastBackup.time) : 0}
+      <BackupJournal busy={busy || statusError || dirty} revision={JSON.stringify([status?.lastBackup?.time, status?.targets.map(target => target.path)])}
         choosing={action === 'choose'} onSelect={selectCopy} onChoose={chooseRestore}/>
-      <BackupHistory/>
     </Modal>}
     {restore && <Modal title="Відновлення з резервної копії" headerIcon={<ShieldAlert size={20} aria-hidden="true"/>}
       className="backup-restore-modal" busy={localBusy} returnFocus={restoreOpener.current}

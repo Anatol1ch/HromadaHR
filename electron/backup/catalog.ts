@@ -75,9 +75,10 @@ export class BackupCatalog {
               copies.find(copy => copy.id === groupId)!.locations.push(slot)
             } else {
               keys.set(key, entry.id); groups.set(entry.id, [entry])
-              copies.push({ id: entry.id, slot, kind: candidate.kind, time: candidate.time, available: true, locations: [slot] })
+              copies.push({ id: entry.id, slot, kind: candidate.kind, time: candidate.time, available: true, locations: [slot],
+                ...(digest ? { snapshotName: candidate.name } : {}) })
             }
-          } catch { /* Unknown, inaccessible or changing files are not selectable. */ }
+          } catch { limited = true /* Unknown, inaccessible or changing files are not selectable. */ }
         }
         targets.push({ slot, available: true })
       } catch { targets.push({ slot, available: false }) }

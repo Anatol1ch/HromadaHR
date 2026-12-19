@@ -185,20 +185,24 @@
 .backup-management-row:disabled { cursor:default; opacity:.65; }
 .backup-detail-content { display:grid; gap:var(--space-2); min-width:0; }
 .backup-detail-heading { margin:0; color:var(--color-text-control); font-size:15px; font-weight:650; }
-.backup-history-section { margin-top:var(--space-3); padding-top:var(--space-3); border-top:1px solid var(--border-surface); }
-.backup-copies-scroll { max-height:min(32vh, 320px); overflow:auto; min-width:0; }
-.backup-copies-scroll .dictionary-table-wrap { overflow:visible; min-width:560px; }
-.backup-copies-scroll thead { position:sticky; top:0; z-index:1; background:var(--surface-panel); }
-.backup-detail-note { margin:0; color:var(--color-text-secondary); font-size:12px; line-height:1.45; }
-.backup-detail-toolbar, .backup-modal-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); min-width:0; }
+.backup-modal-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-2); min-width:0; }
 .backup-restore-details { display:grid; gap:8px; margin:0; }
 .backup-restore-details dt { color:var(--color-text-secondary); font-size:12px; }
 .backup-restore-details dd { margin:3px 0 0; color:var(--color-text); font-size:14px; overflow-wrap:anywhere; }
-.backup-history-table { min-width:560px; }
-.backup-event-result.success { color:var(--feedback-success-text); }
-.backup-event-result.error { color:var(--feedback-error-text); }
-.backup-event-result.partial { color:var(--feedback-warning-text); }
-.backup-event-result.cancelled { color:var(--color-text-secondary); }
+.backup-journal, .backup-journal-list { display:grid; gap:var(--space-3); min-width:0; }
+.backup-journal-list .dictionary-table-wrap { max-height:min(52vh, 460px); overflow:auto; }
+.backup-journal-table { min-width:600px; text-align:center; }
+.backup-journal-table thead { position:sticky; top:0; z-index:1; }
+.backup-journal-table th, .backup-journal-table td { text-align:center; }
+.backup-journal-table th { position:relative; }
+.backup-journal-table th:not(:last-child)::after { content:""; position:absolute; right:0; top:25%; height:50%; width:1px; background:var(--border-surface); }
+.backup-journal-result { display:inline-flex; align-items:center; padding:2px var(--space-2); border:1px solid var(--border-surface); border-radius:999px; background:var(--surface-panel); font-weight:600; }
+.backup-journal-result[data-result="success"] { color:var(--feedback-success-text); background:var(--feedback-success-bg); border-color:var(--feedback-success-border); }
+.backup-journal-result[data-result="partial"] { color:var(--feedback-warning-text); background:var(--feedback-warning-bg); border-color:var(--feedback-warning-border); }
+.backup-journal-result[data-result="error"] { color:var(--feedback-error-text); background:var(--feedback-error-bg); border-color:var(--feedback-error-border); }
+.backup-journal-file { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-card); background:var(--surface-panel); }
+.backup-journal-file strong { flex:1; min-width:0; color:var(--color-text-control); font-size:14px; }
+@media (max-width:480px) { .backup-journal-file { flex-wrap:wrap; } }
 .app-modal:is(.backup-detail-modal,.backup-restore-modal) .app-modal-content { min-width:0; }
 :root body .app-modal.backup-detail-modal:focus { outline:none; }
 @container backup-settings (max-width:480px) {
