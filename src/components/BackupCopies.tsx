@@ -33,6 +33,7 @@ export default function BackupCopies({ busy, revision, onSelect, onChoose, choos
     return () => { request.current++ }
   }, [revision, refresh])
   return <div className="backup-detail-content" aria-busy={loading}>
+    <h3 className="backup-detail-heading">Наявні копії</h3>
     <div className="backup-detail-toolbar">
       <button type="button" className="secondary-button" disabled={busy || loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw size={16} aria-hidden="true"/>Оновити</button>
       <AsyncActionButton className="secondary-button" disabled={busy} pending={choosing} pendingLabel="Вибираємо…" label="Вибрати файл…" icon={<FolderOpen size={16} aria-hidden="true"/>} onClick={onChoose}/>
@@ -42,12 +43,12 @@ export default function BackupCopies({ busy, revision, onSelect, onChoose, choos
     {data?.targets.some(target => !target.available) && <Alert variant="warning">Не всі теки налаштовані або доступні. Перелік може бути неповним.</Alert>}
     {data?.limited && <Alert variant="info">Показано до 100 копій із кожної теки. Іншу копію можна вибрати з файла.</Alert>}
     {!loading && !error && data && !data.copies.length && <p className="backup-detail-note">Наявних копій у доступних активних теках немає.</p>}
-    {!!data?.copies.length && <DictionaryTable label="Резервні копії" className="backup-history-table"
+    {!!data?.copies.length && <div className="backup-copies-scroll"><DictionaryTable label="Резервні копії" className="backup-history-table"
       columns={[{ label: 'Дата й час', width: '30%' }, { label: 'Тип', width: '22%' }, { label: 'Зберігання', width: '25%' }, { label: 'Дії', width: '23%' }]}>
       {data.copies.map(copy => <tr key={copy.id}><td><time dateTime={copy.time}>{formatDateTime(copy.time)}</time></td><td>{copy.kind === 'auto' ? 'Автоматична' : 'Ручна'}</td>
         <td>{copy.available ? (copy.locations.length === 2 ? 'Обидва місця' : copy.locations[0] === 1 ? 'Основне місце' : 'Додаткове місце') : 'Недоступна'}</td>
         <td><button type="button" className="secondary-button" disabled={busy || loading || !copy.available || !!error} onClick={() => onSelect(copy.id)} tabIndex={-1}><RotateCcw size={16} aria-hidden="true"/>Відновити</button></td></tr>)}
-    </DictionaryTable>}
+    </DictionaryTable></div>}
     <p className="backup-detail-note">Повна перевірка копії виконується перед відновленням.</p>
   </div>
 }

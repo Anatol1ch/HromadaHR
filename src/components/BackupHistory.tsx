@@ -27,7 +27,8 @@ export default function BackupHistory() {
   }, [])
   const rows = history?.events.filter(event => filter === 'all' || event.result === filter || (filter === 'error' && event.result === 'partial')) ?? []
   const visible = expanded ? rows : rows.slice(0, 5)
-  return <section className="backup-detail-content" aria-label="Журнал операцій">
+  return <section className="backup-detail-content backup-history-section" aria-label="Журнал операцій">
+    <h3 className="backup-detail-heading">Останні операції</h3>
     <div className="backup-detail-toolbar"><span className="backup-detail-note">Результат операції</span>
       <Select label="Фільтр історії резервування" value={filter} onChange={setFilter} advanceOnSelect={false}
         options={[{ value: 'all', label: 'Усі' }, { value: 'success', label: 'Успішні' }, { value: 'error', label: 'Помилки' }]}/>
