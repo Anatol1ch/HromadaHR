@@ -31,16 +31,19 @@ export function primaryFields(scope: HTMLElement): HTMLElement[] {
 export function advanceField(from: HTMLElement) {
   const scope = activeKeyboardScope()
   const region = from.closest<HTMLFormElement>('form')
-  if (!region || !scope.contains(from) || !isAvailable(from)) return
+  if (!region || !scope.contains(from) || !isAvailable(from)) return null
   const fields = primaryFields(region)
   const index = fields.indexOf(from)
-  if (index < 0) return
+  if (index < 0) return null
   const submit = extendedNavigationEnabled() && region instanceof HTMLFormElement
     ? Array.from(region.elements).find((element): element is HTMLElement =>
       element instanceof HTMLElement && scope.contains(element) && isAvailable(element) &&
       element.matches('button[type="submit"], button:not([type]), input[type="submit"]'))
     : undefined
-  ;(fields[index + 1] ?? submit ?? from).focus()
+  const target = fields[index + 1] ?? submit ?? (extendedNavigationEnabled() ? null : from)
+  if (!target || target === from) return null
+  target.focus()
+  return target
 }
 
 /** Enter advances only within an actual form; the rest of the application keeps native behavior. */
@@ -53,7 +56,9 @@ export function advanceFormFieldOnEnter(event: ReactKeyboardEvent<HTMLFormElemen
   // Never let an input implicitly submit, including repeats or readonly fields.
   event.preventDefault()
   if (event.repeat || target.readOnly || target.disabled || target.getAttribute('aria-expanded') === 'true') return
-  advanceField(target)
+  const next = advanceField(target)
+  if (!extendedNavigationEnabled() && next && primaryFields(event.currentTarget).includes(next))
+    next.setAttribute('data-keyboard-enter-focus', 'true')
 }
 
 /** Wait for conditional/disabled fields to reflect the newly selected value. */

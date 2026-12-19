@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FolderOpen, RotateCcw } from 'lucide-react'
+import { FileUp, FolderOpen, RotateCcw } from 'lucide-react'
 import type { AvailableBackups } from '../../shared/backup'
 import type { BackupHistory } from '../../shared/backupHistory'
 import { backupJournal } from '../../shared/backupJournal'
@@ -75,7 +75,7 @@ export default function BackupJournal({ busy, revision, choosing, onSelect, onCh
       <span className="settings-row-icon"><FolderOpen size={19} aria-hidden="true"/></span>
       <strong>Відновлення з файла</strong>
       <AsyncActionButton className="secondary-button" disabled={busy} pending={choosing} pendingLabel="Вибираємо…"
-        label="Вибрати файл…" icon={<FolderOpen size={16} aria-hidden="true"/>} onClick={onChoose}/>
+        label="Вибрати файл" icon={<FileUp size={16} aria-hidden="true"/>} onClick={onChoose}/>
     </div>
   </div>
 }

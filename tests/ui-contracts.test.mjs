@@ -23,18 +23,32 @@ test('form-entry keyboard policy and explicit modal owners preserve safe closure
     assert.equal(blocksSequentialTab(key('Tab')), false)
   } finally { keyboardPolicy.mode = mode }
   const previousDocument = globalThis.document
-  let handler, removed = false
+  const listeners = new Map(), removed = []
+  const marker = { removeAttribute: name => assert.equal(name, 'data-keyboard-enter-focus') }
+  const rootAttributes = new Map()
   try {
     globalThis.document = {
-      addEventListener: (type, callback, capture) => { assert.equal(type, 'keydown'); assert.equal(capture, true); handler = callback },
-      removeEventListener: (type, callback, capture) => { assert.equal(type, 'keydown'); assert.equal(callback, handler); assert.equal(capture, true); removed = true }
+      documentElement: { setAttribute: (name, value) => rootAttributes.set(name, value) },
+      querySelectorAll: selector => { assert.equal(selector, '[data-keyboard-enter-focus="true"]'); return [marker] },
+      addEventListener: (type, callback, capture) => { assert.equal(capture, true); listeners.set(type, callback) },
+      removeEventListener: (type, callback, capture) => { assert.equal(capture, true); assert.equal(callback, listeners.get(type)); removed.push(type) }
     }
     const uninstall = installKeyboardPolicy()
+    assert.equal(rootAttributes.get('data-keyboard-navigation'), 'form-entry')
     let prevented = 0
-    handler({ ...key('Tab'), preventDefault: () => prevented++ })
-    handler({ ...key('z', { ctrlKey: true }), preventDefault: () => prevented++ })
+    listeners.get('keydown')({ ...key('Tab'), preventDefault: () => prevented++ })
+    listeners.get('keydown')({ ...key('z', { ctrlKey: true }), preventDefault: () => prevented++ })
     assert.equal(prevented, 1)
-    uninstall(); assert.equal(removed, true)
+    let cleared = 0
+    marker.removeAttribute = () => cleared++
+    listeners.get('pointerdown')()
+    listeners.get('focusin')()
+    listeners.get('focusout')()
+    assert.equal(cleared, 3)
+    keyboardPolicy.mode = 'standard'
+    assert.equal(rootAttributes.get('data-keyboard-navigation'), 'standard')
+    keyboardPolicy.mode = mode
+    uninstall(); assert.deepEqual(removed.sort(), ['focusin', 'focusout', 'keydown', 'pointerdown'])
   } finally { if (previousDocument === undefined) delete globalThis.document; else globalThis.document = previousDocument }
   const guards = createCloseGuards()
   const parent = ownerLayer({ dirty: true, busy: false }, { isConnected: true })
