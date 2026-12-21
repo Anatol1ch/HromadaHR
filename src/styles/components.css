@@ -320,7 +320,7 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 }
 @media (prefers-reduced-motion: reduce) { .calendar-popover:popover-open { animation: none; } }
 @media screen {
-  .ui-skeleton { display: block; min-width: 0; border-radius: var(--radius-control); background: var(--surface-panel); animation: skeleton-pulse var(--motion-duration-skeleton) ease-in-out infinite; }
+  .ui-skeleton { display: block; min-width: 0; border-radius: var(--radius-control); background: color-mix(in srgb,var(--surface-panel) 72%,var(--border-standard)); animation: skeleton-pulse var(--motion-duration-skeleton) ease-in-out infinite; }
   .ui-skeleton-table { display: grid; gap: 0; overflow: hidden; min-width: 0; border: 1px solid var(--border-surface); border-radius: var(--radius-panel); background: var(--surface-card); }
   .ui-skeleton-table-head, .ui-skeleton-table-row { display: grid; align-items: center; gap: var(--space-3); min-width: 0; padding: 0 var(--space-4); }
   .ui-skeleton-table-head { min-height: 43px; background: var(--surface-table-registry); }
@@ -344,7 +344,7 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 @keyframes backdrop-exit { from { opacity:1; } to { opacity:0; } }
 @keyframes modal-enter { from { opacity:0; transform:translateY(4px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
 @keyframes modal-exit { from { opacity:1; transform:translateY(0) scale(1); } to { opacity:0; transform:translateY(2px) scale(.98); } }
-@keyframes skeleton-pulse { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+@keyframes skeleton-pulse { 0%, 100% { opacity: .76; } 50% { opacity: 1; } }
 @keyframes formation-spin { to { transform: rotate(360deg); } }
 /* HromadaHR backup/recovery layout (no business logic). */
 .recovery-screen { min-height: 100vh; display: grid; place-items: center; padding: var(--space-6); background: var(--surface-app); }
@@ -513,6 +513,55 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   gap: var(--space-4);
   min-width: 0;
 }
+.workspace-skeleton { display:grid; gap:var(--space-4); min-width:0; }
+.workspace-skeleton-content { display:grid; gap:var(--space-4); min-width:0; }
+.workspace-skeleton-documents { gap:0; }
+.skeleton-overview { display:grid; gap:var(--space-4); min-width:0; }
+.skeleton-overview .control-metric-card { cursor:default; }
+.skeleton-metric-icon { width:30px; height:30px; border-radius:var(--radius-control); }
+.skeleton-metric-label { width:min(100%,94px); height:12px; margin-bottom:5px; }
+.skeleton-metric-value { width:32px; height:19px; }
+.skeleton-overview-registry { overflow:hidden; }
+.skeleton-overview-registry .control-overview-controls { border-bottom:1px solid var(--border-surface); }
+.skeleton-overview-registry .skeleton-toolbar { padding:var(--space-4) 0 0; border-top:1px solid var(--border-surface); }
+.skeleton-overview-registry .control-register-panel-content { overflow:hidden; }
+.skeleton-state-tab { width:104px; height:38px; }
+.skeleton-overview-registry .ui-skeleton-table { min-width:920px; }
+.skeleton-documents { gap:var(--space-3); }
+.skeleton-documents .settings-section-nav { min-height:42px; }
+.skeleton-document-tab { flex:1 1 0; height:32px; }
+.skeleton-register-panel { padding:22px; }
+.skeleton-register-panel .journal-registry-heading { align-items:center; margin-bottom:var(--space-3); }
+.skeleton-section-title { width:min(100%,220px); height:20px; }
+.skeleton-count { width:42px; height:16px; }
+.skeleton-register-panel .skeleton-toolbar { margin-bottom:var(--space-3); padding:0; }
+.skeleton-register-panel .ui-skeleton-table { min-width:1100px; }
+.skeleton-employees .skeleton-employee-panel { padding:22px; }
+.skeleton-employee-panel .skeleton-toolbar { padding:0; margin-bottom:var(--space-3); }
+.skeleton-employee-panel .ui-skeleton-table { min-width:850px; }
+.skeleton-employees .employee-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); }
+.skeleton-employees .employee-summary-card { min-height:48px; }
+.skeleton-summary-label { width:min(70%,120px); height:14px; }
+.skeleton-summary-value { width:28px; height:26px; }
+.skeleton-dictionaries { gap:var(--space-4); }
+.skeleton-dictionaries .settings-section-nav { min-height:42px; }
+.skeleton-dictionary-tab { flex:1 1 0; height:32px; }
+.skeleton-dictionary-panel { padding:22px; }
+.skeleton-dictionary-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3); }
+.skeleton-dictionary-heading .skeleton-control { flex:none; width:120px; }
+.skeleton-dictionary-panel .ui-skeleton-table { min-width:640px; }
+.skeleton-home-heading { display:grid; grid-template-columns:130px minmax(0,1fr); align-items:center; min-height:180px; border:1px solid var(--border-surface); border-radius:var(--radius-card); background:var(--surface-card); }
+.ui-skeleton.skeleton-home-copy { width:min(100%,380px); height:54px; }
+.modal-skeleton-settings .settings-content { display:grid; align-content:start; gap:var(--space-4); }
+.skeleton-settings-group { padding:0; }
+.skeleton-settings-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); min-height:66px; padding:12px 14px; }
+.skeleton-settings-row + .skeleton-settings-row { border-top:1px solid var(--border-surface); }
+.skeleton-settings-label { width:min(60%,220px); height:15px; }
+.skeleton-settings-value { width:48px; height:28px; }
+.modal-skeleton-help .support-contact-card { min-height:0; }
+.modal-skeleton-help .support-contact-owner { display:grid; align-content:center; gap:var(--space-2); }
+.skeleton-contact-label { width:80px; height:12px; align-self:center; }
+.skeleton-contact-value { width:100%; height:18px; align-self:center; }
 .skeleton-lines { display: grid; gap: var(--space-2); min-width: 0; }
 .ui-skeleton.skeleton-line-title { width: min(100%, 190px); height: 22px; }
 .ui-skeleton.skeleton-line-short { width: min(100%, 125px); height: 15px; }
@@ -534,4 +583,6 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   .skeleton-toolbar { flex-wrap: wrap; }
   .ui-skeleton.skeleton-search { flex-basis: 100%; }
   .skeleton-home-heading { justify-items: center; }
+  .skeleton-employees .employee-summary-grid { grid-template-columns:minmax(0,1fr); }
+  .skeleton-register-panel, .skeleton-employee-panel, .skeleton-dictionary-panel { padding:14px; }
 }
