@@ -1,6 +1,6 @@
 import { Skeleton } from '../Skeleton'
 import { useEffect, useId, useState, type RefObject } from 'react'
-import { Ban, CircleAlert, Eye, FilterX, ListRestart, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
+import { Ban, CircleAlert, Eye, FilterX, ListRestart, Pencil, Plus, RotateCcw, Trash2, SlidersHorizontal } from 'lucide-react'
 import type { LeaveRecord } from '../../../shared/leave'
 import type { EmployeeCard } from '../../../shared/personnel'
 import type { NavigationGuard } from '../employees/useUnsavedChanges'
@@ -29,7 +29,7 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
   function setFilters(update: (current: LeaveFilters) => LeaveFilters) { if (yearContext) onClearYearContext?.(); setNormalFilters(update(filters)) }
   const globalJournal = !profilePresentation && !employeeId
   const [sort,setSort]=useState<{key:LeaveSortKey;direction:'asc'|'desc'}>({key:'startDate',direction:'desc'})
-  const [action,setAction]=useState<{id:string;kind:'view'|'edit'|'cancel'}|null>(null)
+  const [action,setAction]=useState<{id:string;kind:'view'|'edit'|'cancel'|'restore'|'delete'}|null>(null)
   useEffect(()=>{if(!active){setAction(null)}},[active])
   const scopedRecords = records.filter(record => leaveRecordBelongsToEmployee(record, employeeId))
   const visible=journalRows(scopedRecords,employeeRows,filters,sort.key,sort.direction,!!employeeId,globalJournal || !!yearContext)
@@ -67,7 +67,7 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
     {label:'Номер розпорядження',width:'150px',className:'leave-global-order-number'},
     {label:'Дата розпорядження',width:'134px',className:'leave-global-order-date'},
     {...sortable('status','Статус'),width:'126px',className:'leave-journal-status'},
-    {...actionColumn,width:'116px'},
+    {...actionColumn,width:'154px'},
   ] : [
     ...columns.map(column=>({...sortable(column.key,column.label),className:column.key==='type'?'leave-journal-type':column.key==='startDate'||column.key==='endDate'?'leave-journal-date':column.key==='days'?'leave-journal-days':undefined})),
     {label:'Розпорядження',className:'leave-journal-order'},
@@ -80,6 +80,8 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
     const controls=<div className="registry-row-actions">
       <RegistryActionButton label="Переглянути відпустку" icon={<Eye size={17} aria-hidden="true"/>} onClick={()=>setAction({id:record.id,kind:'view'})}/>
       {record.status==='active'&&<><RegistryActionButton label="Редагувати відпустку" icon={<Pencil size={17} aria-hidden="true"/>} onClick={()=>setAction({id:record.id,kind:'edit'})}/><RegistryActionButton label="Скасувати реєстрацію відпустки" icon={<Ban size={17} aria-hidden="true"/>} destructive onClick={()=>setAction({id:record.id,kind:'cancel'})}/></>}
+      {record.status==='cancelled'&&<RegistryActionButton label="Відновити відпустку" icon={<RotateCcw size={17} aria-hidden="true"/>} onClick={()=>setAction({id:record.id,kind:'restore'})}/>}
+      <RegistryActionButton label="Остаточно видалити відпустку" icon={<Trash2 size={17} aria-hidden="true"/>} destructive onClick={()=>setAction({id:record.id,kind:'delete'})}/>
     </div>
     if(globalJournal) return <tr key={record.id} className={record.status==='cancelled'?'leave-cancelled-row':''}>
       <td className="leave-global-person" title={fullPersonName}>{person&&onOpenEmployee

@@ -48,7 +48,7 @@ test('typed leave IPC validates sender and payloads and completes service roundt
       confirmRestore: () => ({}), retryStorage: () => ({}) }, () => {}, personnel, leave)
   const event = { sender: contents, senderFrame: contents.mainFrame }
   const api = preload(async (channel, ...args) => handlers.get(channel)(event, ...args))
-  assert.deepEqual(Object.keys(api.leave).sort(), ['cancelLeave', 'confirmInitialBalanceComplete', 'deletePeriod', 'getBalances', 'getOmsServiceLeaveProjection', 'getPeriodAttention', 'getRecord', 'getServiceLeaveStart', 'listInitialBalanceReviews', 'listPeriods', 'listRecords', 'listRights', 'proposeAllocation', 'proposeEditAllocation', 'proposePeriods', 'registerLeave', 'savePeriods', 'saveRights', 'saveServiceLeaveStart', 'updateLeave'])
+  assert.deepEqual(Object.keys(api.leave).sort(), ['cancelLeave', 'confirmInitialBalanceComplete', 'deleteLeave', 'deletePeriod', 'getBalances', 'getOmsServiceLeaveProjection', 'getPeriodAttention', 'getRecord', 'getServiceLeaveStart', 'listInitialBalanceReviews', 'listPeriods', 'listRecords', 'listRights', 'proposeAllocation', 'proposeEditAllocation', 'proposePeriods', 'registerLeave', 'restoreLeave', 'savePeriods', 'saveRights', 'saveServiceLeaveStart', 'updateLeave'])
   assert.deepEqual((await api.leave.listInitialBalanceReviews(employee.id)).data, [])
   const initialReview = await api.leave.confirmInitialBalanceComplete(employee.id, 'annual_main')
   assert.equal(initialReview.ok, true)
@@ -170,6 +170,14 @@ test('typed leave IPC validates sender and payloads and completes service roundt
   assert.equal((await api.leave.cancelLeave(created.data.id,2,'Повтор')).data.revision,3)
   assert.equal((await api.leave.getBalances(employee.id)).data[0].availableDays,30)
   assert.equal((await api.leave.deletePeriod(period.id)).error.code,'PERIOD_IN_USE')
+  assert.equal((await api.leave.restoreLeave(created.data.id,2)).error.code,'STALE_REVISION')
+  const restored=await api.leave.restoreLeave(created.data.id,3)
+  assert.equal(restored.ok,true);assert.equal(restored.data.status,'active')
+  assert.deepEqual(restored.data.allocations,cancelled.data.allocations)
+  assert.equal((await api.leave.getBalances(employee.id)).data[0].availableDays,18)
+  assert.equal((await api.leave.deleteLeave(created.data.id,3)).error.code,'STALE_REVISION')
+  assert.equal((await api.leave.deleteLeave(created.data.id,4)).ok,true)
+  assert.equal((await api.leave.getBalances(employee.id)).data[0].availableDays,30)
 
   for (const [channel,args] of [[ipcChannels.leaveGetServiceLeaveStart,[employee.id]],[ipcChannels.leaveSaveServiceLeaveStart,[employee.id,'2025-01-03']],
     [ipcChannels.leaveListRights,[employee.id]],[ipcChannels.leaveSaveRights,[employee.id,[{leaveType:'study_leave',status:'no_right'}]]]]) {

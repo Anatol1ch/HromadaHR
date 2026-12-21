@@ -1205,3 +1205,7 @@ Read-only перевірено HromadaAID `src/SettingsPage.tsx`, `src/component
 ## 13.6 — Прийнята композиція
 
 Замовник прийняв налаштування на SHA `4f226ed9e3ebf00d1928b9a9ec9fc3ae9a765492`. Використані раніше адаптації HromadaAID на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` залишаються зафіксованими вище. Фокус Enter та режим form-entry є локальними рішеннями HR. Адаптивність і рух використовують чинні токени та reduced motion.
+
+## 14.9 — Підтвердження відпусток
+
+Read-only перевірено HromadaAID `src/components/ConfirmDialog.tsx` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Використано локальну композицію підтвердження скасування HromadaHR зі спільними Modal, InfoSection та AsyncActionButton; додатковий діалог AID не переносився.

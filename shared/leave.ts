@@ -72,6 +72,8 @@ export interface LeaveApi {
   saveRights: (employeeId: string, input: LeaveRightInput[]) => Promise<IpcResult<EmployeeLeaveRight[]>>
   getRecord: (id: string) => Promise<IpcResult<LeaveRecord>>
   updateLeave: (input: LeaveUpdate) => Promise<IpcResult<LeaveRecord>>
+  restoreLeave: (id: string, expectedRevision: number) => Promise<IpcResult<LeaveRecord>>
+  deleteLeave: (id: string, expectedRevision: number) => Promise<IpcResult<null>>
   cancelLeave: (id: string, expectedRevision: number, reason: string) => Promise<IpcResult<LeaveRecord>>
   proposeEditAllocation: (id: string, expectedRevision: number, leaveType: PeriodLeaveType, days: number, startDate: string, endDate: string) => Promise<IpcResult<AllocationProposal>>
   registerLeave: (input: LeaveRegistration) => Promise<IpcResult<LeaveRecord>>

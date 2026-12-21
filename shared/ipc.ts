@@ -31,7 +31,7 @@ export const ipcChannels = {
   leaveListInitialBalanceReviews:'leave:listInitialBalanceReviews', leaveConfirmInitialBalanceComplete:'leave:confirmInitialBalanceComplete',
   leaveListRights: 'leave:listRights', leaveSaveRights: 'leave:saveRights',
   leaveGetServiceLeaveStart: 'leave:getServiceLeaveStart', leaveSaveServiceLeaveStart: 'leave:saveServiceLeaveStart',
-  leaveGetRecord: 'leave:getRecord', leaveUpdate: 'leave:updateLeave', leaveCancel: 'leave:cancelLeave',
+  leaveGetRecord: 'leave:getRecord', leaveUpdate: 'leave:updateLeave', leaveCancel: 'leave:cancelLeave', leaveRestore: 'leave:restoreLeave', leaveDelete: 'leave:deleteLeave',
   leaveProposeEditAllocation: 'leave:proposeEditAllocation',
   leaveRegister: 'leave:registerLeave', leaveListRecords: 'leave:listRecords',
   leaveGetBalances: 'leave:getBalances', leaveProposeAllocation: 'leave:proposeAllocation',
@@ -110,6 +110,8 @@ export interface IpcOperations {
   [ipcChannels.leaveSaveServiceLeaveStart]: { args: [string, string | null]; result: string | null }
   [ipcChannels.leaveGetRecord]: { args: [string]; result: LeaveRecord }
   [ipcChannels.leaveUpdate]: { args: [LeaveUpdate]; result: LeaveRecord }
+  [ipcChannels.leaveRestore]: { args: [string, number]; result: LeaveRecord }
+  [ipcChannels.leaveDelete]: { args: [string, number]; result: null }
   [ipcChannels.leaveCancel]: { args: [string, number, string]; result: LeaveRecord }
   [ipcChannels.leaveProposeEditAllocation]: { args: [string, number, PeriodLeaveType, number, string, string]; result: AllocationProposal }
   [ipcChannels.leaveRegister]: { args: [LeaveRegistration]; result: LeaveRecord }

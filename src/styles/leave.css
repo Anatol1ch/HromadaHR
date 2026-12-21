@@ -164,7 +164,7 @@
 
 .leave-global-panel { container:registry-filter-panel / inline-size; display:grid; gap:var(--space-3); min-width:0; }
 .leave-global-panel .journal-registry-heading { align-items:center; margin-bottom:0; }
-.leave-global-table { min-width:1190px; table-layout:fixed; }
+.leave-global-table { min-width:1228px; table-layout:fixed; }
 .leave-global-table :is(th,td) { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .leave-global-table .registry-sort-button { width:100%; min-width:0; }
 .leave-global-table td.leave-global-person { text-align:left; }
@@ -552,3 +552,6 @@
   font-weight:400; font-variant-numeric:tabular-nums;
 }
 .leave-system-placeholder { color:var(--color-text-hint); }
+
+.leave-register-table :is(.employee-actions-heading,.employee-actions-cell) { min-width:152px; }
+.leave-register-table .registry-row-actions { flex-wrap:nowrap; }

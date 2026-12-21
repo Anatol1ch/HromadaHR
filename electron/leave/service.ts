@@ -420,9 +420,11 @@ export class LeaveService {
     if (startDate < hireDate || endDate < startDate) throw new LeaveError('INVALID_ARGUMENTS')
   }
 
-  private validateRegistration(db: Database.Database, value: Omit<LeaveRegistration, 'requestId'>, excludeId: string | null = null) {
+  private validateRegistration(db: Database.Database, value: Omit<LeaveRegistration, 'requestId'>, excludeId: string | null = null, restoring = false) {
     const employee = this.employee(db, value.employeeId)
-    this.checkDates(employee.hireDate, value.startDate, value.endDate)
+    if (restoring) {
+      if (value.startDate < employee.hireDate || value.endDate < value.startDate) throw new LeaveError('INVALID_ARGUMENTS')
+    } else this.checkDates(employee.hireDate, value.startDate, value.endDate)
     const length = calendarDays(value.startDate, value.endDate)
     const limit = specialLeaveLimit(value.leaveType)
     if (length < 1 || (limit === null && (value.usedDays > length ||
@@ -435,7 +437,7 @@ export class LeaveService {
       if (limit !== null) {
         const original = excludeId ? db.prepare<[string], {leaveType:string;startDate:string;endDate:string;usedDays:number;status:string}>(
           'SELECT leave_type AS leaveType,start_date AS startDate,end_date AS endDate,used_days AS usedDays,status FROM leave_records WHERE id=?').get(excludeId) : undefined
-        const unchangedLegacyUse = original?.status === 'active' && original.leaveType === value.leaveType &&
+        const unchangedLegacyUse = (original?.status === 'active' || (restoring && original?.status === 'cancelled')) && original.leaveType === value.leaveType &&
           original.startDate.slice(0,4) === value.startDate.slice(0,4) && original.startDate === value.startDate &&
           original.endDate === value.endDate && original.usedDays === value.usedDays
         const sameSavedYear = original?.leaveType === value.leaveType && original.startDate.slice(0,4) === value.startDate.slice(0,4)
@@ -503,6 +505,31 @@ export class LeaveService {
           value.orderDate, value.durationExplanation, value.grantBasis, record.id, value.expectedRevision)
       this.insertAllocations(db, record.id, value.allocations)
       return this.currentRecord(db, record.id)
+    }).immediate())
+  }
+
+  restoreLeave = (id: string, expectedRevision: number) => {
+    this.parse(schemas.id, id)
+    this.parse(schemas.revision, expectedRevision)
+    return this.run(db => db.transaction(() => {
+      const record = this.currentRecord(db, id)
+      if (record.revision !== expectedRevision || expectedRevision === Number.MAX_SAFE_INTEGER) throw new LeaveError('STALE_REVISION')
+      if (record.status !== 'cancelled') throw new LeaveError('CONFLICT')
+      this.validateRegistration(db, record, id, true)
+      db.prepare(`UPDATE leave_records SET status='active',revision=revision+1,cancelled_at=NULL,cancel_reason=NULL
+        WHERE id=? AND revision=?`).run(id, expectedRevision)
+      return this.currentRecord(db, id)
+    }).immediate())
+  }
+
+  deleteLeave = (id: string, expectedRevision: number) => {
+    this.parse(schemas.id, id)
+    this.parse(schemas.revision, expectedRevision)
+    return this.run(db => db.transaction(() => {
+      const record = this.currentRecord(db, id)
+      if (record.revision !== expectedRevision) throw new LeaveError('STALE_REVISION')
+      db.prepare('DELETE FROM leave_records WHERE id=? AND revision=?').run(id, expectedRevision)
+      return null
     }).immediate())
   }
 

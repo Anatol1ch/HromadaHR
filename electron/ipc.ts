@@ -161,6 +161,8 @@ export function registerIpcHandlers(
   register(ipcChannels.leaveSaveServiceLeaveStart, z.tuple([leaveSchemas.id, leaveSchemas.calendarDate.nullable()]), leaveSchemas.calendarDate.nullable(), ([id,date]) => leave.saveServiceLeaveStart(id,date))
   register(ipcChannels.leaveGetRecord, z.tuple([leaveSchemas.id]), leaveSchemas.record, ([id]) => leave.getRecord(id))
   register(ipcChannels.leaveUpdate, z.tuple([leaveSchemas.leaveUpdate]), leaveSchemas.record, ([input]) => leave.updateLeave(input))
+  register(ipcChannels.leaveRestore, z.tuple([leaveSchemas.id, leaveSchemas.revision]), leaveSchemas.record, ([id, revision]) => leave.restoreLeave(id, revision))
+  register(ipcChannels.leaveDelete, z.tuple([leaveSchemas.id, leaveSchemas.revision]), z.null(), ([id, revision]) => leave.deleteLeave(id, revision))
   register(ipcChannels.leaveCancel, z.tuple([leaveSchemas.id, leaveSchemas.revision, leaveSchemas.cancelReason]),
     leaveSchemas.record, ([id, revision, reason]) => leave.cancelLeave(id, revision, reason))
   register(ipcChannels.leaveProposeEditAllocation,
