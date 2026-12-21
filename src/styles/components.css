@@ -483,9 +483,37 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   border-color:var(--border-standard);
   box-shadow:none;
 }
-:root[data-keyboard-navigation="form-entry"] body .recipient-field :is(input:not(.app-select-validity):not([aria-invalid="true"]),textarea:not([aria-invalid="true"]),.app-select-trigger:not([aria-invalid="true"]))[data-keyboard-enter-focus="true"] {
+:root[data-keyboard-navigation="form-entry"] body form :is(input,textarea,select,button[role="combobox"])[data-keyboard-enter-focus="true"]:focus:not([aria-invalid="true"]) {
+  border-color:var(--border-focus);
+  box-shadow:var(--shadow-focus) !important;
+  outline:none !important;
+}
+/* The directory selector's visible border belongs to its shared wrapper. */
+:root[data-keyboard-navigation="form-entry"] body .employee-select-action:has(.app-select-trigger[data-keyboard-enter-focus="true"]:focus):not(.is-invalid) {
+  border-color:var(--border-focus) !important;
+  box-shadow:var(--shadow-focus) !important;
+}
+:root[data-keyboard-navigation="form-entry"] body .employee-select-action .app-select-trigger[data-keyboard-enter-focus="true"]:focus {
+  box-shadow:none !important;
+}
+:root[data-keyboard-navigation="form-entry"] body .leave-right-switch input[data-keyboard-enter-focus="true"]:focus + span,
+:root[data-keyboard-navigation="form-entry"] body .service-accounting-mode-option:has(> input[data-keyboard-enter-focus="true"]:focus) {
   border-color:var(--border-focus);
   box-shadow:var(--shadow-focus);
+}
+:root[data-keyboard-navigation="form-entry"] body .leave-right-switch input[data-keyboard-enter-focus="true"]:focus + span,
+:root[data-keyboard-navigation="form-entry"] body .service-accounting-mode-option > input[data-keyboard-enter-focus="true"]:focus ~ .service-accounting-radio-indicator {
+  outline:none !important;
+  box-shadow:none !important;
+}
+:root[data-keyboard-navigation="form-entry"] body form :is(input,textarea,select,button[role="combobox"])[data-keyboard-enter-focus="true"]:focus[aria-invalid="true"] {
+  border-color:var(--border-error);
+  box-shadow:var(--shadow-error) !important;
+  outline:none !important;
+}
+:root[data-keyboard-navigation="form-entry"] body .employee-select-action.is-invalid:has(.app-select-trigger[data-keyboard-enter-focus="true"]:focus) {
+  border-color:var(--border-error) !important;
+  box-shadow:var(--shadow-error) !important;
 }
 :root[data-keyboard-navigation="form-entry"] body .app-select-trigger[aria-expanded="true"]:not([data-keyboard-enter-focus="true"]) {
   border-color:var(--border-standard);

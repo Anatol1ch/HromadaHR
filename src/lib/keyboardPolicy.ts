@@ -33,10 +33,12 @@ export function installKeyboardPolicy() {
   document.addEventListener('pointerdown', clearEnterFocus, true)
   document.addEventListener('focusin', clearEnterFocus, true)
   document.addEventListener('focusout', clearEnterFocus, true)
+  document.defaultView?.addEventListener('blur', clearEnterFocus)
   return () => {
     document.removeEventListener('keydown', handle, true)
     document.removeEventListener('pointerdown', clearEnterFocus, true)
     document.removeEventListener('focusin', clearEnterFocus, true)
     document.removeEventListener('focusout', clearEnterFocus, true)
+    document.defaultView?.removeEventListener('blur', clearEnterFocus)
   }
 }
