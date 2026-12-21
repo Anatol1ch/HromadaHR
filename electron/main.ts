@@ -32,7 +32,9 @@ const zoom = new ZoomController(join(app.getPath('userData'), 'interface-setting
 const storage = new Storage()
 const backups = new BackupService(storage)
 let closing = false
-let quitting = false
+let exitRequested = false
+let finalQuitAllowed = false
+let exitBackup: Promise<void> | undefined
 let quitWait: ReturnType<typeof setInterval> | undefined
 let acknowledgeRenderer: () => void
 const rendererMounted = new Promise<void>(resolve => { acknowledgeRenderer = resolve })
@@ -81,7 +83,7 @@ async function createWindow() {
     // A renderer draft or pending operation canceled the quit.
     if (!closing) return
     closing = false
-    quitting = false
+    exitRequested = false
     if (quitWait) { clearInterval(quitWait); quitWait = undefined }
     startBackups()
   })
@@ -96,7 +98,10 @@ async function createWindow() {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.session.setPermissionCheckHandler(() => false)
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
-  window.on('closed', () => { mainWindow = null })
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
+    if (exitRequested) app.quit()
+  })
   try {
     if (isDev) await window.loadURL(devUrl)
     else await window.loadFile(builtFile)
@@ -134,16 +139,24 @@ if (!hasLock) {
     app.quit()
   })
   app.on('before-quit', event => {
+    if (finalQuitAllowed) return
+    event.preventDefault()
+    exitRequested = true
     closing = true
-    if ((startup.isInitializing() || backups.isBusy()) && !quitting) {
-      event.preventDefault()
-      backups.stop()
-      quitWait ??= setInterval(() => {
-        if (!startup.isInitializing() && !backups.isBusy()) {
-          clearInterval(quitWait); quitWait = undefined; quitting = true; app.quit()
-        }
-      }, 100)
-    }
+    backups.stop()
+    if (quitWait) return
+    quitWait = setInterval(() => {
+      if (startup.isInitializing() || backups.isBusy()) return
+      clearInterval(quitWait); quitWait = undefined
+      const window = mainWindow
+      if (window && !window.isDestroyed()) { window.close(); return }
+      if (exitBackup) return
+      exitBackup = (async () => {
+        try { await backups.runOnClose() }
+        catch { console.error('[HromadaHR] Не вдалося завершити резервування перед виходом.') }
+        finally { finalQuitAllowed = true; app.quit() }
+      })()
+    }, 100)
   })
   app.on('will-quit', () => {
     if (quitWait) clearInterval(quitWait)

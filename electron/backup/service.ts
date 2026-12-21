@@ -30,6 +30,8 @@ export class BackupService {
   private catalog = new BackupCatalog()
   private listing: Promise<AvailableBackups> | undefined
   private busy = false
+  private idleWaiters = new Set<() => void>()
+  private shutdownCycle: Promise<BackupStatus | null> | undefined
   private timer: ReturnType<typeof setInterval> | undefined
   private lastRestore: BackupStatus['lastRestore'] = null
   private lastBackup: BackupStatus['lastBackup'] = null
@@ -83,7 +85,11 @@ export class BackupService {
       // Finish an existing read before changing configuration or files.
       if (this.listing) await this.listing.catch(() => undefined)
       return await operation()
-    } finally { this.busy = false }
+    } finally {
+      this.busy = false
+      for (const resolve of this.idleWaiters) resolve()
+      this.idleWaiters.clear()
+    }
   }
 
   async chooseFolder(slot: BackupSlot, pick: () => Promise<string | null>): Promise<BackupStatus | null> {
@@ -111,13 +117,26 @@ export class BackupService {
   }
 
   async runManual() { return this.runCycle('manual') }
+  runOnClose(): Promise<BackupStatus | null> {
+    if (this.shutdownCycle) return this.shutdownCycle
+    this.shutdownCycle = (async () => {
+      while (this.busy) await new Promise<void>(resolve => this.idleWaiters.add(resolve))
+      if (this.storage.getStatus().state !== 'ready') return null
+      const config = this.config()
+      if (!config.folder1 || !config.folder2) return null
+      // This is a distinct trigger. It always snapshots current state and does
+      // not consume or replace the scheduled cycle's daily marker/retry state.
+      return this.runCycle('auto', true)
+    })()
+    return this.shutdownCycle
+  }
   async runAutomatic() {
     if (this.busy || this.storage.getStatus().state !== 'ready') return
     const config = this.config()
     if (!config.folder1 || !config.folder2) return
     return this.runCycle('auto')
   }
-  private async runCycle(kind: 'auto' | 'manual') {
+  private async runCycle(kind: 'auto' | 'manual', shutdown = false) {
     return this.exclusive(async () => {
       const config = this.config()
       if (!config.folder1 || !config.folder2) throw new BackupError('NOT_CONFIGURED')
@@ -125,7 +144,7 @@ export class BackupService {
       const now = this.now()
       const day = localDay(now)
       const rows = db.prepare<[], TargetRow>('SELECT * FROM backup_state ORDER BY slot').all()
-      const due = rows.filter(row => kind === 'manual' || (row.auto_day !== day &&
+      const due = rows.filter(row => shutdown || kind === 'manual' || (row.auto_day !== day &&
         !(row.attempt_day === day && (row.attempt_count >= 4 || row.retry_after > now.getTime()))))
       if (!due.length) return this.getStatus()
       const staging = join(dirname(this.storage.getFile()), 'staging')
@@ -135,7 +154,7 @@ export class BackupService {
       try {
         mkdirSync(staging, { recursive: true })
         temporary = mkdtempSync(join(staging, 'backup-cycle-'))
-        if (kind === 'auto') {
+        if (kind === 'auto' && !shutdown) {
           // Reuse the exact successful image for a missing duplicate, including
           // after restart. No new live snapshot is labelled as an old image.
           for (const row of rows) {
@@ -147,19 +166,19 @@ export class BackupService {
               // A manual copy updates file_name but preserves auto_day. Find
               // that day's owned auto image if the exact pointer was replaced.
               const names: string[] = []
-              if (current?.kind === 'auto') names.push(row.file_name!)
+              if (current?.kind === 'auto' && current.trigger === 'scheduled') names.push(row.file_name!)
               else {
                 let scanned = 0
                 for await (const item of await opendir(folder)) {
                   if (++scanned > 4096) break
                   const parsed = backupName(item.name, folder)
-                  if (item.isFile() && parsed?.instance === config.instance_id && parsed.kind === 'auto' && localDay(new Date(parsed.time)) === day) names.push(item.name)
+                  if (item.isFile() && parsed?.instance === config.instance_id && parsed.kind === 'auto' && parsed.trigger === 'scheduled' && localDay(new Date(parsed.time)) === day) names.push(item.name)
                 }
                 names.sort().reverse().splice(100)
               }
               for (const candidate of names) {
                 const parsed = backupName(candidate, folder)
-                if (!parsed || parsed.instance !== config.instance_id || parsed.kind !== 'auto') continue
+                if (!parsed || parsed.instance !== config.instance_id || parsed.kind !== 'auto' || parsed.trigger !== 'scheduled') continue
                 try {
                   const existingMetadata = readBackupMetadata(folder, candidate) ?? undefined
                   source = publishImage(join(folder, candidate), temporary, candidate, config.instance_id, this.storage.manifest, 'image.db', existingMetadata)
@@ -178,7 +197,7 @@ export class BackupService {
           if (!internal) throw new BackupError('BACKUP_FAILED')
           name = newBackupName([config.folder1, config.folder2], kind, now)
           metadata = { version: 1, fileName: name, instanceId: config.instance_id, snapshotId: randomUUID(),
-            createdAtUtc: now.toISOString(), kind, sha256: fileDigest(source) }
+            createdAtUtc: now.toISOString(), kind, sha256: fileDigest(source), trigger: shutdown ? 'shutdown' : 'scheduled' }
         }
       } catch (cause) { preparationError = cause instanceof BackupError ? cause.code : 'BACKUP_FAILED' }
       try {
@@ -195,7 +214,7 @@ export class BackupService {
             db.prepare(`UPDATE backup_state SET last_attempt=?, last_success=CASE WHEN ? IS NULL THEN ? ELSE last_success END,
               last_kind=?, error=?, file_name=COALESCE(?,file_name) WHERE slot=?`)
               .run(now.toISOString(), error, now.toISOString(), kind, error, file ? basename(file) : null, row.slot)
-            if (kind === 'auto') db.prepare(`UPDATE backup_state SET auto_day=CASE WHEN ? IS NULL THEN ? ELSE auto_day END,
+            if (kind === 'auto' && !shutdown) db.prepare(`UPDATE backup_state SET auto_day=CASE WHEN ? IS NULL THEN ? ELSE auto_day END,
               attempt_day=?, attempt_count=?, retry_after=? WHERE slot=?`)
               .run(error, day, day, row.attempt_day === day ? row.attempt_count + 1 : 1,
                 error ? now.getTime() + retryInterval : 0, row.slot)

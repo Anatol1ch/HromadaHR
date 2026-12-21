@@ -66,7 +66,8 @@ export class BackupCatalog {
             const after = metadata(folder, candidate.name)
             if (stamp.identity !== after.identity || stamp.directory !== after.directory) continue
             const parsed = backupName(candidate.name, folder)!
-            if (previous && (previous.snapshot.id !== parsed.id || previous.snapshot.digest !== parsed.digest || previous.snapshot.time !== parsed.time || previous.snapshot.kind !== parsed.kind)) continue
+            if (previous && (previous.snapshot.id !== parsed.id || previous.snapshot.digest !== parsed.digest || previous.snapshot.time !== parsed.time ||
+              previous.snapshot.kind !== parsed.kind || previous.snapshot.trigger !== parsed.trigger)) continue
             const entry: Entry = { ...stamp, id: previous?.id ?? randomUUID(), slot, folder, name: candidate.name, instance: config.instance_id, snapshot: parsed }
             next.set(entry.id, entry)
             // Explicit snapshot IDs establish a new-format pair. Legacy files
@@ -117,7 +118,8 @@ export class BackupCatalog {
     try {
       const stamp = metadata(entry.folder, entry.name), parsed = backupName(entry.name, entry.folder)
       if (stamp.identity !== entry.identity || stamp.directory !== entry.directory || parsed?.instance !== entry.instance ||
-        parsed?.id !== entry.snapshot.id || parsed?.digest !== entry.snapshot.digest || parsed?.time !== entry.snapshot.time || parsed?.kind !== entry.snapshot.kind) throw new Error('Changed')
+        parsed?.id !== entry.snapshot.id || parsed?.digest !== entry.snapshot.digest || parsed?.time !== entry.snapshot.time ||
+        parsed?.kind !== entry.snapshot.kind || parsed?.trigger !== entry.snapshot.trigger) throw new Error('Changed')
       return join(entry.folder, entry.name)
     } catch { throw new BackupError('INVALID_SELECTION') }
   }
@@ -127,7 +129,7 @@ export class BackupCatalog {
       const stamp = metadata(entry.folder, entry.name)
       const parsed = backupName(entry.name, entry.folder)
       if (stamp.identity !== entry.identity || stamp.directory !== entry.directory || parsed?.instance !== entry.instance || parsed?.id !== entry.snapshot.id ||
-        parsed?.digest !== entry.snapshot.digest || parsed?.time !== entry.snapshot.time || parsed?.kind !== entry.snapshot.kind) throw new BackupError('INVALID_SELECTION')
+        parsed?.digest !== entry.snapshot.digest || parsed?.time !== entry.snapshot.time || parsed?.kind !== entry.snapshot.kind || parsed?.trigger !== entry.snapshot.trigger) throw new BackupError('INVALID_SELECTION')
     }
     try {
       verify()

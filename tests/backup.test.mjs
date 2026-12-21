@@ -139,6 +139,21 @@ temporaryTest('online backup includes committed WAL data and publishes only comp
   unlinkSync(metadataFile)
   assert.deepEqual((await service.listCopies()).copies.find(copy => copy.snapshotName === firstName)?.locations, [2])
   writeFileSync(metadataFile, savedMetadata)
+  await service.runAutomatic()
+  const scheduled = service.getStatus(), scheduledName = scheduled.targets[0].fileName
+  const dailyState = storage.getDatabase().prepare('SELECT slot,auto_day,attempt_day,attempt_count,retry_after FROM backup_state ORDER BY slot').all()
+  const parallelManual = service.runManual(), shutdownA = service.runOnClose(), shutdownB = service.runOnClose()
+  assert.equal(shutdownA, shutdownB)
+  await parallelManual
+  const shutdown = await shutdownA
+  assert.ok(shutdown)
+  assert.notEqual(shutdown.targets[0].fileName, scheduledName)
+  assert.match(shutdown.targets[0].fileName, /_Auto\.db$/)
+  assert.equal(shutdown.targets[1].fileName, shutdown.targets[0].fileName)
+  assert.deepEqual(storage.getDatabase().prepare('SELECT slot,auto_day,attempt_day,attempt_count,retry_after FROM backup_state ORDER BY slot').all(), dailyState)
+  const closeCopyCount = folders.reduce((sum, folder) => sum + copies(folder, 'auto').length, 0)
+  assert.equal(await service.runOnClose(), shutdown)
+  assert.equal(folders.reduce((sum, folder) => sum + copies(folder, 'auto').length, 0), closeCopyCount)
   for (const folder of folders) {
     assert.equal(readdirSync(folder).some(name => name.includes('partial')), false)
     const copy = join(folder, copies(folder, 'manual')[0])

@@ -61,18 +61,23 @@ if (!process.versions.electron) {
       assert.equal(partial.lastBackup.result, 'partial'); assert.equal(partial.lastBackup.copies, 1)
       const auto = partial.targets[0].fileName
       assert.equal(service.getHistory().events[0].locations.filter(item => item.result === 'success').length, 1)
+      const dailyState = db.prepare('SELECT slot,auto_day,attempt_day,attempt_count,retry_after FROM backup_state ORDER BY slot').all()
+      const closePartial = await service.runOnClose(), closeName = closePartial.targets[0].fileName
+      assert.notEqual(closeName, auto); assert.match(closeName, /_Auto\.db$/); assert.ok(closePartial.targets[1].error)
+      assert.deepEqual(db.prepare('SELECT slot,auto_day,attempt_day,attempt_count,retry_after FROM backup_state ORDER BY slot').all(), dailyState)
       // 3. Repair after restart uses the old verified image, not newer live data.
       db.exec("UPDATE test_value SET v='newer-live-state'")
       // Manual backup must not hide the pending automatic image's identity.
       clock = new Date(clock.getTime() + 60 * 1000)
-      await service.runManual(); assert.equal(backups, 3)
+      await service.runManual(); assert.equal(backups, 4)
       renameSync(folders[1] + '-offline', folders[1]); clock = new Date(clock.getTime() + 16 * 60 * 1000)
       service = new BackupService(storage, () => new Date(clock))
-      await service.runAutomatic(); assert.equal(backups, 3)
+      await service.runAutomatic(); assert.equal(backups, 4)
+      assert.equal(service.getStatus().targets[1].fileName, auto) // The close snapshot did not replace the scheduled retry source.
       assert.deepEqual(readFileSync(join(folders[0], auto)), readFileSync(join(folders[1], auto)))
       assert.equal(service.getHistory().events[0].duplicate, true); assert.equal(service.getHistory().events[0].result, 'success')
-      list = await service.listCopies(); assert.equal(list.copies.length, 3)
-      const logical = list.copies.find(copy => copy.kind === 'auto'); assert.equal(logical.locations.length, 2)
+      list = await service.listCopies(); assert.equal(list.copies.length, 4)
+      const logical = list.copies.find(copy => copy.snapshotName === auto); assert.equal(logical.locations.length, 2)
       // 4. Missing first member falls back only to the same recorded snapshot.
       unlinkSync(join(folders[0], auto))
       const selected = await service.selectCopy(logical.id)
