@@ -5,7 +5,7 @@ import type { ControlCategory, ControlDirection, PersonnelIssue } from '../../..
 import { formatDate } from '../../lib/dates'
 import Alert from '../Alert'
 import DataState from '../DataState'
-import { overviewIssueTitle } from './PersonnelControlOverview'
+import { overviewIssueTitle } from './presentation'
 import type { PersonnelControlModel } from './usePersonnelControl'
 
 const categories: Record<ControlCategory, { label: string; tone: string }> = {

@@ -27,20 +27,24 @@ export default function LeaveDocumentsJournal({ navigationGuard, active, onOpenE
   const reloadEmployees = () => setEmployeeRevision(value => value + 1)
 
   useEffect(() => {
-    let active = true
+    if (!active) return
+    let current = true
+    setRecords(undefined)
     void window.hromadaHR.leave.listRecords(null).then(result => {
-      if (active) setRecords(result.ok ? { revision, data: result.data } : { revision, error: personnelMessage(result.error.code) })
-    }).catch(() => { if (active) setRecords({ revision, error: 'Не вдалося завантажити журнал відпусток.' }) })
-    return () => { active = false }
-  }, [revision])
+      if (current) setRecords(result.ok ? { revision, data: result.data } : { revision, error: personnelMessage(result.error.code) })
+    }).catch(() => { if (current) setRecords({ revision, error: 'Не вдалося завантажити журнал відпусток.' }) })
+    return () => { current = false }
+  }, [active, revision])
   useEffect(() => {
-    let active = true
+    if (!active) return
+    let current = true
+    setEmployees(undefined)
     void window.hromadaHR.personnel.listEmployees().then(result => {
-      if (active) setEmployees(result.ok ? { revision: employeeRevision, data: result.data }
+      if (current) setEmployees(result.ok ? { revision: employeeRevision, data: result.data }
         : { revision: employeeRevision, error: personnelMessage(result.error.code) })
-    }).catch(() => { if (active) setEmployees({ revision: employeeRevision, error: 'Не вдалося завантажити працівників.' }) })
-    return () => { active = false }
-  }, [employeeRevision])
+    }).catch(() => { if (current) setEmployees({ revision: employeeRevision, error: 'Не вдалося завантажити працівників.' }) })
+    return () => { current = false }
+  }, [active, employeeRevision])
 
   const currentRecords = records?.revision === revision ? records : undefined
   const currentEmployees = employees?.revision === employeeRevision ? employees : undefined

@@ -1,4 +1,3 @@
-import PersonnelControlOverview from './components/personnel-control/PersonnelControlOverview'
 import PersonnelControlBell from './components/personnel-control/PersonnelControlBell'
 import usePersonnelControl from './components/personnel-control/usePersonnelControl'
 import { requestEmployeeNavigation } from './employees/navigation'
@@ -6,17 +5,19 @@ import type { PersonnelIssue,EmployeeNavigationIntent } from '../shared/personne
 import StartupScreen from './components/StartupScreen'
 import { STARTUP_MINIMUM_MS, waitForStartupGate } from './lib/startup-timing'
 import type { NavigationGuard } from './components/employees/useUnsavedChanges'
-import EmployeesWorkspace from './components/employees/EmployeesWorkspace'
-import DictionariesWorkspace from './components/employees/DictionariesWorkspace'
-import DocumentsWorkspace from './components/documents/DocumentsWorkspace'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Activity, BookOpen, BookText, ChevronRight, CircleHelp, Code2, ArrowUpRight, Home, PanelLeftClose, PanelLeftOpen, Settings, UsersRound } from 'lucide-react'
 import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompactSidebar } from './lib/sidebar-preference'
 import communityCoat from '../assets/community-coat.png'
 import type { StorageStatus } from '../shared/ipc'
-import SettingsDialog from './components/SettingsDialog'
-import HelpDialog from './components/HelpDialog'
 import RecoveryScreen from './components/RecoveryScreen'
+
+const PersonnelControlOverview = lazy(() => import('./components/personnel-control/PersonnelControlOverview'))
+const EmployeesWorkspace = lazy(() => import('./components/employees/EmployeesWorkspace'))
+const DictionariesWorkspace = lazy(() => import('./components/employees/DictionariesWorkspace'))
+const DocumentsWorkspace = lazy(() => import('./components/documents/DocumentsWorkspace'))
+const SettingsDialog = lazy(() => import('./components/SettingsDialog'))
+const HelpDialog = lazy(() => import('./components/HelpDialog'))
 
 const sections = [
   { id: 'home', label: 'Головна', icon: Home },
@@ -211,17 +212,19 @@ export default function App() {
       </header>
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
+        <Suspense fallback={<p role="status">Завантажуємо розділ…</p>}>
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
           <DocumentsWorkspace navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> :
           active==='overview'?<PersonnelControlOverview model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
           <DictionariesWorkspace navigationGuard={navigationGuard}/>}
+        </Suspense>
       </main>
     </div>
-    {settingsOpen && <SettingsDialog compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact}
+    {settingsOpen && <Suspense fallback={<p role="status">Завантажуємо налаштування…</p>}><SettingsDialog compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact}
       onClose={() => setSettingsOpen(false)} onRequestRestore={proceed => navigationGuard.current(proceed)}
-      onRestored={() => setRestored(true)}/>}
-    {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      onRestored={() => setRestored(true)}/></Suspense>}
+    {helpOpen && <Suspense fallback={<p role="status">Завантажуємо довідку…</p>}><HelpDialog onClose={() => setHelpOpen(false)} /></Suspense>}
   </div>
 }

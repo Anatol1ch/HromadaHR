@@ -1,3 +1,4 @@
+import { overviewIssueTitle } from './presentation'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Award, ArrowRight, BadgePercent, Calculator, CalendarClock, CalendarDays, Check, CheckCheck, ChevronDown, CircleAlert, Clock3, Eye, FileQuestion, FilterX, History, Inbox, RefreshCw, RotateCcw, SlidersHorizontal, TrendingUp, Umbrella } from 'lucide-react'
@@ -40,20 +41,6 @@ function metricValue(issue: PersonnelIssue, label: string, value: string) {
   if (issue.direction === 'rank' && (label === 'Поточний ранг' || label === 'Можливий наступний ранг')) return value.replace(/^№\s*/, '')
   if (issue.direction === 'service_leave' && label.includes('тривалість')) return value.replace(/ к\. дн\.$/, ' днів')
   return value
-}
-
-export function overviewIssueTitle(issue: PersonnelIssue) {
-  if (issue.category === 'data_incomplete') {
-    const missing = issue.metrics?.find(metric => metric.kind === 'incomplete')
-    if (missing?.label === 'Поточний ранг' && missing.value === 'Не внесено') return 'Не внесено поточний ранг'
-    if (missing?.label === 'Підтверджена надбавка' && missing.value === 'Не внесена') return 'Не внесено розмір надбавки'
-    if (issue.direction === 'allowance' && issue.title === 'Уточнити опорний стаж') return 'Уточнити облік стажу'
-    return issue.direction === 'rank' ? 'Уточнити відомості про ранг' : 'Уточнити кадрові відомості'
-  }
-  if (issue.direction === 'allowance') return 'Надбавка за вислугу років'
-  if (issue.direction === 'service_leave') return 'Додаткова відпустка за стаж ОМС'
-  if (issue.title.startsWith('Перевірити можливість присвоєння ')) return issue.title.replace('Перевірити можливість присвоєння ', 'Можливе присвоєння ')
-  return 'Відомості про ранг'
 }
 
 function incompleteDetail(issue: PersonnelIssue) {
