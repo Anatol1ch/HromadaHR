@@ -30,7 +30,7 @@
 .aid-filter-panel-collapse.is-open .aid-filter-panel-clip { opacity: 1; transform: translateY(0); }
 .aid-filter-panel-collapse .aid-filter-panel { margin: 0; }
 .registry-filter-grid .employee-field { min-width: 0; }
-.employee-registry { display: grid; gap: var(--space-3); min-width: 0; }
+.employee-registry { display: grid; gap: var(--page-section-gap); min-width: 0; }
 .employee-registry .employee-heading { margin: 0; }
 .employee-registry .employee-group-heading h2 { font-size:20px; font-weight:700; }
 .employee-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
@@ -142,7 +142,8 @@
 
 .employee-card { display: grid; gap: var(--space-4); min-width: 0; }
 
-.personnel-dictionaries { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.personnel-dictionaries { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--page-section-gap); min-width: 0; }
+.personnel-dictionaries > .page-heading { margin-bottom: 0; }
 .personnel-dictionaries .settings-section-nav { flex-wrap: wrap; }
 .personnel-dictionary-panel { min-width: 0; }
 .personnel-dictionary-panel .journal-registry-heading {

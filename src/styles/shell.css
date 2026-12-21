@@ -96,7 +96,7 @@
 .crumb button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; color: var(--accent-hover); background: var(--accent-soft); }
 @media (prefers-reduced-motion:reduce) { .crumb button { transition: none; } }
 
-.content { width: 100%; min-width: 0; padding: 35px var(--workspace-inline-gutter) var(--space-6); }
+.content { width: 100%; min-width: 0; padding: var(--workspace-block-start) var(--workspace-inline-gutter) var(--space-6); }
 .home-content { display: flex; flex-direction: column; min-height: calc(100vh - 68px); }
 .home-content > * { flex-shrink: 0; }
 .page-heading { display: flex; justify-content: space-between; align-items: flex-end; margin: 0 0 27px; gap: var(--space-5); }
@@ -112,7 +112,7 @@
 .nav-item.active { background: var(--accent-soft); color: var(--accent-hover); }
 .nav-item.active svg { color: var(--accent); }
 .home-content > .workspace-page { flex: 1; }
-.workspace-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.workspace-page { display: flex; flex-direction: column; gap: var(--page-section-gap); min-width: 0; }
 .workspace-heading { display: grid; grid-template-columns: 176px minmax(0,1fr); align-items: stretch; container-type: inline-size; margin-bottom: 0; gap: 0; padding: 0; border: 1px solid var(--border-surface); border-radius: var(--radius-card); background: var(--surface-card); overflow: hidden; }
 .workspace-heading > div { min-width: 0; }
 .workspace-identity-copy { align-self: center; padding: var(--space-6) 28px; }
@@ -133,7 +133,6 @@
 }
 @media screen and (max-height: 650px) {
   .sidebar { padding-top: var(--space-4); }
-  .content { padding-top: var(--space-5); }
 }
 
 @media (max-width: 1280px) {
@@ -153,7 +152,7 @@
   .crumb ol { column-gap:var(--space-1); }
   .crumb li { gap:var(--space-1); }
   .crumb li > button,.crumb li > span { padding-inline:6px; }
-  .content { padding: 18px var(--workspace-inline-gutter); }
+  .content { padding: var(--workspace-block-start) var(--workspace-inline-gutter); }
   .home-content { min-height: calc(100vh - 58px); }
 }
 @media (max-width:600px) {

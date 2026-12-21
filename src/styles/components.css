@@ -541,8 +541,9 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
   gap: var(--space-4);
   min-width: 0;
 }
-.workspace-skeleton { display:grid; gap:var(--space-4); min-width:0; }
+.workspace-skeleton { display:grid; gap:var(--page-section-gap); min-width:0; }
 .workspace-skeleton-content { display:grid; gap:var(--space-4); min-width:0; }
+.workspace-skeleton .skeleton-page-heading { margin-bottom:0; }
 .workspace-skeleton-documents { gap:0; }
 .skeleton-overview { display:grid; gap:var(--space-4); min-width:0; }
 .skeleton-overview .control-metric-card { cursor:default; }

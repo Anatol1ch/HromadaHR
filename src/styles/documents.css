@@ -1,4 +1,5 @@
-.documents-workspace { display:grid; gap:var(--space-3); min-width:0; container:documents-workspace / inline-size; }
+.documents-workspace { display:grid; gap:var(--page-section-gap); min-width:0; container:documents-workspace / inline-size; }
+.documents-workspace > .page-heading { margin-bottom:0; }
 .documents-workspace [hidden] { display:none !important; }
 .documents-workspace > .settings-section-nav { flex-wrap:wrap; }
 .personnel-documents-panel, .personnel-document-details { display:grid; gap:var(--space-3); min-width:0; }

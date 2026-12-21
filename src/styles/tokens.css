@@ -69,6 +69,8 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --page-section-gap: var(--space-4);
+  --workspace-block-start: 35px;
   --shadow-modal: 0 20px 64px #25273829;
   --shadow-popover: 0 12px 36px #59468126;
   --shadow-focus: 0 0 0 3px #6f5aa533;
@@ -85,3 +87,5 @@
 
 /* Source compact viewport gutter. */
 @media screen and (max-width: 1100px), screen and (max-height: 650px) { :root { --modal-gutter: 12px; } }
+@media screen and (max-height: 650px) { :root { --workspace-block-start: var(--space-5); } }
+@media screen and (max-width: 760px) { :root { --workspace-block-start: 18px; } }
