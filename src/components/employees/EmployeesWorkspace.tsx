@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '../WorkspaceSkeleton'
 import type { EmployeeNavigationIntent,EmployeeCardTab } from '../../../shared/personnel-control'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { RefObject } from 'react'
@@ -101,6 +102,7 @@ export default function EmployeesWorkspace({ navigationGuard,initialIntent,onInt
     notifySystemToast('success', 'Працівника видалено', 'Особову картку видалено.')
     restoreOpener()
   }
+  if (!workspace.cardId && !initialIntent && !error && !directoriesError && ((loading && !employees.length) || (directoriesLoading && !directories))) return <WorkspaceSkeleton kind="employees"/>
   return <div className="employees-workspace page-transition">
     <div hidden={!!workspace.cardId}><EmployeeRegistry employees={employees} loading={loading} error={error}
       directories={directories} directoriesLoading={directoriesLoading} directoriesError={directoriesError}

@@ -7,6 +7,8 @@ import { STARTUP_MINIMUM_MS, waitForStartupGate } from './lib/startup-timing'
 import type { NavigationGuard } from './components/employees/useUnsavedChanges'
 import { useEffect, useRef, useState } from 'react'
 import { deferredView } from './components/DeferredView'
+import Modal from './components/Modal'
+import { ModalSkeleton, WorkspaceSkeleton } from './components/WorkspaceSkeleton'
 import { Activity, BookOpen, BookText, ChevronRight, CircleHelp, Code2, ArrowUpRight, Home, PanelLeftClose, PanelLeftOpen, Settings, UsersRound } from 'lucide-react'
 import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompactSidebar } from './lib/sidebar-preference'
 import communityCoat from '../assets/community-coat.png'
@@ -97,6 +99,7 @@ export default function App() {
   const intentSequence=useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsBusy, setSettingsBusy] = useState(false)
   const [restored, setRestored] = useState(false)
   const navigationGuard = useRef<NavigationGuard>(proceed => proceed())
   function navigate(id: SectionId) {
@@ -214,16 +217,23 @@ export default function App() {
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
-          <EmployeesWorkspace onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
+          <EmployeesWorkspace loadingView={<WorkspaceSkeleton kind="employees"/>} onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
-          <DocumentsWorkspace onUnavailable={()=>navigate('home')} navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> :
-          active==='overview'?<PersonnelControlOverview onUnavailable={()=>navigate('home')} model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
-          <DictionariesWorkspace onUnavailable={()=>navigate('home')} navigationGuard={navigationGuard}/>}
+          <DocumentsWorkspace loadingView={<WorkspaceSkeleton kind="documents"/>} onUnavailable={()=>navigate('home')} navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> :
+          active==='overview'?<PersonnelControlOverview loadingView={<WorkspaceSkeleton kind="overview"/>} onUnavailable={()=>navigate('home')} model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
+          <DictionariesWorkspace loadingView={<WorkspaceSkeleton kind="dictionaries"/>} onUnavailable={()=>navigate('home')} navigationGuard={navigationGuard}/>}
       </main>
     </div>
-    {settingsOpen && <SettingsDialog onUnavailable={()=>setSettingsOpen(false)} compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact}
-      onClose={() => setSettingsOpen(false)} onRequestRestore={proceed => navigationGuard.current(proceed)}
-      onRestored={() => setRestored(true)}/>}
-    {helpOpen && <HelpDialog onUnavailable={()=>setHelpOpen(false)} onClose={() => setHelpOpen(false)} />}
+    {settingsOpen && <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
+      onClose={()=>setSettingsOpen(false)} size="large" className="settings-modal" busy={settingsBusy} initialFocus="dialog"
+      footer={<button type="button" className="secondary-button" disabled={settingsBusy} onClick={()=>setSettingsOpen(false)}>Закрити</button>}>
+      <SettingsDialog loadingView={<ModalSkeleton kind="settings"/>} onUnavailable={()=>setSettingsOpen(false)}
+        compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact} onBusyChange={setSettingsBusy}
+        onRequestRestore={proceed => navigationGuard.current(proceed)} onRestored={() => setRestored(true)}/>
+    </Modal>}
+    {helpOpen && <Modal title="Допомога та підтримка" size="wide" className="support-modal" onClose={()=>setHelpOpen(false)}
+      headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
+      <HelpDialog loadingView={<ModalSkeleton kind="help"/>} onUnavailable={()=>setHelpOpen(false)}/>
+    </Modal>}
   </div>
 }

@@ -1,8 +1,8 @@
+import { Skeleton } from './Skeleton'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Code2, History, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, Settings, DatabaseBackup } from 'lucide-react'
+import { ChevronRight, Code2, History, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, DatabaseBackup } from 'lucide-react'
 import { zoomPercents, type ZoomPercent, type ZoomStatus } from '../../shared/zoom'
 import hrLogo from '../../assets/hromadahr.svg?no-inline'
-import Modal from './Modal'
 import Switch from './Switch'
 import Alert from './Alert'
 import BackupSettings from './BackupSettings'
@@ -60,7 +60,7 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
         <span className="settings-row-copy"><strong>Масштаб інтерфейсу</strong><small>Розмір тексту та елементів програми</small></span>
         <div className="settings-zoom-controls">
           <button type="button" className="secondary-button" aria-label="Зменшити масштаб" disabled={busy || index <= 0} onClick={() => void changeZoom(zoomPercents[index - 1]!)}><Minus size={16}/></button>
-          <output className="settings-zoom-value" aria-live="polite">{zoom ? `${zoom.percent}%` : '—'}</output>
+          <output className="settings-zoom-value" aria-live="polite">{zoom ? `${zoom.percent}%` : error ? '—' : <Skeleton className="skeleton-zoom"/>}</output>
           <button type="button" className="secondary-button" aria-label="Збільшити масштаб" disabled={busy || index < 0 || index >= zoomPercents.length - 1} onClick={() => void changeZoom(zoomPercents[index + 1]!)}><Plus size={16}/></button>
           <button type="button" className="secondary-button" aria-label="Відновити стандартний масштаб" title="Відновити стандартний масштаб" disabled={busy || !zoom || zoom.percent === 100} onClick={() => void changeZoom(100)}><RotateCcw size={16}/></button>
         </div>
@@ -104,10 +104,10 @@ function AboutSettings() {
   </section>
 }
 
-export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onClose, onRequestRestore, onRestored }: {
+export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored }: {
   compactSidebar: boolean
   onCompactSidebarChange: (value: boolean) => void
-  onClose: () => void
+  onBusyChange: (busy: boolean) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
 }) {
@@ -117,15 +117,15 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
   const [generalBusy, setGeneralBusy] = useState(false)
   const content = useRef<HTMLDivElement>(null)
   const busy = backupBusy || generalBusy
+  useEffect(() => { onBusyChange(busy) }, [busy, onBusyChange])
+  useEffect(() => () => onBusyChange(false), [onBusyChange])
   function select(id: Section) {
     if (busy || id === section) return
     if (id === 'backup') setBackupVisited(true)
     setSection(id)
     if (content.current) content.current.scrollTop = 0
   }
-  return <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
-    onClose={onClose} size="large" className="settings-modal" busy={busy} initialFocus="dialog"
-    footer={<button type="button" className="secondary-button" disabled={busy} onClick={onClose}>Закрити</button>}>
+  return <>
     <div className="settings-layout">
       <nav className="settings-sidebar-nav" aria-label="Категорії налаштувань">
         {categories.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`settings-nav-item${section === id ? ' is-active' : ''}`}
@@ -138,5 +138,5 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
         {section === 'about' && <AboutSettings/>}
       </div>
     </div>
-  </Modal>
+  </>
 }

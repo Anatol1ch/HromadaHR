@@ -1,3 +1,4 @@
+import { Skeleton } from '../Skeleton'
 import { useEffect, useId, useState } from 'react'
 import { FilterX, Plus, SlidersHorizontal } from 'lucide-react'
 import type { PersonnelDocumentSummary } from '../../../shared/documents'
@@ -52,7 +53,7 @@ export default function PersonnelDocumentsRegistry({active,revision,onOpen,onCre
   const missingLinks=rows?.some(row=>row.employeeIds.some(id=>!names.has(id)))
   const employeeOptions=people.map(person=>({value:person.id,label:fullName(person)}))
   return <section className="dashboard-panel employee-register-panel employee-registry-tools personnel-documents-registry" aria-label="Реєстр кадрових документів">
-    <header className="employee-group-heading journal-registry-heading"><h2>Реєстр кадрових документів</h2><span>{countLabel}</span></header>
+    <header className="employee-group-heading journal-registry-heading"><h2>Реєстр кадрових документів</h2><span>{!rows && !current?.error ? <Skeleton className="skeleton-line-caption"/> : countLabel}</span></header>
     <div className="aid-toolbar registry-tools-toolbar">
       <SearchField label="Пошук кадрових документів" placeholder="Номер, назва або працівник" value={filters.query} onChange={query=>setFilters(value=>({...value,query}))}/>
       <button type="button" className={`secondary-button aid-filter-toggle${open?' expanded':''}`} aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(value=>!value)} tabIndex={-1}><SlidersHorizontal size={18} aria-hidden="true"/>Фільтри{count>0&&<span className="aid-filter-count">{count}</span>}</button>

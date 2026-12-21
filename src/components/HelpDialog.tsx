@@ -1,12 +1,11 @@
 // Adapted from HromadaAID 33eca10733caaf73b1a99e75a24ff35e706a0afb src/App.tsx.
-import { CircleHelp, Copy, Mail, Phone, Send } from 'lucide-react'
-import Modal from './Modal'
+import { Copy, Mail, Phone, Send } from 'lucide-react'
 import { notifySystemToast } from './SystemToastHost'
 import { useRef, useState } from 'react'
 import Alert from './Alert'
 import type { ContactId } from '../../shared/contacts'
 
-export default function HelpDialog({ onClose }: { onClose: () => void }) {
+export default function HelpDialog() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
@@ -26,8 +25,7 @@ export default function HelpDialog({ onClose }: { onClose: () => void }) {
     }
     catch { setError('Не вдалося скопіювати автоматично. Виділіть текст контакту та натисніть Ctrl+C.') }
   }
-  return <Modal title="Допомога та підтримка" size="wide" className="support-modal"
-    onClose={onClose} headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
+  return <>
     {error && <Alert variant="error">{error}</Alert>}
     <div className="support-contact-card">
       <div className="support-contact-owner"><strong>Розробник та адміністратор системи</strong><span>Анатолій Мироненко</span></div>
@@ -43,5 +41,5 @@ export default function HelpDialog({ onClose }: { onClose: () => void }) {
         <button type="button" className="icon-button support-contact-copy" title={`Скопіювати: ${label}`} aria-label={`Скопіювати: ${label}`} onClick={() => void copy(id === 'telegram' ? 'https://t.me/antlmrnnk' : value)} tabIndex={-1}><Copy size={18} aria-hidden="true"/></button>
       </div>)}
     </div>
-  </Modal>
+  </>
 }

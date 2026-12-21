@@ -1,29 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-
-type DelayedProps = { loading: boolean; delay?: number }
-
-export function useDelayedLoading({ loading, delay = 180 }: DelayedProps) {
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    if (!loading) {
-      setVisible(false)
-      return
-    }
-    const timer = window.setTimeout(() => setVisible(true), delay)
-    return () => window.clearTimeout(timer)
-  }, [delay, loading])
-
-  return visible
-}
+import type { CSSProperties } from 'react'
 
 export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
   return <span className={`ui-skeleton ${className}`.trim()} style={style} aria-hidden="true" />
 }
 
 export function TableSkeleton({ columns = 6, rows = 6, label = 'Завантажуємо записи…' }: { columns?: number; rows?: number; label?: string }) {
-  const visible = useDelayedLoading({ loading: true })
-  if (!visible) return null
   const columnsStyle = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
   return <div className="ui-skeleton-table" role="status" aria-live="polite" aria-label={label}>
     <div className="ui-skeleton-table-head" style={columnsStyle}>{Array.from({ length: columns }, (_, index) => <Skeleton key={index} />)}</div>

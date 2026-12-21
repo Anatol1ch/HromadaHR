@@ -260,3 +260,12 @@
   .settings-nav-item svg, .settings-about-history .settings-row-icon, .backup-management-row .settings-row-icon,
   .backup-folder-action > svg, .backup-journal-table tbody tr { transition:none !important; transform:none !important; }
 }
+
+.settings-modal .app-modal-content > .ui-alert { margin: var(--space-4); }
+.modal-skeleton-settings .settings-content { align-content: start; }
+.modal-skeleton-settings .skeleton-panel > .skeleton-lines + .skeleton-lines { padding-top: var(--space-3); border-top: 1px solid var(--border-surface); }
+
+.ui-skeleton.skeleton-zoom { width: 36px; height: 12px; }
+.skeleton-contact-line { display: grid; align-content: center; min-height: 48px; padding: 6px; min-width: 0; }
+
+.modal-skeleton-settings > div, .modal-skeleton-settings .settings-layout { height: 100%; }

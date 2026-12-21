@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from '../WorkspaceSkeleton'
 import { overviewIssueTitle } from './presentation'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
@@ -340,10 +341,11 @@ export default function PersonnelControlOverview({ model, onOpen, navigationGuar
       : state === 'active' ? 'Зараз немає активних нагадувань. Перегляньте інші вкладки за потреби.'
         : 'У цій вкладці поки немає записів.'
 
+  if (!model.data && !model.error) return <div ref={owner} className="employees-workspace control-overview"><WorkspaceSkeleton kind="overview"/></div>
   return <div ref={owner} className="employees-workspace page-transition control-overview">
     <header className="page-heading control-overview-heading"><div><h1>Огляд</h1></div></header>
     {model.error && <Alert variant="error" action={<button type="button" onClick={() => void model.refresh()} tabIndex={-1}>Повторити</button>}>{model.error}</Alert>}
-    {!model.data ? (!model.error ? <DataState kind="loading" message="Формування кадрового огляду…" description="Робочий простір залишається доступним під час оновлення."/> : null) : <>
+    {model.data && <>
       <div className="control-metric-strip" role="group" aria-label="Актуальні кадрові питання за категоріями">
         {categories.map(({ value, title, icon: Icon, tone }) => <button key={value} type="button" className={`control-metric-card tone-${tone}${state === 'active' && category === value && !direction ? ' is-selected' : ''}`} aria-pressed={state === 'active' && category === value && !direction} aria-label={`${title}: ${counts[value]}`} tabIndex={-1} onClick={() => chooseMetric(value)}>
           <span className="control-metric-icon-wrap"><Icon className="control-metric-icon" size={18} aria-hidden="true"/></span><span className="control-metric-label">{title}</span><strong>{counts[value]}</strong>

@@ -1,3 +1,4 @@
+import { Skeleton } from '../Skeleton'
 import { useEffect, useId, useState, type RefObject } from 'react'
 import { Ban, CircleAlert, Eye, FilterX, ListRestart, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
 import type { LeaveRecord } from '../../../shared/leave'
@@ -122,7 +123,7 @@ export default function LeaveJournal({records,employeeRows=[], navigationGuard,o
   </>
   if(globalJournal) return <section className="leave-registry leave-registry-global">
     <section className="dashboard-panel employee-register-panel employee-registry-tools leave-global-panel" aria-label="Журнал відпусток">
-      <header className="employee-group-heading journal-registry-heading"><h2>Журнал відпусток</h2><span>{history.error?'Дані недоступні':history.loading?'Завантаження…':countLabel}</span></header>
+      <header className="employee-group-heading journal-registry-heading"><h2>Журнал відпусток</h2><span>{history.error?'Дані недоступні':history.loading?<Skeleton className="skeleton-line-caption"/>:countLabel}</span></header>
       {toolbar}
       {filterPanel}
       {table}
