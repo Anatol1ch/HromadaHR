@@ -1,16 +1,7 @@
 import type { ReactNode } from 'react'
-import SearchField from './SearchField'
 import Alert from './Alert'
 import DataState from './DataState'
 import { TableSkeleton } from './Skeleton'
-
-export function DictionaryToolbar({ title, count, loading = false, unavailable = false, children }: { title: string; count: string; loading?: boolean; unavailable?: boolean; children?: ReactNode }) {
-  return <header className="dictionary-toolbar"><div className="dictionary-toolbar-heading"><h2>{title}</h2><p aria-live="polite">{loading ? 'Завантаження…' : unavailable ? 'Дані недоступні' : count}</p></div><div className="dictionary-toolbar-actions">{children}</div></header>
-}
-
-export function DictionarySearch({ value, onChange, label, placeholder }: { value: string; onChange: (value: string) => void; label: string; placeholder: string }) {
-  return <SearchField className="dictionary-search" value={value} onChange={onChange} label={label} placeholder={placeholder}/>
-}
 
 export default function DictionaryTable({ label, className = '', columns, children, rowGroups, footer, empty, loading = false, filtered = false, error, onRetry }: {
   label: string; className?: string; columns: { label: ReactNode; width?: string; className?: string; sort?: 'ascending' | 'descending' }[]; children?: ReactNode; rowGroups?: ReactNode; footer?: ReactNode; empty?: string; loading?: boolean; filtered?: boolean; error?: string; onRetry?: () => void

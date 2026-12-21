@@ -1,4 +1,4 @@
-import { leaveTypes, periodLeaveTypes, type EmployeeLeaveRight, type LeaveType } from '../../../shared/leave.ts'
+import { leaveTypes, type EmployeeLeaveRight, type LeaveType } from '../../../shared/leave.ts'
 import type { LeavePeriodAttentionItem } from '../../../shared/leave.ts'
 import { formatDate } from '../../lib/dates.ts'
 export const rightLabels = {
@@ -20,7 +20,6 @@ export const leaveWorkspaceLabels = {
   study_leave: 'Навчальна',
   veteran_special_leave: 'Для УБД та інших категорій',
 } satisfies Record<LeaveType, string>
-export const periodLeaveOptions = periodLeaveTypes.map(value => ({ value, label: leaveLabels[value] }))
 export const leaveOptions = leaveTypes.map(value => ({ value, label: leaveLabels[value] }))
 
 export function leaveAttentionPresentation(item: LeavePeriodAttentionItem) {
@@ -61,7 +60,3 @@ export function groupForType(type: LeaveType): LeaveGroup {
   return type === 'veteran_special_leave' || type === 'chernobyl_special_leave' ? 'other' : type
 }
 export function matchesLeaveGroup(type: LeaveType, group: string) { return !group || groupForType(type) === group }
-export function selectedLeaveType(group: LeaveGroup, subtype: string): LeaveType | null {
-  if (group !== 'other') return group
-  return subtype === 'veteran_special_leave' || subtype === 'chernobyl_special_leave' ? subtype : null
-}

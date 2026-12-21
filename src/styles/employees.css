@@ -36,7 +36,6 @@
 .employee-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
 .employee-group-heading h2 { margin: 0; min-width: 0; color: var(--color-text); font-size: 18px; line-height: 1.45; }
 .employee-group-heading > span { color: var(--color-text-secondary); font-size: 12px; }
-.registry-sort-label { min-width: 0; }
 .hr-employee-table .registry-sort-button { width: 100%; min-width: 0; line-height: 1.5; }
 .hr-employee-table th[aria-sort] .registry-sort-button > span[aria-hidden="true"] { color: var(--accent); }
 @container registry-filter-panel (max-width: 52rem) {
@@ -141,121 +140,7 @@
 
 .employee-select-action > .employee-directory-add { width:var(--control-height); height:var(--control-height); padding:0; justify-content:center; }
 
-/* Employee card view, scoped to its own modal and width. */
-.app-modal.employee-card-modal { width: min(960px, 100%); }
-.employee-card-modal .app-modal-content { container: employee-card / inline-size; }
 .employee-card { display: grid; gap: var(--space-4); min-width: 0; }
-.employee-card .employee-card-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border-surface);
-}
-.employee-card .employee-card-avatar {
-  display: grid;
-  place-items: center;
-  width: var(--control-height);
-  aspect-ratio: 1;
-  border-radius: var(--radius-card);
-  background: var(--accent-soft);
-  color: var(--accent-hover);
-}
-.employee-card .employee-card-identity { min-width: 0; overflow-wrap: anywhere; }
-.employee-card .employee-card-identity h3 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; }
-.employee-card .employee-card-identity p { margin: var(--space-1) 0 0; font-size: 13px; color: var(--color-text-secondary); }
-.employee-card .employee-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.employee-card .employee-card-actions button { min-height: var(--control-height-compact); }
-.employee-card .employee-card-actions svg { flex: none; }
-.employee-card .employee-card-actions .danger-action:hover:not(:disabled) {
-  background: var(--feedback-error-bg);
-  border-color: var(--feedback-error-border);
-}
-.employee-card .employee-card-refresh { margin: 0; color: var(--color-text-secondary); font-size: 12px; }
-
-.employee-card .employee-card-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--border-surface);
-  border-radius: var(--radius-card);
-  background: var(--surface-panel);
-}
-.employee-card .employee-card-tabs button {
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--tab-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.35;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.employee-card .employee-card-tabs button:hover { background: var(--surface-card); color: var(--tab-active-text); }
-.employee-card .employee-card-tabs button[aria-selected="true"] {
-  background: var(--tab-active-background);
-  color: var(--tab-active-text);
-}
-.employee-card .employee-card-tabs button:focus-visible,
-.employee-card [role="tabpanel"]:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
-
-.employee-card .employee-card-overview { display: grid; gap: var(--space-3); }
-.employee-card .employee-card-section {
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--border-surface);
-  border-radius: var(--radius-card);
-  background: var(--surface-panel);
-}
-.employee-card .employee-card-section h4 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.employee-card .employee-card-section h4 svg { flex: none; color: var(--accent); }
-.employee-card .employee-card-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
-}
-.employee-card .employee-card-fields-personal { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.employee-card .employee-card-fields-personal > div { grid-column: span 2; }
-.employee-card .employee-card-fields-personal > div:nth-child(n+4) { grid-column: span 3; }
-.employee-card .employee-card-fields > div {
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--surface-card);
-  overflow-wrap: anywhere;
-}
-.employee-card .employee-card-fields dt { color: var(--color-text-muted); font-size: 12px; line-height: 1.4; }
-.employee-card .employee-card-fields dd { margin: var(--space-1) 0 0; color: var(--color-text); font-size: 15px; font-weight: 600; line-height: 1.45; }
-
-@container employee-card (max-width: 650px) {
-  .employee-card .employee-card-header { grid-template-columns: auto minmax(0, 1fr); }
-  .employee-card .employee-card-actions { grid-column: 1 / -1; }
-  .employee-card .employee-card-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .employee-card .employee-card-fields > div:nth-child(n) { grid-column: auto; }
-  .employee-card .employee-card-fields > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
-@container employee-card (max-width: 520px) {
-  .employee-card .employee-card-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container employee-card (max-width: 440px) {
-  .employee-card .employee-card-fields { grid-template-columns: minmax(0, 1fr); }
-}
 
 .personnel-dictionaries { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 .personnel-dictionaries .settings-section-nav { flex-wrap: wrap; }

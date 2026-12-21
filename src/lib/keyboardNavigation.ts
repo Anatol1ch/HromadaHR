@@ -81,11 +81,6 @@ export function tabFromPopup(from: HTMLElement, backwards: boolean) {
   return !!target
 }
 
-export function popupOwner(element: HTMLElement): HTMLElement {
-  const owner = element.closest<HTMLElement>(popupSelector)?.dataset.keyboardPopup
-  return owner ? document.getElementById(owner) ?? element : element
-}
-
 export function focusFirstInvalid(form: HTMLFormElement, fallbackSelector?: string) {
   if (!activeKeyboardScope().contains(form)) return
   const invalid = [...form.querySelectorAll<HTMLElement>(':invalid, [aria-invalid="true"]')]

@@ -48,7 +48,6 @@ export function rankInput(v: Draft): RankInput {
  if (Object.keys(validateDraft('rank',v)).length) throw new Error('INVALID_DRAFT')
  return { ...basis(v),origin:v.origin as RankOrigin,reviewAnchorOn:v.origin==='oms_assigned'?null:parseDateInput(v.reviewAnchorOn),rank:Number(v.rank),assignedOn:parseDateInput(v.assignedOn)! }
 }
-export const allowanceLabel = (value: Allowance | null) => value === null ? 'Не внесено' : value.status === 'not_applicable' ? 'Не застосовується' : `${value.percentage}%`
 export const documentTypes = ['Розпорядження голови', 'Рішення виконавчого комітету', 'Рішення ради'] as const
 export function documentTypeOptions(selected: string) {
   const options = [{ value: '', label: 'Не зазначено' }, ...documentTypes.map(value => ({ value, label: value }))]
