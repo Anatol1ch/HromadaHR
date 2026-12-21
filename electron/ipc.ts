@@ -7,7 +7,7 @@ import type { SeniorityRanksService } from './seniority-ranks/service.js'
 import * as senioritySchemas from './seniority-ranks/schemas.js'
 import { zoomPercent, zoomStatus } from './zoom.js'
 import type { ZoomController } from './zoom.js'
-import { backupHistory } from '../shared/backupHistory.js'
+import { backupEvent, backupHistory } from '../shared/backupHistory.js'
 import { PersonnelError } from './personnel/service.js'
 import type { PersonnelService } from './personnel/service.js'
 import * as personnelSchemas from './personnel/schemas.js'
@@ -52,7 +52,7 @@ export function registerIpcHandlers(
   allowedUrl: string,
   getInfo: () => SystemInfo,
   getStorageStatus: () => StorageStatus,
-  backup: Pick<BackupController, 'listCopies' | 'selectCopy' | 'openBackupFolder' | 'getStatus' | 'chooseFolder' | 'runManual' | 'chooseRestore' | 'confirmRestore' | 'retryStorage'>,
+  backup: Pick<BackupController, 'listCopies' | 'selectCopy' | 'openCopyLocation' | 'openBackupFolder' | 'getStatus' | 'chooseFolder' | 'runManual' | 'chooseRestore' | 'confirmRestore' | 'retryStorage'>,
   quit: () => void,
   personnel: PersonnelService,
   leave: LeaveService,
@@ -105,9 +105,12 @@ export function registerIpcHandlers(
   register(ipcChannels.systemQuit, z.tuple([]), z.null(), () => { quit(); return null })
   register(ipcChannels.backupListCopies, z.tuple([]), z.strictObject({
     copies: z.array(z.strictObject({ id: token, time: z.iso.datetime(), kind: z.enum(['auto', 'manual']),
-      slot: z.union([z.literal(1), z.literal(2)]), available: z.boolean(), locations: z.array(z.union([z.literal(1), z.literal(2)])).min(1).max(2) })).max(200),
+      slot: z.union([z.literal(1), z.literal(2)]), available: z.boolean(), locations: z.array(z.union([z.literal(1), z.literal(2)])).min(1).max(2),
+      snapshotName: backupEvent.shape.snapshotName })).max(200),
     targets: z.array(z.strictObject({ slot: z.union([z.literal(1), z.literal(2)]), available: z.boolean() })).length(2), limited: z.boolean(),
   }), () => backup.listCopies())
+  register(ipcChannels.backupOpenCopyLocation, z.tuple([token, z.union([z.literal(1), z.literal(2)])]), z.null(),
+    ([id, slot]) => backup.openCopyLocation(id, slot))
   register(ipcChannels.backupSelectCopy, z.tuple([token]),
     z.strictObject({ token, fileName: z.string(), schemaVersion: z.number().int().positive() }), ([id]) => backup.selectCopy(id))
   register(ipcChannels.backupOpenFolder, z.tuple([z.union([z.literal(1), z.literal(2)])]), z.null(), ([slot]) => backup.openBackupFolder(slot))

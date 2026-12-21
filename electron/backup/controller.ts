@@ -8,11 +8,18 @@ export class BackupController {
   private generation = 0
   constructor(private service: BackupService, private getWindow: () => BrowserWindow | null,
     private onRestored: () => void = () => {},
-    private openPath: (path: string) => Promise<string> = path => shell.openPath(path)) {}
+    private openPath: (path: string) => Promise<string> = path => shell.openPath(path),
+    private showItem: (path: string) => void = path => shell.showItemInFolder(path)) {}
   invalidate() { this.generation++; this.service.invalidateSelections() }
   getStatus = () => this.service.getStatus()
   listCopies = () => this.service.listCopies()
   selectCopy = (id: string) => this.service.selectCopy(id)
+  openCopyLocation = async (id: string, slot: BackupSlot): Promise<null> => {
+    if (slot !== 1 && slot !== 2) throw new BackupError('INVALID_SELECTION')
+    const path = await this.service.copyLocation(id, slot)
+    try { this.showItem(path) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
+    return null
+  }
   getHistory = () => this.service.getHistory()
   runManual = () => this.service.runManual()
   retryStorage = () => this.service.retryStorage()

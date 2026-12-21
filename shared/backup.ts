@@ -26,6 +26,7 @@ export interface AvailableBackups { copies: AvailableBackup[]; targets: { slot: 
 export interface BackupApi {
   listCopies(): Promise<import('./ipc.js').IpcResult<AvailableBackups>>
   selectCopy(id: string): Promise<import('./ipc.js').IpcResult<RestoreSelection>>
+  openCopyLocation(id: string, slot: BackupSlot): Promise<import('./ipc.js').IpcResult<null>>
   openBackupFolder(slot: BackupSlot): Promise<import('./ipc.js').IpcResult<null>>
   getHistory(): Promise<import('./ipc.js').IpcResult<import('./backupHistory.js').BackupHistory>>
   getStatus(): Promise<import('./ipc.js').IpcResult<BackupStatus>>

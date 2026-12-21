@@ -8,7 +8,7 @@ import type { BackupEvent } from '../../shared/backupHistory.js'
 import { randomUUID } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmdirSync, unlinkSync } from 'node:fs'
-import type { BackupSlot, BackupStatus, BackupTarget, RestoreSelection } from '../../shared/backup.js'
+import type { AvailableBackups, BackupSlot, BackupStatus, BackupTarget, RestoreSelection } from '../../shared/backup.js'
 import type { Storage } from '../storage/index.js'
 import { inspectDatabase } from '../storage/validation.js'
 import { BackupError, directory, fileDigest, pathKey, plannedBackupFolder, prepareBackupFolder, rotateAutomatic, sameFile, snapshot, syncFile, validateBackupDestination, validateFolders } from './files.js'
@@ -28,6 +28,7 @@ export function localDay(now: Date) {
 
 export class BackupService {
   private catalog = new BackupCatalog()
+  private listing: Promise<AvailableBackups> | undefined
   private busy = false
   private timer: ReturnType<typeof setInterval> | undefined
   private lastRestore: BackupStatus['lastRestore'] = null
@@ -78,7 +79,11 @@ export class BackupService {
   private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
     if (this.busy) throw new BackupError('BUSY')
     this.busy = true
-    try { return await operation() } finally { this.busy = false }
+    try {
+      // Finish an existing read before changing configuration or files.
+      if (this.listing) await this.listing.catch(() => undefined)
+      return await operation()
+    } finally { this.busy = false }
   }
 
   async chooseFolder(slot: BackupSlot, pick: () => Promise<string | null>): Promise<BackupStatus | null> {
@@ -238,7 +243,16 @@ export class BackupService {
     this.restoreSelection = undefined
   }
 
-  listCopies = () => this.exclusive(() => this.catalog.list(this.config()))
+  listCopies = (): Promise<AvailableBackups> => {
+    if (this.busy) return Promise.reject(new BackupError('BUSY'))
+    if (this.listing) return this.listing
+    const request = this.catalog.list(this.config())
+    this.listing = request
+    const clear = () => { if (this.listing === request) this.listing = undefined }
+    void request.then(clear, clear)
+    return request
+  }
+  copyLocation = (id: string, slot: BackupSlot) => this.exclusive(async () => this.catalog.location(id, slot, this.config()))
   selectCopy = async (id: string): Promise<RestoreSelection> => {
     let temporary: string | undefined, source: string | undefined, fileName: string | undefined
     try {

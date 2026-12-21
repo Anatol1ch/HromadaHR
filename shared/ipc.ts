@@ -57,6 +57,7 @@ export const ipcChannels = {
   systemGetInfo: 'system:getInfo', storageGetStatus: 'storage:getStatus',
   storageRetry: 'storage:retry', systemQuit: 'system:quit',
   backupListCopies: 'backup:listCopies', backupSelectCopy: 'backup:selectCopy',
+  backupOpenCopyLocation: 'backup:openCopyLocation',
   backupOpenFolder: 'backup:openBackupFolder',
   backupGetStatus: 'backup:getStatus', backupChooseFolder: 'backup:chooseFolder',
   backupRunManual: 'backup:runManual', backupChooseRestore: 'backup:chooseRestore', backupConfirmRestore: 'backup:confirmRestore',
@@ -116,6 +117,7 @@ export interface IpcOperations {
   [ipcChannels.leaveGetBalances]: { args: [string]; result: PeriodBalance[] }
   [ipcChannels.leaveProposeAllocation]: { args: [string, PeriodLeaveType, number, string, string]; result: AllocationProposal }
   [ipcChannels.backupListCopies]: { args: []; result: AvailableBackups }
+  [ipcChannels.backupOpenCopyLocation]: { args: [string, import('./backup.js').BackupSlot]; result: null }
   [ipcChannels.backupSelectCopy]: { args: [string]; result: RestoreSelection }
   [ipcChannels.backupOpenFolder]: { args: [BackupSlot]; result: null }
   [ipcChannels.systemGetZoom]: { args: []; result: ZoomStatus }

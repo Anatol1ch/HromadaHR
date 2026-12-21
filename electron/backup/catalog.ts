@@ -58,12 +58,13 @@ export class BackupCatalog {
         for (const candidate of candidates.slice(0, 100)) {
           try {
             const stamp = metadata(folder, candidate.name)
-            if (!belongs(join(folder, candidate.name), config.instance_id)) continue
+            const previous = [...this.entries.values()].find(item => item.slot === slot && item.folder === folder && item.name === candidate.name && item.instance === config.instance_id && item.identity === stamp.identity && item.directory === stamp.directory)
             const digest = backupName(candidate.name)!.digest
-            if (digest && fileDigest(join(folder, candidate.name)) !== digest) continue
+            // Unchanged entries already passed lineage and digest checks. Actions still revalidate the file.
+            if (!previous && (!belongs(join(folder, candidate.name), config.instance_id) ||
+              (digest && fileDigest(join(folder, candidate.name)) !== digest))) continue
             const after = metadata(folder, candidate.name)
             if (stamp.identity !== after.identity || stamp.directory !== after.directory) continue
-            const previous = [...this.entries.values()].find(item => item.slot === slot && item.folder === folder && item.name === candidate.name && item.instance === config.instance_id && item.identity === stamp.identity && item.directory === stamp.directory)
             const entry: Entry = { ...stamp, id: previous?.id ?? randomUUID(), slot, folder, name: candidate.name, instance: config.instance_id }
             next.set(entry.id, entry)
             // Only new content-addressed names establish a logical pair.
@@ -106,6 +107,16 @@ export class BackupCatalog {
     }
     if (failure && typeof failure === 'object' && 'code' in failure && failure.code === 'UNSUPPORTED_SCHEMA') throw new BackupError('UNSUPPORTED_SCHEMA')
     throw failure instanceof BackupError ? failure : new BackupError('INVALID_BACKUP')
+  }
+  location(id: string, slot: BackupSlot, config: Config): string {
+    const entry = this.groups.get(id)?.find(item => item.slot === slot)
+    if (!entry || entry.instance !== config.instance_id || entry.folder !== (slot === 1 ? config.folder1 : config.folder2))
+      throw new BackupError('INVALID_SELECTION')
+    try {
+      const stamp = metadata(entry.folder, entry.name)
+      if (stamp.identity !== entry.identity || stamp.directory !== entry.directory) throw new Error('Changed')
+      return join(entry.folder, entry.name)
+    } catch { throw new BackupError('INVALID_SELECTION') }
   }
   private captureEntry(entry: Entry, config: Config, destination: (name: string) => string) {
     if (entry.instance !== config.instance_id || entry.folder !== (entry.slot === 1 ? config.folder1 : config.folder2)) throw new BackupError('INVALID_SELECTION')

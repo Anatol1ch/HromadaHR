@@ -44,6 +44,25 @@ if (!process.versions.electron) {
       for (const slot of [1, 2]) await service.chooseFolder(slot, async () => folders[slot - 1])
       storage.getDatabase().exec("CREATE TABLE test_value(v); INSERT INTO test_value VALUES ('snapshot')")
       await service.runManual(); await service.runAutomatic()
+      const handlers = new Map(), window = { isDestroyed: () => false, webContents: { isDestroyed: () => false, mainFrame: { url: 'file:///hr/index.html' }, reload: () => { reloads++ } } }
+      let reloads = 0, resumed = 0, response = 0, prompts = 0
+      const opened = []
+      const controller = new BackupController(service, () => window, () => { resumed++ }, async () => '', path => opened.push(path))
+      registerIpcHandlers({ handle: (channel, handler) => handlers.set(channel, handler) }, () => window, window.webContents.mainFrame.url,
+        () => ({}), () => ({}), controller, () => {}, {},
+        { listPeriods: () => [], proposePeriods: () => [], savePeriods: () => [], deletePeriod: () => null })
+      const trusted = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
+      const select = handlers.get(ipcChannels.backupSelectCopy), list = handlers.get(ipcChannels.backupListCopies)
+      const open = handlers.get(ipcChannels.backupOpenCopyLocation)
+      // Content-addressed copies include snapshotName in the strict IPC response.
+      const modern = await list(trusted)
+      assert.equal(modern.ok, true)
+      const pair = modern.data.copies.find(copy => copy.kind === 'manual' && copy.locations.length === 2)
+      assert.ok(pair?.snapshotName)
+      assert.equal((await open(trusted, pair.id, 2)).ok, true)
+      assert.equal(opened[0], join(folders[1], pair.snapshotName))
+      assert.equal((await open(trusted, pair.id, '../outside')).error.code, 'INVALID_ARGUMENTS')
+      assert.equal((await open({ ...trusted, sender: {} }, pair.id, 1)).error.code, 'FORBIDDEN')
       // Keep this security fixture in the legacy format: independent snapshots
       // must remain separate even when their timestamps happen to coincide.
       for (const folder of folders) for (const original of readdirSync(folder)) {
@@ -73,6 +92,7 @@ if (!process.versions.electron) {
       const stamp = statSync(source), contents = readFileSync(source)
       writeFileSync(source, contents); utimesSync(source, stamp.atime, stamp.mtime)
       await assert.rejects(service.selectCopy(first.id), code('INVALID_SELECTION'))
+      assert.equal((await open(trusted, first.id, 1)).error.code, 'INVALID_SELECTION')
       let fresh = (await service.listCopies()).copies.find(item => item.slot === 1 && item.kind === 'manual')
       renameSync(source, source + '.moved'); copyFileSync(source + '.moved', source)
       await assert.rejects(service.selectCopy(fresh.id), code('INVALID_SELECTION'))
@@ -102,14 +122,7 @@ if (!process.versions.electron) {
       unlinkSync(corrupt)
       fresh = (await service.listCopies()).copies.find(item => item.slot === 1 && item.kind === 'manual')
       // Strict IPC: no path/object/extra argument, no foreign sender or frame.
-      const handlers = new Map(), window = { isDestroyed: () => false, webContents: { isDestroyed: () => false, mainFrame: { url: 'file:///hr/index.html' }, reload: () => { reloads++ } } }
-      let reloads = 0, resumed = 0, response = 0, prompts = 0
-      const controller = new BackupController(service, () => window, () => { resumed++ })
-      registerIpcHandlers({ handle: (channel, handler) => handlers.set(channel, handler) }, () => window, window.webContents.mainFrame.url,
-        () => ({}), () => ({}), controller, () => {}, {},
-        { listPeriods: () => [], proposePeriods: () => [], savePeriods: () => [], deletePeriod: () => null })
-      const trusted = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
-      const select = handlers.get(ipcChannels.backupSelectCopy), list = handlers.get(ipcChannels.backupListCopies)
+      assert.equal((await open(trusted, pair.id, 2)).error.code, 'INVALID_SELECTION')
       for (const args of [[], [source], [{ id: fresh.id, path: source }], [fresh.id, source]]) assert.equal((await select(trusted, ...args)).error.code, 'INVALID_ARGUMENTS')
       assert.equal((await list(trusted, source)).error.code, 'INVALID_ARGUMENTS')
       for (const handler of [select, list]) {

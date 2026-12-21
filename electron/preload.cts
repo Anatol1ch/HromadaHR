@@ -73,6 +73,7 @@ const api: HromadaHRApi = {
   backup: {
     listCopies: () => call(ipcChannels.backupListCopies),
     selectCopy: id => call(ipcChannels.backupSelectCopy, id),
+    openCopyLocation: (id, slot) => call(ipcChannels.backupOpenCopyLocation, id, slot),
     openBackupFolder: slot => call(ipcChannels.backupOpenFolder, slot),
     getHistory: () => call(ipcChannels.backupGetHistory),
     getStatus: () => call(ipcChannels.backupGetStatus),

@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileUp, FolderOpen, RotateCcw } from 'lucide-react'
-import type { AvailableBackups } from '../../shared/backup'
+import type { AvailableBackups, AvailableBackup, BackupSlot } from '../../shared/backup'
 import type { BackupHistory } from '../../shared/backupHistory'
 import { backupJournal } from '../../shared/backupJournal'
 import { formatDateTime } from '../lib/dates'
 import Alert from './Alert'
 import AsyncActionButton from './AsyncActionButton'
 import DictionaryTable from './DictionaryTable'
+import Modal from './Modal'
 import RegistryActionButton from './RegistryActionButton'
 
 const operations = { auto: 'Автоматичне', manual: 'Ручне', restore: 'Відновлення', config: 'Налаштування' }
 const results = { success: 'Успішно', partial: 'Частково', error: 'Помилка', cancelled: 'Скасовано' }
+const readJournal = () => Promise.allSettled([window.hromadaHR.backup.listCopies(), window.hromadaHR.backup.getHistory()])
 
 export default function BackupJournal({ busy, revision, choosing, onSelect, onChoose }: {
   busy: boolean; revision: string; choosing: boolean; onSelect: (id: string) => void; onChoose: () => void
@@ -20,57 +22,86 @@ export default function BackupJournal({ busy, revision, choosing, onSelect, onCh
   const [catalogError, setCatalogError] = useState(false)
   const [historyError, setHistoryError] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [retry, setRetry] = useState(0)
-  const pending = useRef<{ key: string; catalog: ReturnType<typeof window.hromadaHR.backup.listCopies>; history: ReturnType<typeof window.hromadaHR.backup.getHistory> } | null>(null)
+  const [locationChoice, setLocationChoice] = useState<AvailableBackup | null>(null)
+  const [locationError, setLocationError] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const openingRef = useRef(false)
+  const pending = useRef<{ key: string; promise: ReturnType<typeof readJournal> } | null>(null)
   useEffect(() => {
     let active = true
     const key = revision + ':' + retry
-    setLoading(true); setCatalog(null); setHistory(null); setCatalogError(false); setHistoryError(false)
-    // Reuse the same request during StrictMode effect replay.
-    if (pending.current?.key !== key) pending.current = {
-      key, catalog: window.hromadaHR.backup.listCopies(), history: window.hromadaHR.backup.getHistory()
-    }
-    const request = pending.current
-    let failed = false
-    const catalogRead = request.catalog.then(result => {
-      if (!active) return
-      if (result.ok) setCatalog(result.data)
-      else { failed = true; setCatalogError(true) }
-    }).catch(() => { if (active) { failed = true; setCatalogError(true) } })
-    const historyRead = request.history.then(result => {
-      if (!active) return
-      if (result.ok) setHistory(result.data)
-      else { failed = true; setHistoryError(true) }
-    }).catch(() => { if (active) { failed = true; setHistoryError(true) } })
     let timer: number | undefined
-    void Promise.all([catalogRead, historyRead]).then(() => {
+    const refresh = async () => {
+      // Share StrictMode replay and wait for an older revision before starting another read.
+      while (pending.current && pending.current.key !== key) {
+        await pending.current.promise
+        if (!active) return
+      }
       if (!active) return
-      setLoading(false)
-      if (failed) timer = window.setTimeout(() => setRetry(value => value + 1), 5000)
-    })
+      if (!pending.current) {
+        const request = { key, promise: readJournal() }
+        pending.current = request
+        void request.promise.then(() => { if (pending.current === request) pending.current = null })
+      }
+      setRefreshing(true)
+      const [copies, events] = await pending.current.promise
+      if (!active) return
+      const catalogOk = copies.status === 'fulfilled' && copies.value.ok
+      const historyOk = events.status === 'fulfilled' && events.value.ok
+      if (copies.status === 'fulfilled' && copies.value.ok) setCatalog(copies.value.data)
+      if (events.status === 'fulfilled' && events.value.ok) setHistory(events.value.data)
+      setCatalogError(!catalogOk); setHistoryError(!historyOk)
+      setLoading(false); setRefreshing(false)
+      timer = window.setTimeout(() => void refresh(), catalogOk && historyOk ? 30000 : 5000)
+    }
+    void refresh()
     return () => { active = false; window.clearTimeout(timer) }
   }, [revision, retry])
   const rows = useMemo(() => backupJournal(history?.events ?? [], catalog?.copies ?? []), [history, catalog])
+  async function openLocation(copy: AvailableBackup, slot: BackupSlot) {
+    if (openingRef.current || busy || catalogError) return
+    openingRef.current = true; setOpening(true); setLocationError(false)
+    try {
+      const result = await window.hromadaHR.backup.openCopyLocation(copy.id, slot)
+      if (!result.ok) { setLocationError(true); setRetry(value => value + 1) }
+    } catch { setLocationError(true); setRetry(value => value + 1) }
+    finally { openingRef.current = false; setOpening(false); setLocationChoice(null) }
+  }
+  function chooseLocation(copy: AvailableBackup) {
+    if (copy.locations.length === 1) void openLocation(copy, copy.locations[0])
+    else setLocationChoice(copy)
+  }
   return <div className="backup-journal">
     <div className="backup-journal-list">
-      {catalogError && <Alert variant="error">Перелік копій недоступний.</Alert>}
+      {refreshing && !loading && <span className="visually-hidden" role="status">Оновлюємо перелік копій…</span>}
+      {catalogError && <Alert variant="error">Перелік копій недоступний. Попередні відомості можуть бути застарілими.</Alert>}
+      {locationError && <Alert variant="error">Не вдалося відкрити місце зберігання. Перевірте доступність копії.</Alert>}
       {historyError || (history && !history.available) ? <Alert variant="warning">Історія операцій недоступна або збережена неповністю.</Alert> : null}
       {catalog?.targets.some(target => !target.available) && <Alert variant="warning">Не всі теки налаштовані або доступні. Перелік копій може бути неповним.</Alert>}
+      {catalog && !catalogError && !catalog.copies.length && <Alert variant="info">Фізичних резервних копій у доступних місцях немає.</Alert>}
       {catalog?.limited && <Alert variant="info">Перелік обмежено. Іншу копію можна вибрати з файла.</Alert>}
       <DictionaryTable label="Журнал резервування" className="backup-journal-table" loading={loading}
         empty={!rows.length ? 'Записів резервування немає' : undefined}
-        columns={[{ label: 'Дата й час', width: '28%', sort: 'descending' }, { label: 'Тип', width: '25%' },
-          { label: 'Місця', width: '14%' }, { label: 'Результат', width: '23%' }, { label: 'Дії', width: '10%' }]}>
+        columns={[{ label: 'Дата й час', width: '25%', sort: 'descending' }, { label: 'Тип', width: '24%' },
+          { label: 'Місця', width: '13%' }, { label: 'Результат', width: '23%' }, { label: 'Дії', width: '15%' }]}>
         {rows.map(row => <tr key={row.key}>
           <td><time dateTime={row.time}>{formatDateTime(row.time)}</time></td>
           <td>{operations[row.operation]}</td>
-          <td>{row.copy ? `${row.copy.locations.length} із 2` : row.event?.locations ? `${row.event.locations.filter(location => location.result === 'success').length} із 2` : '—'}</td>
+          <td>{catalogError ? '—' : row.copy ? `${row.copy.locations.length} із 2` : '—'}</td>
           <td>{row.event ? <span className="backup-journal-result" data-result={row.event.result}>{results[row.event.result]}</span> : '—'}</td>
-          <td>{row.copy?.available ? <span title="Відновити з копії"><RegistryActionButton label="Відновити з копії" icon={<RotateCcw size={16} aria-hidden="true"/>}
-            tabIndex={-1} disabled={busy || loading} onClick={() => onSelect(row.copy!.id)}/></span> : '—'}</td>
+          <td>{row.copy?.available && !catalogError ? <div className="registry-row-actions">
+            <RegistryActionButton label="Відкрити місце зберігання" icon={<FolderOpen size={16} aria-hidden="true"/>} tabIndex={-1} disabled={busy || opening} onClick={() => chooseLocation(row.copy!)}/>
+            <RegistryActionButton label="Відновити з копії" icon={<RotateCcw size={16} aria-hidden="true"/>}
+            tabIndex={-1} disabled={busy || opening} onClick={() => onSelect(row.copy!.id)}/></div> : '—'}</td>
         </tr>)}
       </DictionaryTable>
     </div>
+    {locationChoice && <Modal title="Місце зберігання копії" busy={opening} onClose={() => { if (!opening) setLocationChoice(null) }}>
+      <div className="backup-modal-actions">{locationChoice.locations.map(slot => <button key={slot} type="button" className="secondary-button" disabled={opening}
+        onClick={() => void openLocation(locationChoice, slot)}><FolderOpen size={16} aria-hidden="true"/>{slot === 1 ? 'Основне місце' : 'Додаткове місце'}</button>)}</div>
+    </Modal>}
     <div className="backup-journal-file">
       <span className="settings-row-icon"><FolderOpen size={19} aria-hidden="true"/></span>
       <strong>Відновлення з файла</strong>

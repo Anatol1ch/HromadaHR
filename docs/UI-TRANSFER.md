@@ -1,5 +1,9 @@
 # Перенесення UI HromadaAID → HromadaHR
 
+## 14.6 — Дії журналу копій
+
+На SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` перевірено `server-manager/src/BackupManagement.tsx`. Іконкові дії адаптовано через чинний RegistryActionButton і Lucide FolderOpen/RotateCcw. Серверні сценарії та контракти AID не переносилися. Для двох фізичних місць використано спільний Modal HR.
+
 ## Статус після приймання етапу 12
 
 Етап 12 прийнято 18.12.2026. Запис нижче фіксує цільове read-only порівняння для довідників. HromadaAID SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`; перевірені `src/Dictionaries.tsx` і `src/components/DictionaryTable.tsx`. Використані сумісні патерни вкладок, таблиці й модальних дій через компоненти HR. Фінальна композиція довідників описана в `UI-DESIGN-SYSTEM.md`. Серверна й предметна логіка HromadaAID не переносилася. Кодове приймання зафіксовано на `70265f7d577b40c66d081ea6ada0806e85e2755e`.

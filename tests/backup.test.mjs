@@ -45,11 +45,12 @@ test('journal links only unique published snapshots and retains unlinked files a
     result: 'success', slot: null, code: null, snapshotId: 'a'.repeat(64), snapshotName, ...extra })
   const copy = (id, snapshotName) => ({ id, snapshotName, time: '2026-12-01T09:00:00.000Z',
     kind: 'manual', slot: 1, available: true, locations: [1, 2] })
-  const rows = backupJournal([event('exact'), event(undefined), event('ambiguous'), event('missing'),
-    event('exact', { duplicate: true })], [copy('one', 'exact'), copy('two', 'ambiguous'),
+  const events = [event('exact'), event(undefined), event('ambiguous'), event('missing'), event('exact', { duplicate: true })]
+  const rows = backupJournal(events, [copy('one', 'exact'), copy('two', 'ambiguous'),
     copy('three', 'ambiguous'), copy('orphan', undefined)])
-  assert.equal(rows.find(row => row.key === 'event-0').copy.id, 'one')
-  for (const index of [1, 2, 3, 4]) assert.equal(rows.find(row => row.key === 'event-' + index).copy, undefined)
+  assert.equal(rows.find(row => row.event === events[0]).copy.id, 'one')
+  for (const index of [1, 2, 3, 4]) assert.equal(rows.find(row => row.event === events[index]).copy, undefined)
+  assert.equal(backupJournal([event('new'), ...events], [])[1].key, backupJournal(events, [])[0].key)
   for (const id of ['two', 'three', 'orphan']) assert.ok(rows.some(row => row.key === 'copy-' + id))
   const repeated = backupJournal([event('exact'), event('exact')], [copy('one', 'exact')])
   assert.ok(repeated.filter(row => row.event).every(row => !row.copy))
