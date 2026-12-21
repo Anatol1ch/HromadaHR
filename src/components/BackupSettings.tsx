@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { Archive, CalendarClock, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, FileText, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { AvailableBackup, BackupStatus, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import { backupOverview } from '../backup/presentation'
@@ -220,7 +220,7 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
     {restore && <Modal title="Відновлення з резервної копії" headerIcon={<ShieldAlert size={20} aria-hidden="true"/>}
       className="backup-restore-modal" busy={localBusy} returnFocus={restoreOpener.current}
       onClose={() => { if (!inFlight.current && !reloadPending) { setRestore(null); setConsumed(false); setFeedback(null) } }}
-      footer={<div className="backup-modal-actions">
+      footer={<div className="backup-modal-actions backup-restore-actions">
         <button type="button" className="secondary-button" data-modal-autofocus disabled={localBusy} onClick={() => { setRestore(null); setConsumed(false); setFeedback(null) }}>Скасувати</button>
         <AsyncActionButton className="danger-button" disabled={busy || consumed} pending={action === 'restore'} pendingLabel="Відновлюємо…"
           label="Продовжити відновлення" icon={<RotateCcw size={16} aria-hidden="true"/>} onClick={confirmRestore}/>
@@ -229,10 +229,10 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
         <InfoSection className="backup-restore-card" icon={<DatabaseBackup size={19}/>} action={<span className="backup-journal-result" data-result="success"><CircleCheck size={14} aria-hidden="true"/>Перевірено</span>}
           title={restoreSource ? `Резервна копія від ${formatDateTime(restoreSource.time).slice(0, 10)}` : 'Резервна копія'}>
           <dl className="backup-restore-details">
-            <div><dt>Дата й час</dt><dd>{restoreSource ? formatDateTime(restoreSource.time) : 'Невідомо'}</dd></div>
-            <div><dt>Тип резервування</dt><dd>{restoreSource ? restoreSource.kind === 'auto' ? 'Автоматичне' : 'Ручне' : 'Невідомо'}</dd></div>
-            <div><dt>Версія схеми</dt><dd>{restore.schemaVersion}</dd></div>
-            <div className="backup-restore-filename"><dt>Файл</dt><dd title={restore.fileName}>{restore.fileName}</dd></div>
+            <div className="backup-restore-detail"><CalendarClock size={19} aria-hidden="true"/><dt>Дата й час створення</dt><dd>{restoreSource ? formatDateTime(restoreSource.time) : 'Невідомо'}</dd></div>
+            <div className="backup-restore-detail"><HardDrive size={19} aria-hidden="true"/><dt>Тип резервування</dt><dd>{restoreSource ? restoreSource.kind === 'auto' ? 'Автоматичне' : 'Ручне' : 'Невідомо'}</dd></div>
+            <div className="backup-restore-detail"><DatabaseBackup size={19} aria-hidden="true"/><dt>Версія схеми</dt><dd>{restore.schemaVersion}</dd></div>
+            <div className="backup-restore-filename"><FileText size={17} aria-hidden="true"/><dt>Файл</dt><dd title={restore.fileName}>{restore.fileName}</dd></div>
           </dl>
         </InfoSection>
         <Alert variant="warning"><strong>Поточні дані буде замінено</strong><span>Перед заміною даних буде створено захисну копію. Для продовження необхідне підтвердження.</span></Alert>
