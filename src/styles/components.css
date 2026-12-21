@@ -544,7 +544,7 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 .workspace-skeleton { display:grid; gap:var(--page-section-gap); min-width:0; }
 .workspace-skeleton-content { display:grid; gap:var(--space-4); min-width:0; }
 .workspace-skeleton .skeleton-page-heading { margin-bottom:0; }
-.workspace-skeleton-documents { gap:0; }
+.workspace-skeleton-documents { gap:var(--page-section-gap); }
 .skeleton-overview { display:grid; gap:var(--space-4); min-width:0; }
 .skeleton-overview .control-metric-card { cursor:default; }
 .skeleton-metric-icon { width:30px; height:30px; border-radius:var(--radius-control); }
@@ -556,9 +556,12 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 .skeleton-overview-registry .control-register-panel-content { overflow:hidden; }
 .skeleton-state-tab { width:104px; height:38px; }
 .skeleton-overview-registry .ui-skeleton-table { min-width:920px; }
-.skeleton-documents { gap:var(--space-3); }
-.skeleton-documents .settings-section-nav { min-height:42px; }
-.skeleton-document-tab { flex:1 1 0; height:32px; }
+.skeleton-documents { gap:var(--page-section-gap); }
+.skeleton-documents > .settings-section-nav,
+.skeleton-dictionaries > .settings-section-nav { width:100%; min-width:0; box-sizing:border-box; }
+.skeleton-documents .settings-section-nav,
+.skeleton-dictionaries .settings-section-nav { min-height:54px; }
+.skeleton-document-tab, .skeleton-dictionary-tab { flex:1 1 0; width:100%; min-width:0; height:42px; border-radius:var(--radius-control); }
 .skeleton-register-panel { padding:22px; }
 .skeleton-register-panel .journal-registry-heading { align-items:center; margin-bottom:var(--space-3); }
 .skeleton-section-title { width:min(100%,220px); height:20px; }
@@ -573,8 +576,6 @@ table:where(.dictionary-table) { width: 100%; border-collapse: collapse; table-l
 .skeleton-summary-label { width:min(70%,120px); height:14px; }
 .skeleton-summary-value { width:28px; height:26px; }
 .skeleton-dictionaries { gap:var(--space-4); }
-.skeleton-dictionaries .settings-section-nav { min-height:42px; }
-.skeleton-dictionary-tab { flex:1 1 0; height:32px; }
 .skeleton-dictionary-panel { padding:22px; }
 .skeleton-dictionary-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-3); }
 .skeleton-dictionary-heading .skeleton-control { flex:none; width:120px; }
