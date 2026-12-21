@@ -99,17 +99,18 @@ if (!process.versions.electron) {
       clock = new Date(clock.getTime() + 16 * 60 * 1000)
       await service.runAutomatic()
       const replacement = service.getStatus().targets[1].fileName
-      assert.notEqual(backupName(lost).id, backupName(replacement).id)
+      assert.notEqual(backupName(lost, folders[0]).id, backupName(replacement, folders[1]).id)
       assert.equal(service.getHistory().events[0].duplicate, false)
       // Legacy same-time files stay separate; old diagnostic events stay intact.
-      const legacy = manual.replace(/-[0-9a-f]{64}\.db$/, '-' + randomUUID() + '.db')
-      for (const folder of folders) copyFileSync(join(folders[0], manual), join(folder, legacy))
-      const legacyRows = (await service.listCopies()).copies.filter(copy => copy.time === backupName(manual).time && copy.kind === 'manual')
+      const parsedManual = backupName(manual, folders[0]), legacyTime = parsedManual.time.replace(/:/g, '-').replace(/\.(\d{3})Z$/, '-$1Z')
+      const legacyNames = folders.map(() => `hromadahr-${parsedManual.instance}-manual-${legacyTime}-${randomUUID()}.db`)
+      folders.forEach((folder, index) => copyFileSync(join(folders[0], manual), join(folder, legacyNames[index])))
+      const legacyRows = (await service.listCopies()).copies.filter(copy => copy.time === parsedManual.time && copy.kind === 'manual')
       assert.equal(legacyRows.length, 3); assert.equal(legacyRows.filter(copy => copy.locations.length === 1).length, 2)
       const old = { time: '2026-11-01T10:00:00.000Z', operation: 'manual', slot: 1, result: 'success', code: null }
       const historyFile = join(root, 'legacy-history.json'); writeFileSync(historyFile, JSON.stringify([old]))
       const history = new BackupHistoryStore(() => historyFile); assert.deepEqual(history.get().events, [old])
-      const event = { ...old, slot: null, snapshotId: backupName(manual).id, locations: [{ slot: 1, result: 'success', code: null }, { slot: 2, result: 'error', code: 'FOLDER_UNAVAILABLE' }], result: 'partial' }
+      const event = { ...old, slot: null, snapshotId: parsedManual.id, locations: [{ slot: 1, result: 'success', code: null }, { slot: 2, result: 'error', code: 'FOLDER_UNAVAILABLE' }], result: 'partial' }
       history.append(event); assert.deepEqual(history.get().events[1], old)
       for (let n = 0; n < 250; n++) history.append(event)
       assert.ok(history.get().available); assert.ok(history.get().events.length <= 200); assert.ok(statSync(historyFile).size <= 64 * 1024)

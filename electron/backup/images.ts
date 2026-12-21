@@ -1,12 +1,12 @@
 import Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
-import { lstatSync, realpathSync, unlinkSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, lstatSync, realpathSync, unlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import type { Migration } from '../storage/migrations.js'
 import { inspectDatabase } from '../storage/validation.js'
 import { BackupError, fileDigest, pathKey, syncFile } from './files.js'
 import { moveNoReplace, openPreservationHandle } from './windows-files.js'
-import { backupName } from './names.js'
+import { backupName, publishBackupMetadata, type BackupMetadata } from './names.js'
 
 function identity(path: string) {
   const file = lstatSync(path, { bigint: true })
@@ -23,12 +23,14 @@ function inspectImage(path: string, digest: string, instance: string, manifest: 
 }
 // Publish a byte-identical closed image independently at each destination.
 // This does not invoke SQLite backup again and never overwrites a ready file.
-export function publishImage(source: string, folder: string, name: string, instance: string, manifest: readonly Migration[], outputName = name) {
-  const parsed = backupName(name)
-  if (!parsed?.digest || parsed.instance !== instance) throw new BackupError('INVALID_BACKUP')
+export function publishImage(source: string, folder: string, name: string, instance: string, manifest: readonly Migration[], outputName = name, metadata?: BackupMetadata) {
+  const parsed = backupName(name, dirname(source)) ?? backupName(name)
+  const digestExpected = metadata?.sha256 ?? parsed?.digest ?? fileDigest(source)
+  if (!digestExpected || (parsed && parsed.instance !== instance) || (metadata && metadata.instanceId !== instance)) throw new BackupError('INVALID_BACKUP')
   const final = join(folder, outputName), temporary = join(folder, `.${randomUUID()}.partial`)
   let owned = false
   try {
+    if (existsSync(final)) inspectImage(final, digestExpected, instance, manifest)
     const before = identity(source), handle = openPreservationHandle(source)
     try {
       if (before !== identity(source)) throw new BackupError('INVALID_BACKUP')
@@ -39,15 +41,16 @@ export function publishImage(source: string, folder: string, name: string, insta
         owned = !(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')
         throw error
       }
-      if (digest !== parsed.digest) throw new BackupError('INVALID_BACKUP')
+      if (digest !== digestExpected) throw new BackupError('INVALID_BACKUP')
     } finally { handle.close() }
-    inspectImage(temporary, parsed.digest, instance, manifest)
+    inspectImage(temporary, digestExpected, instance, manifest)
     syncFile(temporary)
+    if (metadata?.fileName === outputName) publishBackupMetadata(folder, metadata)
     try { moveNoReplace(temporary, final) }
     catch (error) {
       if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error
       // A prior publication may have succeeded before its state was committed.
-      inspectImage(final, parsed.digest, instance, manifest)
+      inspectImage(final, digestExpected, instance, manifest)
     }
     return final
   } finally {

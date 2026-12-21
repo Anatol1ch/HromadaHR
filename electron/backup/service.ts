@@ -1,5 +1,5 @@
 import { opendir } from 'node:fs/promises'
-import { backupName } from './names.js'
+import { backupName, newBackupName, readBackupMetadata, type BackupMetadata } from './names.js'
 import { publishImage } from './images.js'
 import { BackupCatalog } from './catalog.js'
 import Database from 'better-sqlite3'
@@ -129,7 +129,7 @@ export class BackupService {
         !(row.attempt_day === day && (row.attempt_count >= 4 || row.retry_after > now.getTime()))))
       if (!due.length) return this.getStatus()
       const staging = join(dirname(this.storage.getFile()), 'staging')
-      let temporary: string | undefined, source: string | undefined, name: string | undefined
+      let temporary: string | undefined, source: string | undefined, name: string | undefined, metadata: BackupMetadata | undefined
       let duplicate = false, preparationError: BackupTarget['error'] = null
       const results = new Map<BackupSlot, { slot: BackupSlot; result: 'success' | 'error'; code: BackupTarget['error'] }>()
       try {
@@ -143,7 +143,7 @@ export class BackupService {
             const folder = row.slot === 1 ? config.folder1 : config.folder2
             try {
               if (pathKey(directory(folder)) !== pathKey(folder)) continue
-              const current = row.file_name ? backupName(row.file_name) : null
+              const current = row.file_name ? backupName(row.file_name, folder) : null
               // A manual copy updates file_name but preserves auto_day. Find
               // that day's owned auto image if the exact pointer was replaced.
               const names: string[] = []
@@ -152,17 +152,18 @@ export class BackupService {
                 let scanned = 0
                 for await (const item of await opendir(folder)) {
                   if (++scanned > 4096) break
-                  const parsed = backupName(item.name)
-                  if (item.isFile() && parsed?.digest && parsed.instance === config.instance_id && parsed.kind === 'auto' && localDay(new Date(parsed.time)) === day) names.push(item.name)
+                  const parsed = backupName(item.name, folder)
+                  if (item.isFile() && parsed?.instance === config.instance_id && parsed.kind === 'auto' && localDay(new Date(parsed.time)) === day) names.push(item.name)
                 }
                 names.sort().reverse().splice(100)
               }
               for (const candidate of names) {
-                const parsed = backupName(candidate)
-                if (!parsed?.digest || parsed.instance !== config.instance_id || parsed.kind !== 'auto') continue
+                const parsed = backupName(candidate, folder)
+                if (!parsed || parsed.instance !== config.instance_id || parsed.kind !== 'auto') continue
                 try {
-                  source = publishImage(join(folder, candidate), temporary, candidate, config.instance_id, this.storage.manifest, 'image.db')
-                  name = candidate; duplicate = true
+                  const existingMetadata = readBackupMetadata(folder, candidate) ?? undefined
+                  source = publishImage(join(folder, candidate), temporary, candidate, config.instance_id, this.storage.manifest, 'image.db', existingMetadata)
+                  name = candidate; metadata = existingMetadata; duplicate = true
                   results.set(row.slot, { slot: row.slot, result: 'success', code: null })
                   break
                 } catch { source = undefined }
@@ -173,7 +174,11 @@ export class BackupService {
         }
         if (!source) {
           source = await snapshot(db, temporary, `${config.instance_id}-${kind}`, this.storage.manifest, now)
-          name = basename(source).replace(/-[0-9a-f-]{36}\.db$/, '-' + fileDigest(source) + '.db')
+          const internal = backupName(basename(source))
+          if (!internal) throw new BackupError('BACKUP_FAILED')
+          name = newBackupName([config.folder1, config.folder2], kind, now)
+          metadata = { version: 1, fileName: name, instanceId: config.instance_id, snapshotId: randomUUID(),
+            createdAtUtc: now.toISOString(), kind, sha256: fileDigest(source) }
         }
       } catch (cause) { preparationError = cause instanceof BackupError ? cause.code : 'BACKUP_FAILED' }
       try {
@@ -184,7 +189,7 @@ export class BackupService {
             if (error || !source || !name) throw new BackupError(error ?? 'BACKUP_FAILED')
             const other = row.slot === 1 ? config.folder2 : config.folder1
             const destination = validateBackupDestination(folder, other, this.storage.getFile())
-            file = publishImage(source, destination, name, config.instance_id, this.storage.manifest)
+            file = publishImage(source, destination, metadata ? basename(source) : name, config.instance_id, this.storage.manifest, name, metadata)
           } catch (cause) { error = cause instanceof BackupError ? cause.code : 'BACKUP_FAILED' }
           db.transaction(() => {
             db.prepare(`UPDATE backup_state SET last_attempt=?, last_success=CASE WHEN ? IS NULL THEN ? ELSE last_success END,
@@ -205,7 +210,7 @@ export class BackupService {
         const successes = locations.filter(item => item.result === 'success').length
         this.lastBackup = { time: now.toISOString(), result: successes === 2 ? 'success' : successes === 1 ? 'partial' : 'error', copies: successes }
         this.record(kind, this.lastBackup.result, null,
-          locations.find(item => item.code)?.code ?? null, { locations, ...(name ? { snapshotId: backupName(name)!.id, snapshotName: name } : {}), duplicate })
+          locations.find(item => item.code)?.code ?? null, { locations, ...(name ? { snapshotId: metadata?.snapshotId ?? backupName(name)?.id, snapshotName: name } : {}), duplicate })
       } finally {
         if (temporary) {
           // Only this cycle's private scratch files; never destination backups.

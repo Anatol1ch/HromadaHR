@@ -32,6 +32,7 @@ if (!process.versions.electron) {
     const { BackupController } = await import('../dist-electron/electron/backup/controller.js')
     const { registerIpcHandlers } = await import('../dist-electron/electron/ipc.js')
     const { ipcChannels } = await import('../dist-electron/shared/ipc.js')
+    const { backupName, metadataPath } = await import('../dist-electron/electron/backup/names.js')
     const Database = require('better-sqlite3')
     const storage = new Storage(), file = join(root, 'data', 'app.db')
     const code = expected => error => error.code === expected
@@ -54,7 +55,7 @@ if (!process.versions.electron) {
       const trusted = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
       const select = handlers.get(ipcChannels.backupSelectCopy), list = handlers.get(ipcChannels.backupListCopies)
       const open = handlers.get(ipcChannels.backupOpenCopyLocation)
-      // Content-addressed copies include snapshotName in the strict IPC response.
+      // Current paired copies include snapshotName in the strict IPC response.
       const modern = await list(trusted)
       assert.equal(modern.ok, true)
       const pair = modern.data.copies.find(copy => copy.kind === 'manual' && copy.locations.length === 2)
@@ -67,8 +68,11 @@ if (!process.versions.electron) {
       // must remain separate even when their timestamps happen to coincide.
       for (const folder of folders) for (const original of readdirSync(folder)) {
         if (!original.endsWith('.db')) continue
-        const legacy = original.replace(/-[0-9a-f]{64}\.db$/, '-' + randomUUID() + '.db').replace(/-[0-9a-f-]{36}\.db$/, '-' + randomUUID() + '.db')
+        const parsed = backupName(original, folder)
+        const stamp = parsed?.time.replace(/:/g, '-').replace(/\.(\d{3})Z$/, '-$1Z')
+        const legacy = parsed && stamp ? `hromadahr-${parsed.instance}-${parsed.kind}-${stamp}-${randomUUID()}.db` : original.replace(/-[0-9a-f]{64}\.db$/, '-' + randomUUID() + '.db')
         renameSync(join(folder, original), join(folder, legacy))
+        if (parsed && legacy !== original) unlinkSync(metadataPath(folder, original))
       }
       const initial = await service.listCopies()
       assert.equal(initial.copies.length, 4)

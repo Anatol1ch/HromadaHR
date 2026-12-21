@@ -1,4 +1,3 @@
-import { backupName } from './names.js'
 import Database from 'better-sqlite3'
 import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync,
@@ -9,6 +8,7 @@ import { inspectDatabase } from '../storage/validation.js'
 import { migrations } from '../storage/migrations.js'
 import type { Migration } from '../storage/migrations.js'
 import { moveNoReplace } from './windows-files.js'
+import { backupName, metadataPath } from './names.js'
 
 export class BackupError extends Error {
   constructor(readonly code: BackupErrorCode) { super(code) }
@@ -152,14 +152,13 @@ export async function protectMigration(db: Database.Database, activeFile: string
 export function rotateAutomatic(folder: string, instanceId: string, manifest: readonly Migration[] = migrations) {
   // Namespace belongs to this database lineage, never another profile/app.
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(instanceId)) throw new BackupError('BACKUP_FAILED')
-  const valid = readdirSync(folder).filter(name => {
-    const parsed = backupName(name)
-    return parsed?.instance === instanceId && parsed.kind === 'auto'
-  }).sort().reverse().filter(name => {
+  const valid = readdirSync(folder).flatMap(name => {
+    const parsed = backupName(name, folder)
+    return parsed?.instance === instanceId && parsed.kind === 'auto' ? [{ name, time: parsed.time, digest: parsed.digest }] : []
+  }).sort((a, b) => b.time.localeCompare(a.time) || b.name.localeCompare(a.name)).filter(({ name, digest }) => {
     const path = join(folder, name)
     try {
       if (!lstatSync(path).isFile()) return false
-      const digest = backupName(name)?.digest
       if (digest && fileDigest(path) !== digest) return false
       inspectDatabase(path, manifest)
       const copy = new Database(path, { readonly: true, fileMustExist: true })
@@ -169,5 +168,8 @@ export function rotateAutomatic(folder: string, instanceId: string, manifest: re
       } finally { copy.close() }
     } catch { return false }
   })
-  for (const name of valid.slice(30)) unlinkSync(join(folder, basename(name)))
+  for (const { name } of valid.slice(30)) {
+    unlinkSync(join(folder, basename(name)))
+    try { unlinkSync(metadataPath(folder, name)) } catch (error) { if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error }
+  }
 }

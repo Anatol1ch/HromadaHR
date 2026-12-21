@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync, copyFileSync, appendFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync, copyFileSync, appendFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -9,6 +9,7 @@ import { Storage, openStorageSafely, storagePath } from '../dist-electron/electr
 import { migrations } from '../dist-electron/electron/storage/migrations.js'
 import { inspectDatabase } from '../dist-electron/electron/storage/validation.js'
 import { BackupService, localDay } from '../dist-electron/electron/backup/service.js'
+import { backupName, metadataPath } from '../dist-electron/electron/backup/names.js'
 import { plannedBackupFolder, prepareBackupFolder, validateFolders } from '../dist-electron/electron/backup/files.js'
 import { backupJournal } from '../dist-electron/shared/backupJournal.js'
 import { beginReplacement, restoreFiles } from '../dist-electron/electron/backup/recovery.js'
@@ -38,7 +39,7 @@ function temporaryTest(name, run) {
     }
   })
 }
-const copies = (folder, kind) => readdirSync(folder).filter(name => name.includes(`-${kind}-`) && name.endsWith('.db'))
+const copies = (folder, kind) => readdirSync(folder).filter(name => (name.includes(`-${kind}-`) || name.endsWith(`_${kind === 'auto' ? 'Auto' : 'Manual'}.db`)) && name.endsWith('.db'))
 
 test('journal links only unique published snapshots and retains unlinked files and events', () => {
   const event = (snapshotName, extra = {}) => ({ time: '2026-12-01T10:00:00.000Z', operation: 'manual',
@@ -63,7 +64,7 @@ test('journal links only unique published snapshots and retains unlinked files a
 
 
 
-temporaryTest('online backup includes committed WAL data and publishes only complete verified snapshots', async ({ storage, service, configure, folders, file }) => {
+temporaryTest('online backup includes committed WAL data and publishes only complete verified snapshots', async ({ storage, service, configure, folders, file, clock }) => {
   assert.equal(plannedBackupFolder(dirname(folders[0])), folders[0])
   assert.equal(await service.chooseFolder(1, async () => null), null)
   assert.equal(service.getStatus().targets[0].path, null)
@@ -121,6 +122,23 @@ temporaryTest('online backup includes committed WAL data and publishes only comp
   assert.ok(result.targets.every(target => !target.error))
   const journal = backupJournal(service.getHistory().events, (await service.listCopies()).copies)
   assert.ok(journal.some(row => row.event?.operation === 'manual' && row.copy?.locations.length === 2))
+  const firstName = result.targets[0].fileName, metadataFile = metadataPath(folders[0], firstName)
+  const firstMetadata = JSON.parse(readFileSync(metadataFile, 'utf8'))
+  assert.match(firstName, /^HromadaHR_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_Manual\.db$/)
+  assert.equal(firstMetadata.createdAtUtc, clock.value.toISOString())
+  assert.equal(firstMetadata.sha256.length, 64)
+  assert.deepEqual(JSON.parse(readFileSync(metadataPath(folders[1], firstName), 'utf8')), firstMetadata)
+  await service.runManual() // Same local second must select a short collision suffix and retain matching pair names.
+  const secondName = service.getStatus().targets[0].fileName
+  assert.notEqual(secondName, firstName)
+  assert.match(secondName, /^HromadaHR_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_[0-9a-f]{6}_Manual\.db$/)
+  assert.equal(service.getStatus().targets[1].fileName, secondName)
+  const savedMetadata = readFileSync(metadataFile)
+  writeFileSync(metadataFile, JSON.stringify({ ...firstMetadata, sha256: '0'.repeat(64) }))
+  assert.deepEqual((await service.listCopies()).copies.find(copy => copy.snapshotName === firstName)?.locations, [2])
+  unlinkSync(metadataFile)
+  assert.deepEqual((await service.listCopies()).copies.find(copy => copy.snapshotName === firstName)?.locations, [2])
+  writeFileSync(metadataFile, savedMetadata)
   for (const folder of folders) {
     assert.equal(readdirSync(folder).some(name => name.includes('partial')), false)
     const copy = join(folder, copies(folder, 'manual')[0])
@@ -146,9 +164,9 @@ temporaryTest('rotation retains 30 verified automatic copies, all manual copies,
   await configure()
   await service.runManual(); await service.runManual()
   const manual = copies(folders[0], 'manual')[0]
-  const protectedName = manual.replace('-manual-', '-protect-')
+  const protectedName = manual.replace('_Manual.db', '_Protect.db')
   copyFileSync(join(folders[0], manual), join(folders[0], protectedName))
-  const damaged = manual.replace('-manual-', '-auto-')
+  const damaged = manual.replace('_Manual.db', '_Auto.db')
   copyFileSync(join(folders[0], manual), join(folders[0], damaged))
   appendFileSync(join(folders[0], damaged), 'corrupt')
   writeFileSync(join(folders[0], 'unrelated.db'), 'keep')

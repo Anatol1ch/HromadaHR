@@ -12,7 +12,7 @@ import { BackupError, pathKey } from './files.js'
 import { openPreservationHandle } from './windows-files.js'
 
 type Config = { instance_id: string; folder1: string | null; folder2: string | null }
-type Entry = { id: string; slot: BackupSlot; folder: string; name: string; instance: string; identity: string; directory: string }
+type Entry = { id: string; slot: BackupSlot; folder: string; name: string; instance: string; identity: string; directory: string; snapshot: NonNullable<ReturnType<typeof backupName>> }
 function metadata(folder: string, name: string) {
   const root = lstatSync(folder, { bigint: true }), path = join(folder, name)
   if (!root.isDirectory() || root.isSymbolicLink() || pathKey(realpathSync.native(folder)) !== pathKey(folder)) throw new BackupError('INVALID_SELECTION')
@@ -49,7 +49,7 @@ export class BackupCatalog {
         let scanned = 0
         for await (const item of await opendir(folder)) {
           if (++scanned > 4096) { limited = true; break }
-          const parsed = backupName(item.name)
+          const parsed = backupName(item.name, folder)
           if (!item.isFile() || !parsed || parsed.instance !== config.instance_id) continue
           candidates.push({ name: item.name, kind: parsed.kind, time: parsed.time })
         }
@@ -59,17 +59,19 @@ export class BackupCatalog {
           try {
             const stamp = metadata(folder, candidate.name)
             const previous = [...this.entries.values()].find(item => item.slot === slot && item.folder === folder && item.name === candidate.name && item.instance === config.instance_id && item.identity === stamp.identity && item.directory === stamp.directory)
-            const digest = backupName(candidate.name)!.digest
+            const digest = backupName(candidate.name, folder)!.digest
             // Unchanged entries already passed lineage and digest checks. Actions still revalidate the file.
             if (!previous && (!belongs(join(folder, candidate.name), config.instance_id) ||
               (digest && fileDigest(join(folder, candidate.name)) !== digest))) continue
             const after = metadata(folder, candidate.name)
             if (stamp.identity !== after.identity || stamp.directory !== after.directory) continue
-            const entry: Entry = { ...stamp, id: previous?.id ?? randomUUID(), slot, folder, name: candidate.name, instance: config.instance_id }
+            const parsed = backupName(candidate.name, folder)!
+            if (previous && (previous.snapshot.id !== parsed.id || previous.snapshot.digest !== parsed.digest || previous.snapshot.time !== parsed.time || previous.snapshot.kind !== parsed.kind)) continue
+            const entry: Entry = { ...stamp, id: previous?.id ?? randomUUID(), slot, folder, name: candidate.name, instance: config.instance_id, snapshot: parsed }
             next.set(entry.id, entry)
-            // Only new content-addressed names establish a logical pair.
-            // Legacy snapshots are never merged by time, name or lineage alone.
-            const key = digest ? candidate.name : entry.id
+            // Explicit snapshot IDs establish a new-format pair. Legacy files
+            // retain their former digest-based pairing and UUID files stay separate.
+            const key = digest ? parsed.id : entry.id
             const groupId = keys.get(key)
             if (groupId) {
               groups.get(groupId)!.push(entry)
@@ -113,8 +115,9 @@ export class BackupCatalog {
     if (!entry || entry.instance !== config.instance_id || entry.folder !== (slot === 1 ? config.folder1 : config.folder2))
       throw new BackupError('INVALID_SELECTION')
     try {
-      const stamp = metadata(entry.folder, entry.name)
-      if (stamp.identity !== entry.identity || stamp.directory !== entry.directory) throw new Error('Changed')
+      const stamp = metadata(entry.folder, entry.name), parsed = backupName(entry.name, entry.folder)
+      if (stamp.identity !== entry.identity || stamp.directory !== entry.directory || parsed?.instance !== entry.instance ||
+        parsed?.id !== entry.snapshot.id || parsed?.digest !== entry.snapshot.digest || parsed?.time !== entry.snapshot.time || parsed?.kind !== entry.snapshot.kind) throw new Error('Changed')
       return join(entry.folder, entry.name)
     } catch { throw new BackupError('INVALID_SELECTION') }
   }
@@ -122,7 +125,9 @@ export class BackupCatalog {
     if (entry.instance !== config.instance_id || entry.folder !== (entry.slot === 1 ? config.folder1 : config.folder2)) throw new BackupError('INVALID_SELECTION')
     const verify = () => {
       const stamp = metadata(entry.folder, entry.name)
-      if (stamp.identity !== entry.identity || stamp.directory !== entry.directory) throw new BackupError('INVALID_SELECTION')
+      const parsed = backupName(entry.name, entry.folder)
+      if (stamp.identity !== entry.identity || stamp.directory !== entry.directory || parsed?.instance !== entry.instance || parsed?.id !== entry.snapshot.id ||
+        parsed?.digest !== entry.snapshot.digest || parsed?.time !== entry.snapshot.time || parsed?.kind !== entry.snapshot.kind) throw new BackupError('INVALID_SELECTION')
     }
     try {
       verify()
@@ -131,7 +136,7 @@ export class BackupCatalog {
       const handle = openPreservationHandle(join(entry.folder, entry.name))
       let captured: string
       try { verify(); captured = destination(entry.name); handle.copyTo(captured) } finally { handle.close() }
-      const digest = backupName(entry.name)!.digest
+      const digest = entry.snapshot.digest
       if (digest && fileDigest(captured) !== digest) throw new BackupError('INVALID_BACKUP')
       if (!belongs(captured, config.instance_id)) throw new BackupError('INVALID_BACKUP')
     } catch (error) { throw error instanceof BackupError ? error : new BackupError('INVALID_SELECTION') }
