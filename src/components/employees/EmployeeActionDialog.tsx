@@ -19,7 +19,10 @@ export default function EmployeeActionDialog({ id, kind, navigationGuard, onClos
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [pending, setPending] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const inFlight = useRef(false)
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const owner = useRef<HTMLDivElement>(null)
   const requestClose = useUnsavedChanges(false, inFlight, navigationGuard, owner)
   useEffect(() => {
@@ -35,6 +38,20 @@ export default function EmployeeActionDialog({ id, kind, navigationGuard, onClos
     return () => { alive = false }
   }, [id, retry])
   const close = () => requestClose(onClose)
+  async function verifyDeletion() {
+    if (inFlight.current) return
+    inFlight.current = true; setPending(true)
+    try {
+      const actual = await window.hromadaHR.personnel.getEmployee(id)
+      if (!alive.current) return
+      if (!actual.ok && actual.error.code === 'NOT_FOUND') { onDeleted(id); return }
+      if (actual.ok) {
+        setUnconfirmed(false)
+        setError('Працівника не видалено. Можна повторити дію.')
+      } else setError('Не вдалося перевірити результат. Повторіть перевірку.')
+    } catch { if (alive.current) setError('Не вдалося перевірити результат. Повторіть перевірку.') }
+    finally { inFlight.current = false; if (alive.current) setPending(false) }
+  }
   if (kind === 'edit' && data && !loading && !error) return <EmployeeForm employee={data} navigationGuard={navigationGuard} onCancel={onClose} onSaved={onSaved}/>
   const content = <div ref={owner}>
     {loading ? <DataState kind="loading" compact message="Завантаження актуальних відомостей…"/> : data && <>
@@ -42,17 +59,24 @@ export default function EmployeeActionDialog({ id, kind, navigationGuard, onClos
       <p>Особову картку, підтверджені періоди, зареєстровані відпустки та їхні списання буде видалено незворотно. Посади й підрозділи залишаться у довідниках.</p>
     </>}
     {error && <Alert variant="error" action={!data ? <button type="button" onClick={() => setRetry(value => value + 1)} tabIndex={-1}>Повторити</button> : undefined}>{error}</Alert>}
+    {unconfirmed && <button type="button" className="secondary-button" disabled={pending} onClick={() => void verifyDeletion()}>Перевірити фактичний результат</button>}
   </div>
   if (kind === 'edit') return <Modal title="Редагувати працівника" size="large" onClose={close}>{content}</Modal>
   return <ConfirmDialog title="Видалити працівника назавжди?" message={content} confirmLabel="Видалити назавжди" busyLabel="Видалення…"
-    confirmDisabled={loading || !data || pending} onCancel={close} onConfirm={async () => {
-      if (!data || loading || inFlight.current) return
+    confirmDisabled={loading || !data || pending || unconfirmed} onCancel={close} onConfirm={async () => {
+      if (!data || loading || inFlight.current || unconfirmed) return
       inFlight.current = true; setPending(true); setError('')
       try {
         const result = await window.hromadaHR.personnel.deleteEmployee(id)
-        if (!result.ok) { setError(personnelMessage(result.error.code)); return }
+        if (!alive.current) return
+        if (!result.ok) {
+          if (['UNAVAILABLE', 'INTERNAL_ERROR', 'NOT_FOUND'].includes(result.error.code)) {
+            setUnconfirmed(true); setError('Результат видалення не підтверджено. Перевірте фактичний запис.')
+          } else setError(personnelMessage(result.error.code))
+          return
+        }
         onDeleted(id)
-      } catch { setError('Результат видалення не підтверджено. Оновіть реєстр перед повторною спробою.') }
-      finally { inFlight.current = false; setPending(false) }
+      } catch { if (alive.current) { setUnconfirmed(true); setError('Результат видалення не підтверджено. Перевірте фактичний запис.') } }
+      finally { inFlight.current = false; if (alive.current) setPending(false) }
     }}/>
 }

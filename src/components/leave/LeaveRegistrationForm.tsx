@@ -66,6 +66,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
   const [stale, setStale] = useState(false)
   const [uncertain, setUncertain] = useState<LeaveUpdate | null>(null)
   const [busy, setBusy] = useState(false)
+  const [unconfirmedRegistrationResult, setUnconfirmedRegistrationResult] = useState(false)
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState<LeaveConfirmation | null>(null)
   const [retry, setRetry] = useState(0)
@@ -274,6 +275,10 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       allocations: periodic ? allocation.values : [] }
     if (!record) {
       const json = JSON.stringify(payload)
+      if (unconfirmedRegistrationResult && operation.current?.payload !== json) {
+        setError('Попередній результат не підтверджено. Відновіть ті самі дані або закрийте форму та перевірте журнал.')
+        return
+      }
       if (operation.current?.payload !== json) operation.current = { payload: json, id: crypto.randomUUID() }
     }
     const input = { ...payload, requestId: record?.id ?? operation.current!.id }
@@ -314,6 +319,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       if (!alive.current) return
       if (result.ok) onSaved(result.data.leaveType)
       else {
+        if (!update && ['UNAVAILABLE', 'INTERNAL_ERROR'].includes(result.error.code)) setUnconfirmedRegistrationResult(true)
         setError(!update && ['UNAVAILABLE','INTERNAL_ERROR'].includes(result.error.code)
           ? unconfirmedRegistration : personnelMessage(result.error.code))
         setConfirm(null)
@@ -322,7 +328,7 @@ export default function LeaveRegistrationForm({ employeeId, employeeName, hireDa
       }
     } catch {
       if (update) await verify(update)
-      else if (alive.current) { setError(unconfirmedRegistration); setConfirm(null) }
+      else if (alive.current) { setUnconfirmedRegistrationResult(true); setError(unconfirmedRegistration); setConfirm(null) }
     } finally { pending.current = false; if (alive.current) setBusy(false) }
   }
 

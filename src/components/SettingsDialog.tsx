@@ -76,18 +76,20 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
 }
 
 function AboutSettings() {
-  const [version, setVersion] = useState<string | null>(null)
+  const [version, setVersion] = useState<string | null>()
   const [historyOpen, setHistoryOpen] = useState(false)
   useEffect(() => {
     let active = true
-    void window.hromadaHR.system.getInfo().then(result => { if (active && result.ok) setVersion(result.data.version) }).catch(() => {})
+    void window.hromadaHR.system.getInfo().then(result => {
+      if (active) setVersion(result.ok ? result.data.version : null)
+    }).catch(() => { if (active) setVersion(null) })
     return () => { active = false }
   }, [])
   return <section className="settings-about-composition" aria-label="Про програму">
     <div className="settings-about-hero">
       <img src={hrLogo} alt="" width="76" height="76"/>
       <h3>HromadaHR</h3><p>Автоматизована система кадрового обліку</p>
-      <span className="settings-about-version">{version ? `Версія ${version}` : 'Версія недоступна'}</span>
+      <span className="settings-about-version">{version === undefined ? 'Завантаження версії…' : version ? `Версія ${version}` : 'Версія недоступна'}</span>
     </div>
     <div className="settings-group settings-about-credits">
       <div className="settings-preference-row"><span className="settings-row-icon"><Code2 size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Розробник</small><strong>Анатолій Мироненко</strong></span></div>
@@ -98,7 +100,7 @@ function AboutSettings() {
       <span className="settings-row-copy"><strong>Історія версій</strong><small>Нові можливості та вдосконалення</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
     </button>
-    {historyOpen && <ReleaseHistoryModal currentVersion={version} onClose={() => setHistoryOpen(false)}/>}
+    {historyOpen && <ReleaseHistoryModal currentVersion={version ?? null} onClose={() => setHistoryOpen(false)}/>}
   </section>
 }
 

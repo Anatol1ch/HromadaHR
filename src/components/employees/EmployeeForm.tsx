@@ -36,6 +36,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
   const [errors, setErrors] = useState<FormErrors>({})
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const [directory, setDirectory] = useState(initialDirectoryState)
   const inFlight = useRef(false)
   const alive = useRef(true)
@@ -90,7 +91,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
   }
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (inFlight.current || (hasEmploymentSection && (directory.loading || directory.error))) return
+    if (inFlight.current || unconfirmed || (hasEmploymentSection && (directory.loading || directory.error))) return
     if (hasEmploymentSection && directory.draft) { setError('Завершіть або скасуйте додавання запису довідника.'); return }
     if(hasEmploymentSection&&contextChanged&&(values.positionStartedOn||values.positionCategory)&&!appointmentReviewed){setError('Підтвердьте перевірку відомостей поточного призначення або залиште їх невідомими.');return}
     const submittedValues = employeeValuesForMode(initial, values, mode)
@@ -107,7 +108,8 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
         await window.hromadaHR.personnel.createEmployee(employeeInput(submittedValues))
       if (!alive.current) return
       if (!result.ok) {
-        const message = result.error.code === 'UNAVAILABLE' ? 'Результат збереження не підтверджено. Перед повторною спробою перевірте запис у реєстрі.' : personnelMessage(result.error.code)
+        if (['UNAVAILABLE', 'INTERNAL_ERROR'].includes(result.error.code)) setUnconfirmed(true)
+        const message = ['UNAVAILABLE', 'INTERNAL_ERROR'].includes(result.error.code) ? 'Результат збереження не підтверджено. Закрийте форму та перевірте запис у реєстрі перед повторною спробою.' : personnelMessage(result.error.code)
         setError(message)
         if (result.error.code === 'HIRE_DATE_HAS_LEAVE_PERIODS') {
           requestAnimationFrame(() => { if (form.current) focusFirstInvalid(form.current, '#employee-hireDate') })
@@ -116,7 +118,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
       }
       // The saved response is authoritative. Leave directly without the discard guard.
       onSaved(result.data)
-    } catch { if (alive.current) setError('Не вдалося підтвердити збереження. Введені дані залишилися у формі; перевірте реєстр перед повторною спробою.') }
+    } catch { if (alive.current) { setUnconfirmed(true); setError('Не вдалося підтвердити збереження. Закрийте форму та перевірте реєстр перед повторною спробою.') } }
     finally { inFlight.current = false; if (alive.current) setSaving(false) }
   }
   function textField(key: 'lastName' | 'firstName' | 'middleName' | 'birthDate' | 'hireDate' | 'positionStartedOn', label: string, required = false) {
@@ -139,7 +141,7 @@ export default function EmployeeForm({ employee, mode: requestedMode = 'all', na
       {error && <Alert variant="error">{error}</Alert>}
       <div className="employee-form-actions">
         <button type="button" className="secondary-button" disabled={busy} onClick={close}><X size={17} aria-hidden="true"/>Скасувати</button>
-        <button type="submit" form={formId} className="primary-button" disabled={busy || (hasEmploymentSection && (directory.loading || !!directory.error || directory.draft))} aria-busy={saving}><Check size={17} aria-hidden="true"/>{saving ? 'Збереження…' : employee ? 'Зберегти зміни' : 'Створити працівника'}</button>
+        <button type="submit" form={formId} className="primary-button" disabled={busy || unconfirmed || (hasEmploymentSection && (directory.loading || !!directory.error || directory.draft))} aria-busy={saving}><Check size={17} aria-hidden="true"/>{saving ? 'Збереження…' : employee ? 'Зберегти зміни' : 'Створити працівника'}</button>
       </div>
     </div>}>
     <form id={formId} ref={form} className="employee-form" noValidate onKeyDown={advanceFormFieldOnEnter} onSubmit={event => { void submit(event) }} aria-busy={busy}>

@@ -32,6 +32,8 @@ const zoom = new ZoomController(join(app.getPath('userData'), 'interface-setting
 const storage = new Storage()
 const backups = new BackupService(storage)
 let closing = false
+let quitting = false
+let quitWait: ReturnType<typeof setInterval> | undefined
 let acknowledgeRenderer: () => void
 const rendererMounted = new Promise<void>(resolve => { acknowledgeRenderer = resolve })
 const startBackups = () => { if (!closing && storage.getStatus().state === 'ready') backups.start() }
@@ -75,6 +77,14 @@ async function createWindow() {
     if (isMainFrame) backupController.invalidate()
   })
   window.webContents.on('destroyed', () => backupController.invalidate())
+  window.webContents.on('will-prevent-unload', () => {
+    // A renderer draft or pending operation canceled the quit.
+    if (!closing) return
+    closing = false
+    quitting = false
+    if (quitWait) { clearInterval(quitWait); quitWait = undefined }
+    startBackups()
+  })
   window.removeMenu()
   window.webContents.on('did-finish-load', zoom.apply)
   window.webContents.on('before-input-event', (event, input) => {
@@ -123,18 +133,22 @@ if (!hasLock) {
     dialog.showErrorBox(identity, 'Не вдалося підготувати застосунок. Перезапустіть HromadaHR або зверніться по технічну допомогу.')
     app.quit()
   })
-  let quitting = false
   app.on('before-quit', event => {
     closing = true
     if ((startup.isInitializing() || backups.isBusy()) && !quitting) {
       event.preventDefault()
       backups.stop()
-      const wait = setInterval(() => {
-        if (!startup.isInitializing() && !backups.isBusy()) { clearInterval(wait); quitting = true; app.quit() }
+      quitWait ??= setInterval(() => {
+        if (!startup.isInitializing() && !backups.isBusy()) {
+          clearInterval(quitWait); quitWait = undefined; quitting = true; app.quit()
+        }
       }, 100)
     }
   })
-  app.on('will-quit', () => { backups.stop(); backupController.invalidate(); storage.close() })
+  app.on('will-quit', () => {
+    if (quitWait) clearInterval(quitWait)
+    backups.stop(); backupController.invalidate(); storage.close()
+  })
   app.on('activate', () => {
     if (!closing && BrowserWindow.getAllWindows().length === 0) void createWindow()
   })

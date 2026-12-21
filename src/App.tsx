@@ -5,19 +5,20 @@ import type { PersonnelIssue,EmployeeNavigationIntent } from '../shared/personne
 import StartupScreen from './components/StartupScreen'
 import { STARTUP_MINIMUM_MS, waitForStartupGate } from './lib/startup-timing'
 import type { NavigationGuard } from './components/employees/useUnsavedChanges'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { deferredView } from './components/DeferredView'
 import { Activity, BookOpen, BookText, ChevronRight, CircleHelp, Code2, ArrowUpRight, Home, PanelLeftClose, PanelLeftOpen, Settings, UsersRound } from 'lucide-react'
 import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompactSidebar } from './lib/sidebar-preference'
 import communityCoat from '../assets/community-coat.png'
 import type { StorageStatus } from '../shared/ipc'
 import RecoveryScreen from './components/RecoveryScreen'
 
-const PersonnelControlOverview = lazy(() => import('./components/personnel-control/PersonnelControlOverview'))
-const EmployeesWorkspace = lazy(() => import('./components/employees/EmployeesWorkspace'))
-const DictionariesWorkspace = lazy(() => import('./components/employees/DictionariesWorkspace'))
-const DocumentsWorkspace = lazy(() => import('./components/documents/DocumentsWorkspace'))
-const SettingsDialog = lazy(() => import('./components/SettingsDialog'))
-const HelpDialog = lazy(() => import('./components/HelpDialog'))
+const PersonnelControlOverview = deferredView(() => import('./components/personnel-control/PersonnelControlOverview'))
+const EmployeesWorkspace = deferredView(() => import('./components/employees/EmployeesWorkspace'))
+const DictionariesWorkspace = deferredView(() => import('./components/employees/DictionariesWorkspace'))
+const DocumentsWorkspace = deferredView(() => import('./components/documents/DocumentsWorkspace'))
+const SettingsDialog = deferredView(() => import('./components/SettingsDialog'))
+const HelpDialog = deferredView(() => import('./components/HelpDialog'))
 
 const sections = [
   { id: 'home', label: 'Головна', icon: Home },
@@ -212,19 +213,17 @@ export default function App() {
       </header>
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
-        <Suspense fallback={<p role="status">Завантажуємо розділ…</p>}>
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
-          <EmployeesWorkspace initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
+          <EmployeesWorkspace onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
-          <DocumentsWorkspace navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> :
-          active==='overview'?<PersonnelControlOverview model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
-          <DictionariesWorkspace navigationGuard={navigationGuard}/>}
-        </Suspense>
+          <DocumentsWorkspace onUnavailable={()=>navigate('home')} navigationGuard={navigationGuard} onOpenEmployeeLeave={openEmployeeLeave} /> :
+          active==='overview'?<PersonnelControlOverview onUnavailable={()=>navigate('home')} model={control} onOpen={openControlEmployee} navigationGuard={navigationGuard}/>:
+          <DictionariesWorkspace onUnavailable={()=>navigate('home')} navigationGuard={navigationGuard}/>}
       </main>
     </div>
-    {settingsOpen && <Suspense fallback={<p role="status">Завантажуємо налаштування…</p>}><SettingsDialog compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact}
+    {settingsOpen && <SettingsDialog onUnavailable={()=>setSettingsOpen(false)} compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact}
       onClose={() => setSettingsOpen(false)} onRequestRestore={proceed => navigationGuard.current(proceed)}
-      onRestored={() => setRestored(true)}/></Suspense>}
-    {helpOpen && <Suspense fallback={<p role="status">Завантажуємо довідку…</p>}><HelpDialog onClose={() => setHelpOpen(false)} /></Suspense>}
+      onRestored={() => setRestored(true)}/>}
+    {helpOpen && <HelpDialog onUnavailable={()=>setHelpOpen(false)} onClose={() => setHelpOpen(false)} />}
   </div>
 }
