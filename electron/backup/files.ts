@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { accessSync, closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync,
   readSync, realpathSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import type { BackupErrorCode } from '../../shared/backup.js'
+import type { BackupErrorCode, BackupSlot } from '../../shared/backup.js'
 import { inspectDatabase } from '../storage/validation.js'
 import { migrations } from '../storage/migrations.js'
 import type { Migration } from '../storage/migrations.js'
@@ -30,9 +30,14 @@ function overlaps(a: string, b: string) {
   return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) || b.startsWith(a.endsWith(sep) ? a : a + sep)
 }
 const backupFolderName = 'HromadaHR-Backups'
-export function plannedBackupFolder(parent: string) {
+const reserveFolderName = 'HromadaHR-Backups-Reserve'
+export function plannedBackupFolder(parent: string, slot: BackupSlot = 1) {
   const normalized = directory(parent, true)
-  return basename(normalized).toLowerCase() === backupFolderName.toLowerCase() ? normalized : join(normalized, backupFolderName)
+  const name = slot === 1 ? backupFolderName : reserveFolderName
+  const selected = basename(normalized).toLowerCase()
+  if (selected === name.toLowerCase()) return normalized
+  const base = [backupFolderName, reserveFolderName].some(value => value.toLowerCase() === selected) ? dirname(normalized) : normalized
+  return join(base, name)
 }
 // A saved peer may be offline. Its previously canonical path still protects
 // against overlapping selections while it is unavailable.
@@ -55,6 +60,8 @@ export function prepareBackupFolder(folder: string, other: string | null, active
     if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error
     path = join(directory(dirname(folder)), basename(folder))
   }
+  // Selecting the same parent for both slots does not provide independent locations.
+  if (other && pathKey(dirname(path)) === pathKey(dirname(other))) throw new BackupError('INVALID_FOLDERS')
   validateAgainstPeer(path, other, activeFile)
   try { mkdirSync(path) } catch (error) {
     if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) throw error

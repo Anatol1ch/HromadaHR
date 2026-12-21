@@ -24,7 +24,7 @@ function temporaryTest(name, run) {
     await storage.initializeSafely(() => file)
     assert.equal(storage.getStatus().state, 'ready')
     const service = new BackupService(storage, () => new Date(clock.value))
-    const folders = [join(root, 'first', 'HromadaHR-Backups'), join(root, 'second', 'HromadaHR-Backups')]
+    const folders = [join(root, 'first', 'HromadaHR-Backups'), join(root, 'second', 'HromadaHR-Backups-Reserve')]
     folders.forEach(path => mkdirSync(dirname(path), { recursive: true }))
     const configure = async () => {
       await service.chooseFolder(1, async () => dirname(folders[0]))
@@ -86,6 +86,8 @@ temporaryTest('online backup includes committed WAL data and publishes only comp
   await assert.rejects(service.chooseFolder(1, async () => blocked), hasCode('INVALID_FOLDERS'))
   assert.equal(service.getStatus().targets[0].path, folders[0])
   assert.equal(plannedBackupFolder(folders[0]), folders[0]) // No repeated nesting.
+  assert.equal(plannedBackupFolder(folders[1], 2), folders[1])
+  assert.equal(plannedBackupFolder(folders[0], 2), join(dirname(folders[0]), 'HromadaHR-Backups-Reserve'))
   assert.equal(prepareBackupFolder(folders[0], folders[1], file), folders[0]) // Reuse.
   assert.throws(() => plannedBackupFolder(file + '.missing'))
   assert.throws(() => plannedBackupFolder(file)) // A file cannot be selected as a folder.

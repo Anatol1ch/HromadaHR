@@ -95,7 +95,7 @@ export class BackupService {
       const config = this.config()
       let normalized: string
       let planned: string
-      try { planned = plannedBackupFolder(path) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
+      try { planned = plannedBackupFolder(path, slot) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
       try { normalized = prepareBackupFolder(planned, slot === 1 ? config.folder2 : config.folder1, this.storage.getFile()) }
       catch (error) { throw error instanceof BackupError ? error : new BackupError('FOLDER_UNAVAILABLE') }
       const db = this.db()

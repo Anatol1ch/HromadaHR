@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RefreshCw, ShieldAlert, TriangleAlert } from 'lucide-react'
-import type { BackupStatus, RestoreSelection } from '../../shared/backup'
+import { Archive, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
+import type { AvailableBackup, BackupStatus, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import { backupOverview } from '../backup/presentation'
 import { formatDateTime } from '../lib/dates'
@@ -8,6 +8,7 @@ import Alert from './Alert'
 import AsyncActionButton from './AsyncActionButton'
 import BackupJournal from './BackupJournal'
 import Modal from './Modal'
+import InfoSection from './InfoSection'
 import { notifySystemToast } from './SystemToastHost'
 
 const messages: Partial<Record<IpcErrorCode, string>> = {
@@ -42,6 +43,7 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [openError, setOpenError] = useState<number | null>(null)
   const [restore, setRestore] = useState<RestoreSelection | null>(null)
+  const [restoreSource, setRestoreSource] = useState<AvailableBackup | null>(null)
   const [consumed, setConsumed] = useState(false)
   const [reloadPending, setReloadPending] = useState(false)
   const mounted = useRef(false)
@@ -115,16 +117,16 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
     })
   }
   function rememberOpener() { restoreOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null }
-  function selectCopy(id: string) {
+  function selectCopy(copy: AvailableBackup) {
     rememberOpener()
-    void act('select', 'copies', () => window.hromadaHR.backup.selectCopy(id), selection => { setRestore(selection); setConsumed(false) })
+    void act('select', 'copies', () => window.hromadaHR.backup.selectCopy(copy.id), selection => { setRestoreSource(copy); setRestore(selection); setConsumed(false) })
   }
   function chooseRestore() {
     if (!restore) rememberOpener()
     void act('choose', restore ? 'restore' : 'copies', () => {
       if (restore) setConsumed(true)
       return window.hromadaHR.backup.chooseRestore()
-    }, selection => { setRestore(selection); setConsumed(false) })
+    }, selection => { setRestoreSource(null); setRestore(selection); setConsumed(false) })
   }
   function confirmRestore() {
     if (!restore || consumed) return
@@ -164,6 +166,7 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
       {status?.lastRestore === 'rolled-back' && <Alert variant="warning">Відновлення не завершено. Попередню справну базу повернуто.</Alert>}
       {errorFor('main')}
     </section>
+    {status?.sameVolume && !statusError && <Alert variant="warning" className="backup-warning">Збережені теки на одному томі. Відмова диска загрожує обом копіям.</Alert>}
     <section className="backup-section" aria-labelledby="backup-folders-heading">
       <div className="backup-storage-panel">
         <header className="backup-section-heading"><h3 id="backup-folders-heading"><HardDrive size={19} aria-hidden="true"/>Місця зберігання</h3></header>
@@ -196,7 +199,6 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
             {openError === index && <p className="backup-folder-error" role="alert">Не вдалося відкрити теку. Перевірте доступ.</p>}
           </div>
         })}
-        {status?.sameVolume && !statusError && <p className="backup-volume-warning"><TriangleAlert size={16} aria-hidden="true"/>Збережені теки на одному томі. Відмова диска загрожує обом копіям.</p>}
         {errorFor('folders')}
       </div>
     </section>
@@ -221,11 +223,19 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
       footer={<div className="backup-modal-actions">
         <button type="button" className="secondary-button" data-modal-autofocus disabled={localBusy} onClick={() => { setRestore(null); setConsumed(false); setFeedback(null) }}>Скасувати</button>
         <AsyncActionButton className="danger-button" disabled={busy || consumed} pending={action === 'restore'} pendingLabel="Відновлюємо…"
-          label="Продовжити відновлення" icon={<RefreshCw size={16} aria-hidden="true"/>} onClick={confirmRestore}/>
+          label="Продовжити відновлення" icon={<RotateCcw size={16} aria-hidden="true"/>} onClick={confirmRestore}/>
       </div>}>
       <div className="backup-detail-content">
-        <dl className="backup-restore-details"><div><dt>Вибраний файл</dt><dd>{restore.fileName}</dd></div><div><dt>Версія схеми</dt><dd>{restore.schemaVersion}</dd></div></dl>
-        <Alert variant="warning">Поточні дані буде замінено вмістом цієї копії. Перед заміною буде створено захисну копію та показано системне підтвердження.</Alert>
+        <InfoSection className="backup-restore-card" icon={<DatabaseBackup size={19}/>} action={<span className="backup-journal-result" data-result="success"><CircleCheck size={14} aria-hidden="true"/>Перевірено</span>}
+          title={restoreSource ? `Резервна копія від ${formatDateTime(restoreSource.time).slice(0, 10)}` : 'Резервна копія'}>
+          <dl className="backup-restore-details">
+            <div><dt>Дата й час</dt><dd>{restoreSource ? formatDateTime(restoreSource.time) : 'Невідомо'}</dd></div>
+            <div><dt>Тип резервування</dt><dd>{restoreSource ? restoreSource.kind === 'auto' ? 'Автоматичне' : 'Ручне' : 'Невідомо'}</dd></div>
+            <div><dt>Версія схеми</dt><dd>{restore.schemaVersion}</dd></div>
+            <div className="backup-restore-filename"><dt>Файл</dt><dd title={restore.fileName}>{restore.fileName}</dd></div>
+          </dl>
+        </InfoSection>
+        <Alert variant="warning"><strong>Поточні дані буде замінено</strong><span>Перед заміною даних буде створено захисну копію. Для продовження необхідне підтвердження.</span></Alert>
         {errorFor('restore')}
         {consumed && !localBusy && <button type="button" className="secondary-button" onClick={chooseRestore}><FolderOpen size={16} aria-hidden="true"/>Вибрати копію повторно</button>}
         {reloadPending && <p role="status">Дані відновлено. Інтерфейс перезавантажується…</p>}

@@ -32,7 +32,7 @@ if (!process.versions.electron) {
     const { inspectDatabase } = await import('../dist-electron/electron/storage/validation.js')
     const { BackupHistoryStore } = await import('../dist-electron/electron/backup/history.js')
     const { backupName } = await import('../dist-electron/electron/backup/names.js')
-    const storage = new Storage(), file = join(root, 'data', 'app.db'), folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups')]
+    const storage = new Storage(), file = join(root, 'data', 'app.db'), folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups-Reserve')]
     let service, clock = new Date(2026, 10, 4, 12)
     const names = folder => readdirSync(folder).filter(name => name.endsWith('.db'))
     try {

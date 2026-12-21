@@ -40,7 +40,7 @@ if (!process.versions.electron) {
       await storage.initializeSafely(() => file)
       assert.equal(storage.getStatus().state, 'ready')
       service = new BackupService(storage)
-      const folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups')]; folders.forEach(folder => mkdirSync(folder, { recursive: true }))
+      const folders = [join(root, 'one', 'HromadaHR-Backups'), join(root, 'two', 'HromadaHR-Backups-Reserve')]; folders.forEach(folder => mkdirSync(folder, { recursive: true }))
       for (const slot of [1, 2]) await service.chooseFolder(slot, async () => folders[slot - 1])
       storage.getDatabase().exec("CREATE TABLE test_value(v); INSERT INTO test_value VALUES ('snapshot')")
       await service.runManual(); await service.runAutomatic()

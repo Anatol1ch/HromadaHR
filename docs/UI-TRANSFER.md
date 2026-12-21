@@ -1,5 +1,9 @@
 # Перенесення UI HromadaAID → HromadaHR
 
+## 14.7 — Інтерфейс резервування
+
+Read-only на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` переглянуто `server-manager/src/BackupManagement.tsx`. Композицію вибору дії, статусу й підтвердження адаптовано через Modal, Alert та InfoSection HromadaHR. Серверні етапи, архіви й авторизацію AID не переносили.
+
 ## 14.6 — Дії журналу копій
 
 На SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` перевірено `server-manager/src/BackupManagement.tsx`. Іконкові дії адаптовано через чинний RegistryActionButton і Lucide FolderOpen/RotateCcw. Серверні сценарії та контракти AID не переносилися. Для двох фізичних місць використано спільний Modal HR.
