@@ -1,5 +1,9 @@
 # Реєстр повторного використання HromadaAID
 
+## 15.2 — Пакування
+
+За read-only оцінкою `package.json` і `scripts/build-windows-installer.mjs` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9` збережено принцип окремого пакування та явного складу артефактів. Власний NSIS і серверні компоненти відхилено. HromadaHR використовує штатний Setup Velopack, ранній bootstrap та ізольований staging. Реалізація очікує ручного приймання.
+
 ## 15.1 — Постачання
 
 Read-only перевірено `package.json`, `scripts/build-windows-installer.mjs`, `electron/client-update-service.ts`, `packaging/client-update-launcher.ps1` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Враховано розділення файлів програми й даних, перевірку артефактів та штатне завершення перед оновленням. Власний NSIS, PowerShell launcher і серверні контракти не переносилися. Локальний експеримент використовує штатне пакування Velopack; результати в [VELOPACK-15.1](VELOPACK-15.1.md).
