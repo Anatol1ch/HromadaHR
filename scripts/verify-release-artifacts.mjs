@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { copyFile, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseVersion } from './release-version.mjs'
 
@@ -11,14 +11,13 @@ if (!parseVersion(version)) throw Error('Invalid version')
 const full = `local.hromadahr-${version}-win-x64-full.nupkg`
 const delta = `local.hromadahr-${version}-win-x64-delta.nupkg`
 const setup = 'local.hromadahr-win-x64-Setup.exe'
-const required = [full, setup, 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64', 'hromadahr-history.json']
+const required = [full, setup, 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64']
 async function digest(name) {
   const hash = createHash('sha256')
   for await (const chunk of createReadStream(join(directory, name))) hash.update(chunk)
   return hash.digest('hex')
 }
 if (mode === '--create') {
-  await copyFile('artifacts/release-plan/hromadahr-history.json', join(directory, 'hromadahr-history.json'))
   // vpk can retain the previous full in its feed. Each GitHub release hosts only its own assets.
   const feedPath = join(directory, 'releases.win-x64.json')
   const feed = JSON.parse(await readFile(feedPath, 'utf8'))

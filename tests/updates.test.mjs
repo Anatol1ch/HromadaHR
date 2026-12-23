@@ -35,7 +35,7 @@ test('updates require a newer stable verified package and a current confirmation
     const releases = [{ tag_name: 'v1.0.0', draft: false, prerelease: false }, { tag_name: 'v1.1.0-rc.1', draft: false, prerelease: true }]
     assert.throws(() => assertReleaseAdvance('1.0.0', releases), /already exists/)
     assert.throws(() => assertReleaseAdvance('0.9.9', releases), /newer/)
-    assert.throws(() => assertReleaseAdvance('1.1.0-rc.0', releases), /newer/)
+    assert.throws(() => assertReleaseAdvance('1.1.0-rc.0', releases), /stable/)
     assert.doesNotThrow(() => assertReleaseAdvance('1.1.0', releases))
     assert.equal(compareVersions('1.1.0-rc.2', '1.1.0-rc.10'), -1)
     assert.equal(parseVersion('1.0.0-01'), null)

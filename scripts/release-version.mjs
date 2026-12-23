@@ -25,11 +25,11 @@ export function compareVersions(a, b) {
 
 export function assertReleaseAdvance(version, releases) {
   const parsed = parseVersion(version)
-  if (!parsed) throw Error('Invalid release SemVer')
+  if (!parsed || parsed.pre.length) throw Error('Release version must be stable X.Y.Z')
   if (releases.some(r => r.tag_name === `v${version}`)) throw Error(`Release v${version} already exists`)
   for (const release of releases) {
     const candidate = release.tag_name?.startsWith('v') ? parseVersion(release.tag_name.slice(1)) : null
-    if (release.draft || !candidate || (!parsed.pre.length && (release.prerelease || candidate.pre.length))) continue
-    if (compareVersions(release.tag_name.slice(1), version) >= 0) throw Error('Version must be newer than published versions in this channel')
+    if (release.draft || release.prerelease || !candidate || candidate.pre.length) continue
+    if (compareVersions(release.tag_name.slice(1), version) >= 0) throw Error('Version must be newer than published stable releases')
   }
 }
