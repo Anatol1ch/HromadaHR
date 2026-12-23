@@ -525,3 +525,7 @@ HromadaAID src/SettingsPage.tsx та src/components/ReleaseUpdateDetails.tsx п�
 ## Полірування UI 15.5
 
 Для композиції повторно оцінено read-only HromadaAID src/SettingsPage.tsx та src/components/ReleaseUpdateDetails.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Збережено порівняння версій і прогрес із локальною композицією HR. Стилі історії та станів адаптовано без перенесення серверних операцій.
+
+## UI 15.5 — історія та сповіщення
+
+Повторно оцінено HromadaAID src/SettingsPage.tsx, src/components/ClientUpdateGate.tsx і src/components/ReleaseUpdateDetails.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Збережено локальну історію й неблокувальне сповіщення HR. Обов’язковий шлюз AID не переносився. Статус актуальності визначається результатом перевірки HR.

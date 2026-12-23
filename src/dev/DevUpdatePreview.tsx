@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { UpdateStatus } from '../../shared/updates'
 import Select from '../components/Select'
 import { UpdateDataProvider, useUpdateUi } from '../updates/UpdateContext'
+import type { LocalVersionEntry } from '../lib/releaseHistory'
 
 const scenarios = [
   { value: 'idle', label: 'Початковий стан' },
@@ -33,10 +34,24 @@ function makeStatus(scenario: Scenario, progress = 35, currentVersion = '1.0.0')
     default: return { ...base, state: scenario }
   }
 }
-const DevContext = createContext<{ select: (s: Scenario) => void; advance: () => void; scenario: Scenario; canAdvance: boolean } | null>(null)
+const startupDemo = import.meta.env.VITE_HR_UPDATE_DEMO === 'startup'
+// Fictional entries for visual acceptance only.
+function demoVersions(current: string): readonly LocalVersionEntry[] {
+  return [
+    { version: current, name: 'Демонстраційна поточна версія', publishedAt: '2000-03-15', notes: '## Демонстрація\n- Поточна версія для перевірки статусу.' },
+    ...['0.9.0', '0.8.0', '0.7.0'].filter(version => version !== current).map((version, index) => ({
+      version, name: 'Демонстраційна версія ' + version,
+      publishedAt: index === 1 ? undefined : index === 0 ? '2000-02-10' : '2000-01-05',
+      notes: '## Демонстрація\n- Приклад опису для вибраної версії.',
+    })),
+  ]
+}
+const DevContext = createContext<{ select: (s: Scenario) => void; advance: () => void; scenario: Scenario; canAdvance: boolean;
+  demoHistory: boolean; toggleHistory: () => void } | null>(null)
 export default function DevUpdatesProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<UpdateStatus>(() => makeStatus('idle'))
+  const [status, setStatus] = useState<UpdateStatus>(() => makeStatus(startupDemo ? 'available' : 'idle'))
   const [version, setVersion] = useState('1.0.0')
+  const [demoHistory, setDemoHistory] = useState(startupDemo)
   useEffect(() => {
     let active = true
     void window.hromadaHR.system.getInfo().then(result => {
@@ -59,8 +74,10 @@ export default function DevUpdatesProvider({ children }: { children: ReactNode }
       return previous
     })
   }
-  return <DevContext.Provider value={{ select, advance, scenario, canAdvance: scenario === 'checking' || scenario === 'downloading' }}>
-    <UpdateDataProvider value={{ status, check: () => select('checking'), download: () => setStatus(makeStatus('downloading', 0, version)) }}>
+  return <DevContext.Provider value={{ select, advance, scenario, canAdvance: scenario === 'checking' || scenario === 'downloading',
+    demoHistory, toggleHistory: () => setDemoHistory(value => !value) }}>
+    <UpdateDataProvider value={{ status, demoHistory: demoHistory ? demoVersions(version) : undefined,
+      check: () => select('checking'), download: () => setStatus(makeStatus('downloading', 0, version)) }}>
       {children}
     </UpdateDataProvider>
   </DevContext.Provider>
@@ -76,5 +93,10 @@ export function DevUpdateControls() {
     </div>
     {dev.canAdvance && <button type="button" className="secondary-button" tabIndex={-1}
       onClick={dev.advance}>Наступний крок сценарію</button>}
+    <button type="button" className="secondary-button" tabIndex={-1} onClick={dev.toggleHistory}
+      aria-pressed={dev.demoHistory}>{dev.demoHistory ? 'Вимкнути демоісторію' : 'Увімкнути демоісторію'}</button>
+    <button type="button" className="secondary-button" tabIndex={-1} onClick={() => { ui.resetNotice(); dev.select('available') }}>
+      Показати сповіщення
+    </button>
   </div>
 }

@@ -8,6 +8,7 @@ import Alert from './Alert'
 import BackupSettings from './BackupSettings'
 import ReleaseHistoryModal from './ReleaseHistoryModal'
 import { UpdateCheckCard } from './UpdateCheckCard'
+import { useUpdateData } from '../updates/UpdateContext'
 
 // Vite removes the preview and its dynamic import from production builds.
 const DevUpdateControls = import.meta.env.DEV ? lazy(() => import('../dev/DevUpdatePreview').then(module => ({ default: module.DevUpdateControls }))) : null
@@ -81,6 +82,7 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
 }
 
 function UpdatesSettings() {
+  const { status, demoHistory } = useUpdateData()
   const [version, setVersion] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   useEffect(() => {
@@ -98,7 +100,8 @@ function UpdatesSettings() {
       <span className="settings-row-copy"><strong>Історія версій</strong><small>Нові можливості та вдосконалення</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
     </button>
-    {historyOpen && <ReleaseHistoryModal currentVersion={version} onClose={() => setHistoryOpen(false)}/>}
+    {historyOpen && <ReleaseHistoryModal currentVersion={version} isCurrent={status?.state === 'current'}
+      entries={demoHistory} demo={!!demoHistory} onClose={() => setHistoryOpen(false)}/>}
   </section>
 }
 
@@ -133,14 +136,15 @@ function AboutSettings() {
   </section>
 }
 
-export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored }: {
+export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored, initialSection = 'general' }: {
   compactSidebar: boolean
   onCompactSidebarChange: (value: boolean) => void
   onBusyChange: (busy: boolean) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
+  initialSection?: 'general' | 'updates'
 }) {
-  const [section, setSection] = useState<Section>('general')
+  const [section, setSection] = useState<Section>(initialSection)
   const [backupVisited, setBackupVisited] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [generalBusy, setGeneralBusy] = useState(false)

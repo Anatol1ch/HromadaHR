@@ -105,6 +105,7 @@ function AppContent() {
   const intentSequence=useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsSection, setSettingsSection] = useState<'general' | 'updates'>('general')
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [restored, setRestored] = useState(false)
   const navigationGuard = useRef<NavigationGuard>(proceed => proceed())
@@ -192,7 +193,7 @@ function AppContent() {
         </button>
         <nav className="sidebar-system-nav" aria-label="Системні налаштування">
           <button type="button" className={`nav-item${settingsOpen ? ' active' : ''}`} aria-label="Налаштування"
-            aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)} tabIndex={-1}>
+            aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => { setSettingsSection('general'); setSettingsOpen(true) }} tabIndex={-1}>
             <Settings size={20} strokeWidth={1.8} aria-hidden="true"/><span className="nav-item-label">Налаштування</span>
           </button>
         </nav>
@@ -222,7 +223,7 @@ function AppContent() {
       </header>
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
-        <UpdateNotice/>
+        <UpdateNotice onOpenUpdates={() => { setSettingsSection('updates'); setSettingsOpen(true) }}/>
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace loadingView={<WorkspaceSkeleton kind="employees"/>} onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
@@ -234,7 +235,7 @@ function AppContent() {
     {settingsOpen && <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
       onClose={()=>setSettingsOpen(false)} size="large" className="settings-modal" busy={settingsBusy} initialFocus="dialog"
       footer={<button type="button" className="secondary-button" disabled={settingsBusy} onClick={()=>setSettingsOpen(false)}>Закрити</button>}>
-      <SettingsDialog loadingView={<ModalSkeleton kind="settings"/>} onUnavailable={()=>setSettingsOpen(false)}
+      <SettingsDialog loadingView={<ModalSkeleton kind="settings"/>} onUnavailable={()=>setSettingsOpen(false)} initialSection={settingsSection}
         compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact} onBusyChange={setSettingsBusy}
         onRequestRestore={proceed => navigationGuard.current(proceed)} onRestored={() => setRestored(true)}/>
     </Modal>}

@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { UpdateStatus } from '../../shared/updates'
+import type { LocalVersionEntry } from '../lib/releaseHistory'
 
 type UpdateData = {
   status: UpdateStatus | null
   check: () => void
   download: (id: string) => void
+  demoHistory?: readonly LocalVersionEntry[]
 }
 const DataContext = createContext<UpdateData | null>(null)
 export const UpdateDataProvider = DataContext.Provider
@@ -75,6 +77,7 @@ type UiState = {
   noticeVisible: boolean
   isDeferred: boolean
   dismissNotice: () => void
+  markNoticeSeen: () => void
   resetNotice: () => void
 }
 const UiContext = createContext<UiState | null>(null)
@@ -84,9 +87,11 @@ export function useUpdateUi() {
   return value
 }
 const storageKey = 'hromadahr.deferredUpdate'
+const demoStorageKey = 'hromadahr.dev.deferredUpdate'
 function readDeferred() {
-  if (import.meta.env.DEV) return null
-  try { return window.localStorage.getItem(storageKey) } catch { return null }
+  if (import.meta.env.DEV && import.meta.env.VITE_HR_UPDATE_DEMO !== 'startup') return null
+  const key = import.meta.env.DEV ? demoStorageKey : storageKey
+  try { return window.localStorage.getItem(key) } catch { return null }
 }
 export function UpdateUiProvider({ children }: { children: ReactNode }) {
   const { status } = useUpdateData()
@@ -100,12 +105,18 @@ export function UpdateUiProvider({ children }: { children: ReactNode }) {
   function dismissNotice() {
     if (status?.state === 'available' && target) {
       setDeferred(target)
-      if (!import.meta.env.DEV) {
-        try { window.localStorage.setItem(storageKey, target) } catch { /* storage may be unavailable */ }
+      if (!import.meta.env.DEV || import.meta.env.VITE_HR_UPDATE_DEMO === 'startup') {
+        try { window.localStorage.setItem(import.meta.env.DEV ? demoStorageKey : storageKey, target) } catch { /* storage may be unavailable */ }
       }
     } else setDismissed(noticeKey)
   }
-  function resetNotice() { setDeferred(null); setDismissed(null); setDetailsOpen(false) }
+  function resetNotice() {
+    setDeferred(null); setDismissed(null); setDetailsOpen(false)
+    if (import.meta.env.DEV) {
+      try { window.localStorage.removeItem(demoStorageKey) } catch { /* storage may be unavailable */ }
+    }
+  }
   return <UiContext.Provider value={{ detailsOpen, isDeferred: !!target && deferred === target, openDetails: () => setDetailsOpen(true),
-    closeDetails: () => setDetailsOpen(false), noticeVisible, dismissNotice, resetNotice }}>{children}</UiContext.Provider>
+    closeDetails: () => setDetailsOpen(false), noticeVisible, dismissNotice,
+    markNoticeSeen: () => setDismissed(noticeKey), resetNotice }}>{children}</UiContext.Provider>
 }

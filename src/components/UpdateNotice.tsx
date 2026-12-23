@@ -3,7 +3,7 @@ import { ReleaseNotes } from './ReleaseNotes'
 import Modal from './Modal'
 import { useUpdateData, useUpdateUi } from '../updates/UpdateContext'
 
-export function UpdateNotice() {
+export function UpdateNotice({ onOpenUpdates }: { onOpenUpdates: () => void }) {
   const { status } = useUpdateData()
   const ui = useUpdateUi()
   if (!ui.noticeVisible || !status || !('targetVersion' in status)) return null
@@ -22,7 +22,9 @@ export function UpdateNotice() {
       </div>}
       {failed && status.offline && <small>Перевірте підключення до Інтернету.</small>}
     </div>
-    {(status.state === 'available' || failed || ready) && <button type="button" className="secondary-button" tabIndex={-1}
+    {status.state === 'available' && <button type="button" className="secondary-button" tabIndex={-1}
+      onClick={() => { ui.markNoticeSeen(); onOpenUpdates() }}>Перейти до оновлень</button>}
+    {(failed || ready) && <button type="button" className="secondary-button" tabIndex={-1}
       onClick={ui.openDetails}>Докладніше</button>}
     {!downloading && <button type="button" className="update-notice-close" aria-label="Приховати повідомлення"
       tabIndex={-1} onClick={ui.dismissNotice}><X size={18} aria-hidden="true"/></button>}

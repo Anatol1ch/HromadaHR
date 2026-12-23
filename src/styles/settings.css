@@ -373,8 +373,10 @@
 .settings-about-hero img { width:60px; height:60px; }
 .release-history-layout { grid-template-columns:260px minmax(0,1fr); }
 .release-history-version-heading { flex-wrap:nowrap; gap:var(--space-2); }
-.release-history-badge-row { display:flex; }
-.release-history-current, .release-history-version.is-selected .release-history-current { color:var(--feedback-success-text); background:var(--feedback-success-bg); }
+.release-history-version-heading { width:100%; }
+.release-history-current, .release-history-version.is-selected .release-history-current { flex:none; color:var(--color-text-secondary); background:var(--surface-card); }
+.release-history-current[data-confirmed="true"], .release-history-version.is-selected .release-history-current[data-confirmed="true"] { color:var(--feedback-success-text); background:var(--feedback-success-bg); }
+.release-history-demo-label { padding:var(--space-2); color:var(--color-text-secondary); font-size:12px; }
 .release-history-content .release-notes h4 { margin:var(--space-4) 0 var(--space-2); padding:0; border:0; border-radius:0; background:none; color:var(--accent-hover); font-weight:650; }
 .release-history-content .release-notes li::marker { color:var(--accent); }
 @container settings-content (max-width:420px) {
