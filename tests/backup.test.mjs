@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync, copyFileSync, appendFileSync, unlinkSync } from 'node:fs'
+import { mkdtempSync, realpathSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, symlinkSync, copyFileSync, appendFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -18,7 +18,7 @@ import { PersonnelService } from '../dist-electron/electron/personnel/service.js
 const hasCode = code => error => error.code === code
 function temporaryTest(name, run) {
   test(name, async () => {
-    const root = mkdtempSync(join(tmpdir(), 'hromadahr-backup-'))
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hromadahr-backup-')))
     const file = join(root, 'data', 'app.db')
     const storage = new Storage()
     const clock = { value: new Date(2026, 10, 2, 12) }
@@ -34,7 +34,7 @@ function temporaryTest(name, run) {
     try { await run({ root, file, storage, service, clock, folders, configure }) }
     finally {
       service.stop(); service.invalidateSelections(); storage.close()
-      assert.ok(resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('hromadahr-backup-'))
+      assert.ok(resolve(root).startsWith(realpathSync.native(tmpdir()) + sep) && basename(root).startsWith('hromadahr-backup-'))
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
     }
   })

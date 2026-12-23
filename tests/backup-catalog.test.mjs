@@ -10,20 +10,20 @@ const require = createRequire(import.meta.url)
 if (!process.versions.electron) {
   const { test } = await import('node:test')
   test('available backup API pins file identity and retains the existing protected restore lifecycle', () => {
-    const root = mkdtempSync(join(tmpdir(), 'hr-backup-catalog-'))
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hr-backup-catalog-')))
     try {
       const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE
       const result = spawnSync(require('electron'), [fileURLToPath(import.meta.url), root], { env, encoding: 'utf8', windowsHide: true, timeout: 60000 })
       assert.ifError(result.error); assert.equal(result.status, 0, result.stderr + result.stdout)
       assert.match(result.stdout, /BACKUP_CATALOG_OK/)
     } finally {
-      assert.ok(resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('hr-backup-catalog-'))
+      assert.ok(resolve(root).startsWith(realpathSync.native(tmpdir()) + sep) && basename(root).startsWith('hr-backup-catalog-'))
       rmSync(root, { recursive: true, force: true, maxRetries: 5 })
     }
   })
 } else {
   const { app, dialog } = require('electron'), root = process.argv[2]
-  assert.ok(root && resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('hr-backup-catalog-'))
+  assert.ok(root && resolve(root).startsWith(realpathSync.native(tmpdir()) + sep) && basename(root).startsWith('hr-backup-catalog-'))
   for (const [key, folder] of [['userData', 'profile'], ['sessionData', 'session'], ['logs', 'logs'], ['crashDumps', 'crashes']]) app.setPath(key, join(root, folder))
   app.disableHardwareAcceleration()
   void app.whenReady().then(async () => {

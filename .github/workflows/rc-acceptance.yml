@@ -65,9 +65,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $parent = (git rev-parse HEAD^).Trim()
-          $runs = gh api 'repos/Anatol1ch/HromadaHR/actions/workflows/rc-acceptance.yml/runs?event=push&per_page=100' | ConvertFrom-Json
+          $runs = gh api 'repos/Anatol1ch/HromadaHR/actions/runs?branch=codex%2F15.8-github-acceptance&event=push&per_page=100' | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $run = $runs.workflow_runs | Where-Object head_sha -eq $parent | Select-Object -First 1
+          $run = $runs.workflow_runs | Where-Object { $_.head_sha -eq $parent -and $_.path -eq '.github/workflows/rc-acceptance.yml' } | Select-Object -First 1
           if (-not $run) { throw 'No rc.1 build for parent commit' }
           $jobs = gh api "repos/Anatol1ch/HromadaHR/actions/runs/$($run.id)/jobs" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or -not ($jobs.jobs | Where-Object { $_.name -eq 'build' -and $_.conclusion -eq 'success' })) { throw 'rc.1 build has not succeeded' }

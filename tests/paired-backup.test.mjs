@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, copyFileSync, statSync } from 'node:fs'
+import { mkdtempSync, realpathSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, copyFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -10,19 +10,19 @@ const require = createRequire(import.meta.url)
 if (!process.versions.electron) {
   const { test } = await import('node:test')
   test('one online snapshot is mirrored, repaired, grouped and restored without losing legacy data', () => {
-    const root = mkdtempSync(join(tmpdir(), 'hr-paired-backup-'))
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'hr-paired-backup-')))
     try {
       const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE
       const result = spawnSync(require('electron'), [fileURLToPath(import.meta.url), root], { env, encoding: 'utf8', windowsHide: true, timeout: 60000 })
       assert.ifError(result.error); assert.equal(result.status, 0, result.stderr + result.stdout); assert.match(result.stdout, /PAIRED_BACKUP_OK/)
     } finally {
-      assert.ok(resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('hr-paired-backup-'))
+      assert.ok(resolve(root).startsWith(realpathSync.native(tmpdir()) + sep) && basename(root).startsWith('hr-paired-backup-'))
       rmSync(root, { recursive: true, force: true, maxRetries: 5 })
     }
   })
 } else {
   const { app, dialog } = require('electron'), root = process.argv[2]
-  assert.ok(root && resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('hr-paired-backup-'))
+  assert.ok(root && resolve(root).startsWith(realpathSync.native(tmpdir()) + sep) && basename(root).startsWith('hr-paired-backup-'))
   for (const [key, folder] of [['userData', 'profile'], ['sessionData', 'session'], ['logs', 'logs'], ['crashDumps', 'crashes']]) app.setPath(key, join(root, folder))
   app.disableHardwareAcceleration()
   void app.whenReady().then(async () => {
