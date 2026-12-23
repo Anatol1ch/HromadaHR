@@ -1,6 +1,6 @@
 import { Skeleton } from './Skeleton'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ChevronRight, Code2, History, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, DatabaseBackup } from 'lucide-react'
+import { ChevronRight, Code2, History, Info, SlidersHorizontal, Landmark, Minus, Monitor, PanelLeft, Plus, RotateCcw, DatabaseBackup, Download, Github, ExternalLink } from 'lucide-react'
 import { zoomPercents, type ZoomPercent, type ZoomStatus } from '../../shared/zoom'
 import hrLogo from '../../assets/hromadahr.svg?no-inline'
 import Switch from './Switch'
@@ -15,6 +15,7 @@ const DevUpdateControls = import.meta.env.DEV ? lazy(() => import('../dev/DevUpd
 const categories = [
   { id: 'general', label: 'Загальні', icon: SlidersHorizontal },
   { id: 'backup', label: 'Резервування', icon: DatabaseBackup },
+  { id: 'updates', label: 'Оновлення', icon: Download },
   { id: 'about', label: 'Про програму', icon: Info },
 ] as const
 type Section = typeof categories[number]['id']
@@ -79,9 +80,35 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
   </section>
 }
 
+function UpdatesSettings() {
+  const [version, setVersion] = useState<string | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  useEffect(() => {
+    let active = true
+    void window.hromadaHR.system.getInfo().then(result => {
+      if (active && result.ok) setVersion(result.data.version)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  return <section className="settings-updates-composition" aria-label="Оновлення">
+    <UpdateCheckCard/>
+    {DevUpdateControls && <Suspense fallback={null}><DevUpdateControls/></Suspense>}
+    <button type="button" className="settings-about-history" tabIndex={-1} onClick={() => setHistoryOpen(true)}>
+      <span className="settings-row-icon"><History size={19} aria-hidden="true"/></span>
+      <span className="settings-row-copy"><strong>Історія версій</strong><small>Нові можливості та вдосконалення</small></span>
+      <ChevronRight size={18} aria-hidden="true"/>
+    </button>
+    {historyOpen && <ReleaseHistoryModal currentVersion={version} onClose={() => setHistoryOpen(false)}/>}
+  </section>
+}
+
 function AboutSettings() {
   const [version, setVersion] = useState<string | null>()
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const [linkError, setLinkError] = useState(false)
+  async function openRepository() {
+    try { const result = await window.hromadaHR.system.openRepository(); setLinkError(!result.ok || !result.data) }
+    catch { setLinkError(true) }
+  }
   useEffect(() => {
     let active = true
     void window.hromadaHR.system.getInfo().then(result => {
@@ -95,18 +122,14 @@ function AboutSettings() {
       <h3>HromadaHR</h3><p>Автоматизована система кадрового обліку</p>
       <span className="settings-about-version">{version === undefined ? 'Завантаження версії…' : version ? `Версія ${version}` : 'Версія недоступна'}</span>
     </div>
-    <UpdateCheckCard/>
-    {DevUpdateControls && <Suspense fallback={null}><DevUpdateControls/></Suspense>}
     <div className="settings-group settings-about-credits">
       <div className="settings-preference-row"><span className="settings-row-icon"><Code2 size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Розробник</small><strong>Анатолій Мироненко</strong></span></div>
       <div className="settings-preference-row"><span className="settings-row-icon"><Landmark size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Створено для потреб</small><strong>Вишнівської селищної територіальної громади</strong><small>Кам’янський район, Дніпропетровська область</small></span></div>
     </div>
-    <button type="button" className="settings-about-history" tabIndex={-1} onClick={() => setHistoryOpen(true)}>
-      <span className="settings-row-icon"><History size={19} aria-hidden="true"/></span>
-      <span className="settings-row-copy"><strong>Історія версій</strong><small>Нові можливості та вдосконалення</small></span>
-      <ChevronRight size={18} aria-hidden="true"/>
+    <button type="button" className="secondary-button settings-repository-button" tabIndex={-1} onClick={() => void openRepository()}>
+      <Github size={18} aria-hidden="true"/>Репозиторій на GitHub<ExternalLink size={15} aria-hidden="true"/>
     </button>
-    {historyOpen && <ReleaseHistoryModal currentVersion={version ?? null} onClose={() => setHistoryOpen(false)}/>}
+    {linkError && <Alert variant="warning">Не вдалося відкрити репозиторій у браузері.</Alert>}
   </section>
 }
 
@@ -141,6 +164,7 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
       <div className="settings-content" ref={content}>
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
         {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onBusyChange={setBackupBusy} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
+        {section === 'updates' && <UpdatesSettings/>}
         {section === 'about' && <AboutSettings/>}
       </div>
     </div>

@@ -98,6 +98,7 @@ const api: HromadaHRApi = {
     getZoom: () => call(ipcChannels.systemGetZoom),
     setZoom: percent => call(ipcChannels.systemSetZoom, percent),
     openContact: id => call(ipcChannels.systemOpenContact, id),
+    openRepository: () => call(ipcChannels.systemOpenRepository),
     quit: () => call(ipcChannels.systemQuit),
     getInfo: async () => {
       try {

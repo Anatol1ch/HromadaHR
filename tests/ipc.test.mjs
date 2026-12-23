@@ -54,7 +54,7 @@ test('Zod rejects every unexpected argument before execution', () => {
 
 test('recovery retry and quit retain sender/frame/URL checks and reject arbitrary filesystem arguments', async () => {
   const fixture = setup()
-  for (const channel of [ipcChannels.storageRetry, ipcChannels.systemQuit, ipcChannels.backupChooseRestore, ipcChannels.backupConfirmRestore]) {
+  for (const channel of [ipcChannels.storageRetry, ipcChannels.systemQuit, ipcChannels.systemOpenRepository, ipcChannels.backupChooseRestore, ipcChannels.backupConfirmRestore]) {
     const handler = fixture.handlers.get(channel)
     for (const event of [{ ...fixture.event, sender: {} }, { ...fixture.event, senderFrame: { url } }]) {
       assert.deepEqual(await handler(event), { ok: false, error: { code: 'FORBIDDEN' } })

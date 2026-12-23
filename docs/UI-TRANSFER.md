@@ -1217,3 +1217,7 @@ Read-only перевірено HromadaAID `src/components/ConfirmDialog.tsx` н�
 ## 15.5.2–15.5.4 — UI оновлень
 
 Read-only перевірено HromadaAID src/SettingsPage.tsx, src/components/ClientUpdateGate.tsx та src/components/ReleaseUpdateDetails.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Використано підхід до представлення версій, опису та прогресу. Обов’язковий серверний шлюз і блокувальний діалог не переносилися. HR використовує власні Modal, ReleaseNotes, картку й семантичні токени. Повідомлення неблокувальне, застосування відкладено.
+
+## 15.5 — Окремий розділ оновлень
+
+Read-only перевірено HromadaAID src/SettingsPage.tsx та src/components/ReleaseUpdateDetails.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Адаптовано розташування розділу, перехід версій і кнопку репозиторію. HR зберігає власну неблокувальну композицію, локальний каталог та семантичні токени. Серверні сценарії AID не переносилися.

@@ -1,45 +1,61 @@
-import { CircleAlert, CircleArrowUp, CircleCheck, RefreshCw, ArrowDownToLine } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, CircleAlert, CircleArrowUp, CircleCheck, CloudOff, Download, RefreshCw, ShieldCheck } from 'lucide-react'
 import { formatDateTime } from '../lib/dates'
 import { useUpdateData, useUpdateUi } from '../updates/UpdateContext'
 import AsyncActionButton from './AsyncActionButton'
+import { ReleaseNotes } from './ReleaseNotes'
 
 export function UpdateCheckCard() {
   const { status, check, download } = useUpdateData()
   const ui = useUpdateUi()
   const summary = status?.state === 'checking'
-    ? { tone: 'neutral', title: 'Перевіряємо оновлення', detail: 'Перевіряємо наявність нової стабільної версії.', Icon: RefreshCw }
+    ? { tone: 'info', title: 'Перевіряємо оновлення', detail: 'Перевіряємо доступність стабільної версії.', Icon: RefreshCw }
     : status?.state === 'current'
-      ? { tone: 'success', title: 'Встановлено актуальну версію', detail: 'Новішої стабільної версії немає.', Icon: CircleCheck }
+      ? { tone: 'success', title: 'Встановлено актуальну версію', detail: 'Новіших стабільних версій немає.', Icon: CircleCheck }
       : status?.state === 'available'
-        ? { tone: 'info', title: 'Доступна нова версія', detail: 'Версія ' + status.targetVersion + '.', Icon: CircleArrowUp }
+        ? { tone: 'info', title: 'Доступне оновлення', detail: 'Завантажте нову версію, коли будете готові.', Icon: CircleArrowUp }
         : status?.state === 'downloading'
-          ? { tone: 'info', title: 'Завантажуємо оновлення', detail: status.targetVersion + ' · ' + status.progress + '%', Icon: ArrowDownToLine }
+          ? { tone: 'info', title: 'Завантажуємо оновлення', detail: 'Ви можете продовжувати роботу.', Icon: ArrowDownToLine }
           : status?.state === 'ready'
-            ? { tone: 'success', title: 'Оновлення готове до встановлення', detail: 'Версія ' + status.targetVersion + '.', Icon: CircleCheck }
+            ? { tone: 'success', title: 'Оновлення готове до встановлення', detail: 'Пакет завантажено й перевірено.', Icon: ShieldCheck }
             : status?.state === 'download-error'
               ? { tone: 'error', title: 'Не вдалося завантажити оновлення', detail: status.offline ? 'Перевірте підключення до Інтернету.' : 'Спробуйте завантажити ще раз.', Icon: CircleAlert }
               : status?.state === 'error'
-                ? { tone: 'error', title: 'Не вдалося перевірити оновлення', detail: status.code === 'OFFLINE' ? 'Немає з’єднання з Інтернетом.' : 'Спробуйте ще раз пізніше.', Icon: CircleAlert }
+                ? { tone: status.code === 'OFFLINE' ? 'warning' : 'error', title: status.code === 'OFFLINE' ? 'Немає з’єднання з Інтернетом' : 'Не вдалося перевірити оновлення', detail: 'Спробуйте перевірити ще раз пізніше.', Icon: status.code === 'OFFLINE' ? CloudOff : CircleAlert }
                 : status?.state === 'unavailable'
-                  ? { tone: 'neutral', title: 'Перевірка недоступна', detail: 'Перевірка доступна у встановленій версії HromadaHR.', Icon: RefreshCw }
-                  : { tone: 'neutral', title: 'Оновлення ще не перевірялися', detail: 'Перевірте наявність останньої стабільної версії.', Icon: RefreshCw }
+                  ? { tone: 'neutral', title: 'Перевірка недоступна', detail: 'Перевірка доступна у встановленій версії HromadaHR.', Icon: CloudOff }
+                  : { tone: 'neutral', title: 'Перевірка оновлень', detail: 'Перевірте наявність нової стабільної версії.', Icon: RefreshCw }
   const { Icon } = summary
-  return <section className="settings-group settings-update-check" aria-label="Перевірка оновлень" data-tone={summary.tone}>
-    <div className="settings-update-summary" role="status" aria-live="polite" aria-atomic="true">
-      <span className="settings-update-icon"><Icon size={20} aria-hidden="true"/></span>
-      <div className="settings-row-copy"><strong>{summary.title}</strong><small>{summary.detail}</small></div>
+  return <section className="settings-update-panel" data-tone={summary.tone} aria-label="Перевірка оновлень">
+    <div className="settings-update-hero" role="status" aria-live="polite">
+      <span className="settings-update-emblem"><Icon size={29} strokeWidth={1.8} aria-hidden="true"/></span>
+      <h3>{summary.title}</h3><p>{summary.detail}</p>
     </div>
-    {status?.state === 'downloading' && <div className="update-progress">
-      <progress max={100} value={status.progress} aria-label="Прогрес завантаження"/><span>{status.progress}%</span></div>}
-    <div className="settings-update-footer">
-      <span className="settings-update-time">{status?.lastCheckedAt ? 'Остання перевірка · ' + formatDateTime(status.lastCheckedAt) : 'Перевірку ще не виконано'}</span>
-      {status?.state === 'available' || status?.state === 'ready'
-        ? <button type="button" className="secondary-button" tabIndex={-1} onClick={ui.openDetails}>Докладніше</button>
-        : status?.state === 'download-error'
-          ? <button type="button" className="secondary-button" tabIndex={-1} onClick={() => download(status.confirmationId)}>Спробувати ще раз</button>
-          : <AsyncActionButton className="secondary-button" tabIndex={-1} pending={status?.state === 'checking'}
-            disabled={status?.state === 'unavailable' || status?.state === 'downloading'} label="Перевірити оновлення"
-            pendingLabel="Перевіряємо…" icon={<RefreshCw aria-hidden="true"/>} onClick={check}/>}
+    <div className="settings-update-meta">
+      <span>Поточна версія <strong>{status?.currentVersion ?? '—'}</strong></span>
+      <span>Остання перевірка <strong>{status?.lastCheckedAt ? formatDateTime(status.lastCheckedAt) : 'Ще не виконано'}</strong></span>
+    </div>
+    {status?.state === 'available' && <div className="settings-update-release">
+      <div className="settings-update-transition" aria-label="Перехід між версіями">
+        <strong>{status.currentVersion}</strong><ArrowRight size={18} aria-hidden="true"/><strong>{status.targetVersion}</strong>
+      </div>
+      <h4>Що змінилося</h4>
+      {status.notes.trim() ? <ReleaseNotes notes={status.notes}/> : <p>Опис змін відсутній.</p>}
+    </div>}
+    {status?.state === 'downloading' && <div className="settings-update-progress">
+      <div className="update-progress"><progress max={100} value={status.progress} aria-label="Прогрес завантаження"/><strong>{status.progress}%</strong></div>
+    </div>}
+    <div className="settings-update-actions">
+      {status?.state === 'available' ? <>
+        <button type="button" className="secondary-button" tabIndex={-1} disabled={ui.isDeferred} onClick={ui.dismissNotice}>{ui.isDeferred ? 'Відкладено' : 'Відкласти'}</button>
+        <button type="button" className="primary-button" tabIndex={-1} onClick={() => download(status.confirmationId)}><Download size={17} aria-hidden="true"/>Завантажити</button>
+      </> : status?.state === 'download-error'
+        ? <button type="button" className="primary-button" tabIndex={-1} onClick={() => download(status.confirmationId)}><RefreshCw size={17} aria-hidden="true"/>Спробувати ще раз</button>
+        : status?.state === 'ready'
+          ? <button type="button" className="primary-button" disabled tabIndex={-1}>Встановити й перезапустити</button>
+          : status?.state === 'downloading' ? null
+            : <AsyncActionButton className="primary-button" tabIndex={-1} pending={status?.state === 'checking'}
+              disabled={status?.state === 'unavailable'} label={status?.state === 'error' ? 'Спробувати ще раз' : 'Перевірити оновлення'}
+              pendingLabel="Перевіряємо…" icon={<RefreshCw aria-hidden="true"/>} onClick={check}/>}
     </div>
   </section>
 }

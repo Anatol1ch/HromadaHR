@@ -517,3 +517,7 @@ Read-only перевірено `src/components/Skeleton.tsx` HromadaAID на SHA
 ## 15.5.2–15.5.4 — Оновлення
 
 HromadaAID src/SettingsPage.tsx, src/components/ClientUpdateGate.tsx, src/components/ReleaseUpdateDetails.tsx перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Представлення версій, опису й прогресу адаптовано до компонентів HR. Серверний шлюз, обов’язкове блокування та застосування не переносилися. Реалізовано повідомлення, картку й dev-only сценарії.
+
+## 15.5 — Розділи оновлень і про програму
+
+HromadaAID src/SettingsPage.tsx та src/components/ReleaseUpdateDetails.tsx перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Адаптовано навігацію, представлення версій та зовнішнє посилання. Механізм обов’язкового оновлення AID не переносився. Реалізовано на чинних компонентах HR.

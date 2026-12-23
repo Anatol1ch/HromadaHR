@@ -54,7 +54,7 @@ export const ipcChannels = {
   leaveSavePeriods: 'leave:savePeriods',
   leaveDeletePeriod: 'leave:deletePeriod',
   systemGetZoom: 'system:getZoom', systemSetZoom: 'system:setZoom',
-  systemOpenContact: 'system:openContact', backupGetHistory: 'backup:getHistory',
+  systemOpenContact: 'system:openContact', systemOpenRepository: 'system:openRepository', backupGetHistory: 'backup:getHistory',
   systemGetInfo: 'system:getInfo', storageGetStatus: 'storage:getStatus',
   storageRetry: 'storage:retry', systemQuit: 'system:quit',
   backupListCopies: 'backup:listCopies', backupSelectCopy: 'backup:selectCopy',
@@ -129,6 +129,7 @@ export interface IpcOperations {
   [ipcChannels.systemGetZoom]: { args: []; result: ZoomStatus }
   [ipcChannels.systemSetZoom]: { args: [ZoomPercent]; result: ZoomStatus }
   [ipcChannels.systemOpenContact]: { args: [ContactId]; result: boolean }
+  [ipcChannels.systemOpenRepository]: { args: []; result: boolean }
   [ipcChannels.backupGetHistory]: { args: []; result: BackupHistory }
   [ipcChannels.personnelDeleteEmployee]: { args: [string]; result: null }
   [ipcChannels.personnelListEmployees]: { args: []; result: EmployeeCard[] }
@@ -170,6 +171,7 @@ export interface HromadaHRApi {
     readonly getZoom: () => Promise<IpcResult<ZoomStatus>>
     readonly setZoom: (percent: ZoomPercent) => Promise<IpcResult<ZoomStatus>>
     readonly openContact: (id: ContactId) => Promise<IpcResult<boolean>>
+    readonly openRepository: () => Promise<IpcResult<boolean>>
     readonly quit: () => Promise<IpcResult<null>>
     readonly getInfo: (...args: IpcOperations[typeof ipcChannels.systemGetInfo]['args']) => Promise<IpcResult<SystemInfo>>
   }

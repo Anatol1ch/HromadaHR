@@ -64,6 +64,7 @@ export function registerIpcHandlers(
   control?:PersonnelControlService,
   documents?:DocumentsService,
   updates?: Pick<UpdateService, 'getStatus' | 'check' | 'download'>,
+  openRepository: () => Promise<boolean> = async () => false,
 ) {
   const updateVersion = z.string().min(1).max(100)
   const updateBase = { currentVersion: updateVersion, lastCheckedAt: z.iso.datetime().nullable() }
@@ -113,6 +114,7 @@ export function registerIpcHandlers(
     return zoom.set(percent)
   })
   register(ipcChannels.systemOpenContact, z.tuple([z.enum(['phone', 'workEmail', 'personalEmail', 'telegram'])]), z.boolean(), ([id]) => openContact(id))
+  register(ipcChannels.systemOpenRepository, z.tuple([]), z.boolean(), openRepository)
   register(ipcChannels.backupGetHistory, z.tuple([]), backupHistory, getBackupHistory)
   register(ipcChannels.systemGetInfo, getInfoArgs, systemInfo, getInfo)
   register(ipcChannels.storageGetStatus, z.tuple([]), storageStatus, getStorageStatus)

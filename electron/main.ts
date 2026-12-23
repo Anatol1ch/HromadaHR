@@ -148,7 +148,8 @@ if (!hasLock) {
     acknowledgeRenderer()
     return storage.getStatus()
   }, backupController, () => app.quit(), new PersonnelService(storage, () => backups.isBusy()), new LeaveService(storage, () => backups.isBusy()),
-  id => openContact(id, uri => shell.openExternal(uri)), backupController.getHistory, zoom, new SeniorityRanksService(storage, () => backups.isBusy()), new PersonnelControlService(storage, () => backups.isBusy()), new DocumentsService(storage, () => backups.isBusy()), updates)
+  id => openContact(id, uri => shell.openExternal(uri)), backupController.getHistory, zoom, new SeniorityRanksService(storage, () => backups.isBusy()), new PersonnelControlService(storage, () => backups.isBusy()), new DocumentsService(storage, () => backups.isBusy()), updates,
+  async () => { try { await shell.openExternal('https://github.com/Anatol1ch/HromadaHR'); return true } catch { return false } })
   app.on('second-instance', () => {
     if (!mainWindow) return
     if (mainWindow.isMinimized()) mainWindow.restore()

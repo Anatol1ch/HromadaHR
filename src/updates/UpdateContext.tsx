@@ -73,6 +73,7 @@ type UiState = {
   openDetails: () => void
   closeDetails: () => void
   noticeVisible: boolean
+  isDeferred: boolean
   dismissNotice: () => void
   resetNotice: () => void
 }
@@ -105,6 +106,6 @@ export function UpdateUiProvider({ children }: { children: ReactNode }) {
     } else setDismissed(noticeKey)
   }
   function resetNotice() { setDeferred(null); setDismissed(null); setDetailsOpen(false) }
-  return <UiContext.Provider value={{ detailsOpen, openDetails: () => setDetailsOpen(true),
+  return <UiContext.Provider value={{ detailsOpen, isDeferred: !!target && deferred === target, openDetails: () => setDetailsOpen(true),
     closeDetails: () => setDetailsOpen(false), noticeVisible, dismissNotice, resetNotice }}>{children}</UiContext.Provider>
 }
