@@ -8,6 +8,7 @@ import { UpdateService, InvalidUpdateConfirmation, UpdateOffline, validUpdate, c
 import { confirmEmptyGitHubCheck, createProductionUpdates } from '../dist-electron/electron/updates/velopack.js'
 import { finalizeUpdate } from '../dist-electron/electron/updates/finalize.js'
 import { createApplyJournal } from '../dist-electron/electron/updates/journal.js'
+import { assertReleaseAdvance, compareVersions, parseVersion } from '../scripts/release-version.mjs'
 
 test('updates require a newer stable verified package and a current confirmation', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'hr-update-test-'))
@@ -31,6 +32,13 @@ test('updates require a newer stable verified package and a current confirmation
   }, dir, null, time => { savedAt = time }, store)
   const unsubscribe = service.onChanged(status => changes.push(status))
   try {
+    const releases = [{ tag_name: 'v1.0.0', draft: false, prerelease: false }, { tag_name: 'v1.1.0-rc.1', draft: false, prerelease: true }]
+    assert.throws(() => assertReleaseAdvance('1.0.0', releases), /already exists/)
+    assert.throws(() => assertReleaseAdvance('0.9.9', releases), /newer/)
+    assert.throws(() => assertReleaseAdvance('1.1.0-rc.0', releases), /newer/)
+    assert.doesNotThrow(() => assertReleaseAdvance('1.1.0', releases))
+    assert.equal(compareVersions('1.1.0-rc.2', '1.1.0-rc.10'), -1)
+    assert.equal(parseVersion('1.0.0-01'), null)
     assert.equal(createProductionUpdates('1.0.0', false, dir, () => true, undefined, true).getStatus().reason, 'development')
     assert.equal(createProductionUpdates('1.0.0', false, dir).getStatus().reason, 'unpackaged')
     for (const reason of ['development', 'unpackaged', 'not-velopack-installation', 'unsupported-platform', 'initialization-failed']) {

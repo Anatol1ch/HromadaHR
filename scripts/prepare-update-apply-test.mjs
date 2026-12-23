@@ -10,8 +10,8 @@ const local = process.env.LOCALAPPDATA
 if (!local || !/^\w:\\/.test(local)) throw Error('LOCALAPPDATA is unavailable')
 const testRoot = join(local, 'HromadaHR-update-test')
 const fixture = join(root, 'artifacts', 'update-apply-test', 'fixture', 'data', 'hromadahr.db')
-const first = join(root, 'artifacts', 'update-apply-test', 'win-x64', '1.0.0')
-const second = join(root, 'artifacts', 'update-apply-test', 'win-x64', '1.0.1')
+const first = join(root, 'artifacts', 'update-apply-test', 'velopack-normalized-base', 'win-x64', '1.0.0')
+const second = join(root, 'artifacts', 'update-apply-test', 'velopack-normalized-base', 'win-x64', '1.0.1')
 const names = ['local.hromadahr-1.0.1-win-x64-full.nupkg', 'local.hromadahr-1.0.1-win-x64-delta.nupkg', 'releases.win-x64.json']
 for (const path of [fixture, join(first, 'local.hromadahr-win-x64-Setup.exe'), ...names.map(name => join(second, name))]) await access(path)
 try { await access(testRoot); throw Error(`Refusing to overwrite existing test data: ${testRoot}`) }

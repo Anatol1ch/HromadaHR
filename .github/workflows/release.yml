@@ -1,0 +1,119 @@
+name: HromadaHR Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified release from main after environment approval
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hromadahr-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+          architecture: x64
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.405'
+      - name: Plan release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+          REF: ${{ github.ref }}
+        run: |
+          if ($env:PUBLISH -eq 'true') {
+            if ($env:REF -ne 'refs/heads/main') { throw 'Publication requires main' }
+            node scripts/release-plan.mjs --publish-plan
+          } else {
+            node scripts/release-plan.mjs --build
+          }
+      - name: Install pinned dependencies and tools
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet tool restore
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test including Electron storage smoke
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+      - name: Download previous stable full package
+        if: steps.plan.outputs.base == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet tool run vpk -- download github --repoUrl https://github.com/Anatol1ch/HromadaHR --channel win-x64 --outputDir artifacts/release-base --token $env:GH_TOKEN
+      - name: Package Windows x64
+        env:
+          HAS_BASE: ${{ steps.plan.outputs.base }}
+        run: |
+          if ($env:HAS_BASE -eq 'true') { $env:HROMADAHR_PREVIOUS_RELEASE_DIR = (Resolve-Path artifacts/release-base).Path }
+          node scripts/package-windows.mjs --release
+      - name: Verify packages and create SHA-256 manifest
+        run: |
+          $version = '${{ steps.plan.outputs.version }}'
+          $directory = "artifacts/release/win-x64/$version"
+          node scripts/verify-release-artifacts.mjs --create $directory
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-release-artifacts.mjs --verify $directory
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hromadahr-windows-x64
+          path: artifacts/release/win-x64/${{ steps.plan.outputs.version }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  publish:
+    needs: build
+    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+          architecture: x64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: hromadahr-windows-x64
+          path: release-package
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-release.mjs

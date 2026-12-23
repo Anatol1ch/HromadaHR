@@ -6,25 +6,25 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packager } from '@electron/packager'
+import { compareVersions, parseVersion } from './release-version.mjs'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const testVersion = process.argv[2] === '--lifecycle-test-version' ? process.argv[3] : undefined
 const applyTestVersion = process.argv[2] === '--apply-test-version' ? process.argv[3] : undefined
+const releaseBuild = process.argv.length === 3 && process.argv[2] === '--release'
 const applyTestRun = process.env.HROMADAHR_APPLY_TEST_RUN
 if (applyTestRun && (!applyTestVersion || !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,39}$/.test(applyTestRun))) {
   throw new Error('HROMADAHR_APPLY_TEST_RUN requires --apply-test-version and a short alphanumeric label.')
 }
-if (process.argv.length > 2 && (!(testVersion || applyTestVersion) || process.argv.length !== 4 ||
+if (!releaseBuild && process.argv.length > 2 && (!(testVersion || applyTestVersion) || process.argv.length !== 4 ||
     !(applyTestVersion ? ['1.0.0', '1.0.1'] : ['0.9.9', '1.0.0', '1.0.1']).includes(testVersion || applyTestVersion))) {
   throw new Error('Use --lifecycle-test-version or --apply-test-version with an allowed test version.')
 }
 if (testVersion || applyTestVersion) pkg.version = testVersion || applyTestVersion
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Windows x64 is required.')
-if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version)) {
-  throw new Error('A stable SemVer version is required.')
-}
-const output = join(root, 'artifacts', applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack',
+if (!parseVersion(pkg.version)) throw new Error('A SemVer release version without build metadata is required.')
+const output = join(root, 'artifacts', releaseBuild ? 'release' : applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack',
   ...(applyTestRun ? [applyTestRun] : []), 'win-x64', pkg.version)
 try {
   await stat(output)
@@ -90,13 +90,8 @@ try {
     const feed = JSON.parse(await readFile(join(source, 'releases.win-x64.json'), 'utf8'))
     const candidates = feed.Assets.filter(a => a.PackageId === 'local.hromadahr' && a.Type === 'Full' &&
       /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(a.Version))
-    const compare = (a, b) => {
-      const x = a.split('.').map(BigInt), y = b.split('.').map(BigInt)
-      for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1
-      return 0
-    }
-    const base = candidates.sort((a, b) => compare(b.Version, a.Version))[0]
-    if (!base || compare(base.Version, pkg.version) >= 0 ||
+    const base = candidates.sort((a, b) => compareVersions(b.Version, a.Version))[0]
+    if (!base || compareVersions(base.Version, pkg.version) >= 0 ||
         base.FileName !== `local.hromadahr-${base.Version}-win-x64-full.nupkg` ||
         !/^[a-fA-F0-9]{64}$/.test(base.SHA256)) throw new Error('Invalid previous stable release.')
     const hash = createHash('sha256')
