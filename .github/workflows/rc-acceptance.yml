@@ -1,0 +1,130 @@
+name: HromadaHR RC acceptance
+
+# Temporary branch trigger until the release workflow is accepted into main.
+on:
+  push:
+    branches: [codex/15.8-github-acceptance]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    if: startsWith(github.event.head_commit.message, '15.8 RC build')
+    runs-on: windows-2025
+    timeout-minutes: 90
+    outputs:
+      artifact: ${{ steps.plan.outputs.artifact }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+          architecture: x64
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.405'
+      - name: Plan RC build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notin @('1.0.0-rc.1', '1.0.0-rc.2')) { throw 'Only acceptance RC versions are allowed' }
+          node scripts/release-plan.mjs --publish-plan
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "artifact=hromadahr-rc$($version[-1])" >> $env:GITHUB_OUTPUT
+      - name: Install pinned tools
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet tool restore
+      - name: Typecheck, tests and build
+        run: |
+          pnpm typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm build
+      - name: Find the rc.1 build from the parent commit
+        id: base
+        if: steps.plan.outputs.version == '1.0.0-rc.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $parent = (git rev-parse HEAD^).Trim()
+          $runs = gh api 'repos/Anatol1ch/HromadaHR/actions/workflows/rc-acceptance.yml/runs?event=push&per_page=100' | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $run = $runs.workflow_runs | Where-Object head_sha -eq $parent | Select-Object -First 1
+          if (-not $run) { throw 'No rc.1 build for parent commit' }
+          $jobs = gh api "repos/Anatol1ch/HromadaHR/actions/runs/$($run.id)/jobs" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not ($jobs.jobs | Where-Object { $_.name -eq 'build' -and $_.conclusion -eq 'success' })) { throw 'rc.1 build has not succeeded' }
+          "run=$($run.id)" >> $env:GITHUB_OUTPUT
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: steps.plan.outputs.version == '1.0.0-rc.2'
+        with:
+          name: hromadahr-rc1
+          path: artifacts/rc-base
+          run-id: ${{ steps.base.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Package RC
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          if ($env:VERSION -eq '1.0.0-rc.2') { $env:HROMADAHR_PREVIOUS_RELEASE_DIR = (Resolve-Path artifacts/rc-base).Path }
+          node scripts/package-windows.mjs --rc-release
+      - name: Verify artifacts
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          $dir = "artifacts/release/win-x64/$env:VERSION"
+          node scripts/verify-release-artifacts.mjs --create $dir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-release-artifacts.mjs --verify $dir
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.plan.outputs.artifact }}
+          path: artifacts/release/win-x64/${{ steps.plan.outputs.version }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  publish:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.1'
+          architecture: x64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: release-package
+      - name: Publish after owner approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HROMADAHR_RC_ACCEPTANCE: 'true'
+        run: node scripts/publish-release.mjs

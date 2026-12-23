@@ -2,7 +2,7 @@ import { dirname, basename, join } from 'node:path'
 import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { FileSource, GithubSource, UpdateManager } from 'velopack'
-import { compareStable, UpdateFeedUnavailable, UpdateOffline, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY } from './service.js'
+import { compareStable, UpdateFeedUnavailable, UpdateOffline, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY, RC_CHANNEL, RC_PACKAGE } from './service.js'
 
 // GithubSource 1.2.161 can return an empty feed when the feed asset failed
 // to download. Confirm availability before reporting that the app is current.
@@ -71,7 +71,7 @@ function preparedStorage(userData: string) {
 // Only installed Windows builds may use the production source. No renderer
 // argument can change the repository, channel, package path or version policy.
 export function createProductionUpdates(version: string, packaged: boolean, userData: string, isOnline: () => boolean = () => true,
-  testFeed?: string, development = false) {
+  testFeed?: string, development = false, rc = false) {
   const unavailable = (reason: import('./service.js').UpdateUnavailableReason) => new UpdateService(version, undefined, undefined, null, () => {}, undefined, reason)
   if (!packaged) return unavailable(development ? 'development' : 'unpackaged')
   if (process.platform !== 'win32' || process.arch !== 'x64') return unavailable('unsupported-platform')
@@ -80,10 +80,10 @@ export function createProductionUpdates(version: string, packaged: boolean, user
     // Velopack always launches versioned payloads from `current`, including
     // Setup.exe --installto paths whose parent directory has an arbitrary name.
     if (basename(current).toLowerCase() !== 'current') return unavailable('unpackaged')
-    const manager = new UpdateManager(testFeed ? new FileSource(testFeed) : new GithubSource(UPDATE_REPOSITORY, undefined, false), {
-      AllowVersionDowngrade: false, ExplicitChannel: UPDATE_CHANNEL, MaximumDeltasBeforeFallback: 10,
+    const manager = new UpdateManager(testFeed ? new FileSource(testFeed) : new GithubSource(UPDATE_REPOSITORY, undefined, rc), {
+      AllowVersionDowngrade: false, ExplicitChannel: rc ? RC_CHANNEL : UPDATE_CHANNEL, MaximumDeltasBeforeFallback: 10,
     })
-    if (manager.isPortable() || manager.getAppId() !== UPDATE_PACKAGE || manager.getCurrentVersion() !== version) {
+    if (manager.isPortable() || manager.getAppId() !== (rc ? RC_PACKAGE : UPDATE_PACKAGE) || manager.getCurrentVersion() !== version) {
       return unavailable('not-velopack-installation')
     }
     const time = checkTimeStorage(userData)
@@ -92,7 +92,14 @@ export function createProductionUpdates(version: string, packaged: boolean, user
         if (!testFeed && !isOnline()) throw new UpdateOffline()
         try {
           const info = await manager.checkForUpdatesAsync()
-          if (!info && !testFeed) {
+          if (!info && !testFeed && rc) {
+            const response = await fetch('https://api.github.com/repos/Anatol1ch/HromadaHR/releases?per_page=100', { signal: AbortSignal.timeout(15000) })
+            if (!response.ok) throw new UpdateFeedUnavailable()
+            const releases = await response.json() as { tag_name: string; draft: boolean; prerelease: boolean; assets: { name: string }[] }[]
+            const candidates = releases.filter(r => !r.draft && r.prerelease && /^v1\.0\.0-rc\.[12]$/.test(r.tag_name) &&
+              r.assets.some(a => a.name === `releases.${RC_CHANNEL}.json`))
+            if (!candidates.length || candidates.some(r => r.tag_name === 'v1.0.0-rc.2' && version === '1.0.0-rc.1')) throw new UpdateFeedUnavailable()
+          } else if (!info && !testFeed) {
             const versions = await confirmEmptyGitHubCheck()
             if (versions.some(v => compareStable(v, version) === 1)) throw new Error('Inconsistent release feed')
           }
@@ -105,7 +112,7 @@ export function createProductionUpdates(version: string, packaged: boolean, user
         catch (error) { if (!testFeed && !isOnline()) throw new UpdateOffline(); throw error }
       },
       apply: info => manager.waitExitThenApplyUpdate(info, false, true, ['--hromadahr-after-update']),
-    }, join(root, 'packages'), time.last, time.save, preparedStorage(userData))
+    }, join(root, 'packages'), time.last, time.save, preparedStorage(userData), 'unpackaged', rc)
   } catch {
     // A missing or damaged installation must not prevent local HR work.
     return unavailable('initialization-failed')

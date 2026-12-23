@@ -13,18 +13,23 @@ const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const testVersion = process.argv[2] === '--lifecycle-test-version' ? process.argv[3] : undefined
 const applyTestVersion = process.argv[2] === '--apply-test-version' ? process.argv[3] : undefined
 const releaseBuild = process.argv.length === 3 && process.argv[2] === '--release'
+const rcBuild = process.argv.length === 3 && process.argv[2] === '--rc-release'
 const applyTestRun = process.env.HROMADAHR_APPLY_TEST_RUN
 if (applyTestRun && (!applyTestVersion || !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,39}$/.test(applyTestRun))) {
   throw new Error('HROMADAHR_APPLY_TEST_RUN requires --apply-test-version and a short alphanumeric label.')
 }
-if (!releaseBuild && process.argv.length > 2 && (!(testVersion || applyTestVersion) || process.argv.length !== 4 ||
+if (!releaseBuild && !rcBuild && process.argv.length > 2 && (!(testVersion || applyTestVersion) || process.argv.length !== 4 ||
     !(applyTestVersion ? ['1.0.0', '1.0.1'] : ['0.9.9', '1.0.0', '1.0.1']).includes(testVersion || applyTestVersion))) {
   throw new Error('Use --lifecycle-test-version or --apply-test-version with an allowed test version.')
 }
 if (testVersion || applyTestVersion) pkg.version = testVersion || applyTestVersion
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Windows x64 is required.')
 if (!parseVersion(pkg.version)) throw new Error('A SemVer release version without build metadata is required.')
-const output = join(root, 'artifacts', releaseBuild ? 'release' : applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack',
+if (rcBuild && !/^1\.0\.0-rc\.[12]$/.test(pkg.version)) throw Error('Only the two acceptance RC versions may use --rc-release')
+const packageId = rcBuild ? 'local.hromadahr.rc' : 'local.hromadahr'
+const channel = rcBuild ? 'win-x64-rc' : 'win-x64'
+const executable = rcBuild ? 'HromadaHRRC' : 'HromadaHR'
+const output = join(root, 'artifacts', releaseBuild || rcBuild ? 'release' : applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack',
   ...(applyTestRun ? [applyTestRun] : []), 'win-x64', pkg.version)
 try {
   await stat(output)
@@ -45,12 +50,13 @@ try {
     await writeFile(join(stage, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   }
   if (applyTestVersion) await writeFile(join(stage, 'dist-electron', 'electron', 'update-apply-test.json'), '{"testOnly":true}\n')
+  if (rcBuild) await writeFile(join(stage, 'dist-electron', 'electron', 'update-rc-test.json'), '{"testOnly":true}\n')
   // The frozen install supplies Windows x64 native prebuilds without compiling them.
   execFileSync(process.env.ComSpec || 'cmd.exe', [
     '/d', '/s', '/c', 'pnpm install --prod --frozen-lockfile --node-linker=hoisted --ignore-scripts',
   ], { cwd: stage, stdio: 'inherit' })
   const [app] = await packager({
-    dir: stage, out: join(lab, 'packed'), name: 'HromadaHR', executableName: 'HromadaHR',
+    dir: stage, out: join(lab, 'packed'), name: 'HromadaHR', executableName: executable,
     platform: 'win32', arch: 'x64', electronVersion: pkg.devDependencies.electron,
     icon: join(root, 'assets', 'hromadahr.ico'), asar: false, prune: false,
     // Omit build sources and prebuilds for other operating systems.
@@ -78,7 +84,7 @@ try {
     req('koffi').load('kernel32.dll').func('uint32_t GetCurrentProcessId(void)')();
     if(typeof req('velopack').VelopackApp.build!=='function') throw Error('Velopack');
   `
-  execFileSync(join(app, 'HromadaHR.exe'), ['-e', smoke], {
+  execFileSync(join(app, `${executable}.exe`), ['-e', smoke], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', HR_PACKAGE_APP: app }, stdio: 'inherit',
   })
   execFileSync('dotnet', ['tool', 'restore'], { cwd: root, stdio: 'inherit' })
@@ -87,47 +93,47 @@ try {
   const previous = !testVersion && process.env.HROMADAHR_PREVIOUS_RELEASE_DIR
   if (previous) {
     const source = resolve(previous)
-    const feed = JSON.parse(await readFile(join(source, 'releases.win-x64.json'), 'utf8'))
-    const candidates = feed.Assets.filter(a => a.PackageId === 'local.hromadahr' && a.Type === 'Full' &&
-      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(a.Version))
+    const feed = JSON.parse(await readFile(join(source, `releases.${channel}.json`), 'utf8'))
+    const candidates = feed.Assets.filter(a => a.PackageId === packageId && a.Type === 'Full' &&
+      (rcBuild ? /^1\.0\.0-rc\.1$/.test(a.Version) : /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(a.Version)))
     const base = candidates.sort((a, b) => compareVersions(b.Version, a.Version))[0]
     if (!base || compareVersions(base.Version, pkg.version) >= 0 ||
-        base.FileName !== `local.hromadahr-${base.Version}-win-x64-full.nupkg` ||
+        base.FileName !== `${packageId}-${base.Version}-${channel}-full.nupkg` ||
         !/^[a-fA-F0-9]{64}$/.test(base.SHA256)) throw new Error('Invalid previous stable release.')
     const hash = createHash('sha256')
     for await (const chunk of createReadStream(join(source, base.FileName))) hash.update(chunk)
     if (hash.digest('hex') !== base.SHA256.toLowerCase()) throw new Error('Previous package SHA-256 mismatch.')
     await mkdir(releases, { recursive: true })
     await cp(join(source, base.FileName), join(releases, base.FileName))
-    await cp(join(source, 'releases.win-x64.json'), join(releases, 'releases.win-x64.json'))
-    await cp(join(source, 'RELEASES-win-x64'), join(releases, 'RELEASES-win-x64'))
+    await cp(join(source, `releases.${channel}.json`), join(releases, `releases.${channel}.json`))
+    await cp(join(source, `RELEASES-${channel}`), join(releases, `RELEASES-${channel}`))
   }
   execFileSync('dotnet', [
-    'tool', 'run', 'vpk', '--', 'pack', '--packId', 'local.hromadahr', '--packTitle', 'HromadaHR',
-    '--packVersion', pkg.version, '--packDir', app, '--mainExe', 'HromadaHR.exe',
-    '--runtime', 'win-x64', '--channel', 'win-x64', '--outputDir', releases,
+    'tool', 'run', 'vpk', '--', 'pack', '--packId', packageId, '--packTitle', rcBuild ? 'HromadaHR RC' : 'HromadaHR',
+    '--packVersion', pkg.version, '--packDir', app, '--mainExe', `${executable}.exe`,
+    '--runtime', 'win-x64', '--channel', channel, '--outputDir', releases,
     '--icon', join(root, 'assets', 'hromadahr.ico'),
     '--splashImage', join(root, 'assets', 'installer-splash.png'), '--splashProgressColor', '#6F5AA5',
     '--shortcuts', 'Desktop,StartMenuRoot', '--noPortable', '--skip-updates',
   ], { cwd: root, stdio: 'inherit' })
   const files = await readdir(releases)
-  if (!files.includes('local.hromadahr-win-x64-Setup.exe') ||
-      !files.includes(`local.hromadahr-${pkg.version}-win-x64-full.nupkg`)) {
+  if (!files.includes(`${packageId}-${channel}-Setup.exe`) ||
+      !files.includes(`${packageId}-${pkg.version}-${channel}-full.nupkg`)) {
     throw new Error('Expected installer or full package is missing.')
   }
   await mkdir(resolve(output, '..'), { recursive: true })
   if (previous) {
-    if (!files.includes(`local.hromadahr-${pkg.version}-win-x64-delta.nupkg`)) throw new Error('Expected delta was not generated.')
+    if (!files.includes(`${packageId}-${pkg.version}-${channel}-delta.nupkg`)) throw new Error('Expected delta was not generated.')
     await mkdir(output)
     for (const name of files) {
-      if (['local.hromadahr-win-x64-Setup.exe', 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64',
-        `local.hromadahr-${pkg.version}-win-x64-full.nupkg`, `local.hromadahr-${pkg.version}-win-x64-delta.nupkg`].includes(name)) {
+      if ([`${packageId}-${channel}-Setup.exe`, `releases.${channel}.json`, `assets.${channel}.json`, `RELEASES-${channel}`,
+        `${packageId}-${pkg.version}-${channel}-full.nupkg`, `${packageId}-${pkg.version}-${channel}-delta.nupkg`].includes(name)) {
         await cp(join(releases, name), join(output, name), { force: false, errorOnExist: true })
       }
     }
   } else await cp(releases, output, { recursive: true, force: false, errorOnExist: true })
   if (testVersion || applyTestVersion) await writeFile(join(output, 'TEST-ONLY.txt'), 'Synthetic test package. Use a separate Windows account. Do not distribute.\n')
-  console.log(`Windows installer: ${join(output, 'local.hromadahr-win-x64-Setup.exe')}`)
+  console.log(`Windows installer: ${join(output, `${packageId}-${channel}-Setup.exe`)}`)
 } finally {
   await rm(lab, { recursive: true, force: true })
 }

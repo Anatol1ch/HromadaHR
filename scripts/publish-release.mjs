@@ -8,11 +8,22 @@ import { parseVersion } from './release-version.mjs'
 // Invoked only by the protected publication job. Failures leave a draft for review.
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const parsed = parseVersion(version), sha = process.env.GITHUB_SHA
-if (!parsed || !/^[a-f0-9]{40}$/i.test(sha ?? '') || process.env.GITHUB_REF !== 'refs/heads/main') {
+const rc = process.env.HROMADAHR_RC_ACCEPTANCE === 'true' && /^1\.0\.0-rc\.[12]$/.test(version) &&
+  process.env.GITHUB_REF === 'refs/heads/codex/15.8-github-acceptance'
+if (!parsed || !/^[a-f0-9]{40}$/i.test(sha ?? '') || (!rc && process.env.GITHUB_REF !== 'refs/heads/main')) {
   throw Error('Publication requires an exact main commit in GitHub Actions')
 }
 const directory = 'release-package', tag = `v${version}`, repo = 'Anatol1ch/HromadaHR'
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
+if (rc) {
+  const environment = JSON.parse(run('gh', ['api', `repos/${repo}/environments/release`]))
+  const reviewers = environment.protection_rules?.find(rule => rule.type === 'required_reviewers')
+  if (!reviewers || reviewers.prevent_self_review || !reviewers.reviewers?.length) throw Error('RC publication requires a protected release environment allowing self-review')
+  if (version === '1.0.0-rc.2') {
+    const previous = JSON.parse(run('gh', ['api', `repos/${repo}/releases/tags/v1.0.0-rc.1`]))
+    if (previous.draft || !previous.prerelease) throw Error('Publish rc.1 before rc.2')
+  }
+}
 run(process.execPath, ['scripts/verify-release-artifacts.mjs', '--verify', directory])
 run(process.execPath, ['scripts/release-plan.mjs', '--guard'])
 const files = await readdir(directory)

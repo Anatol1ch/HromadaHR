@@ -1,6 +1,6 @@
 {
   "name": "hromada-hr",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "description": "Локальна система кадрового обліку для органів місцевого самоврядування України",
   "productName": "HromadaHR",

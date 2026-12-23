@@ -19,21 +19,22 @@ import { createProductionUpdates } from './updates/velopack.js'
 import { AFTER_UPDATE, createApplyJournal } from './updates/journal.js'
 import { finalizeUpdate } from './updates/finalize.js'
 
-const identity = 'HromadaHR'
+const directory = dirname(fileURLToPath(import.meta.url))
+const rcTest = app.isPackaged && existsSync(join(directory, 'update-rc-test.json'))
+const identity = rcTest ? 'HromadaHR RC' : 'HromadaHR'
 app.setName(identity)
-if (process.platform === 'win32') app.setAppUserModelId('local.hromadahr')
+if (process.platform === 'win32') app.setAppUserModelId(rcTest ? 'local.hromadahr.rc' : 'local.hromadahr')
 
 // Unpackaged built runs also use local files. Only pnpm dev opts into Vite.
 const isDev = !app.isPackaged && process.argv.includes('--dev')
-const directory = dirname(fileURLToPath(import.meta.url))
 // This marker is written only into explicitly requested local test packages.
 const applyTest = app.isPackaged && existsSync(join(directory, 'update-apply-test.json'))
-const localData = applyTest && process.env.LOCALAPPDATA
+const localData = rcTest && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'HromadaHR-rc-test') : applyTest && process.env.LOCALAPPDATA
   ? join(process.env.LOCALAPPDATA, 'HromadaHR-update-test') : process.env.LOCALAPPDATA
 const devUrl = 'http://127.0.0.1:5176/'
 const builtFile = join(directory, '../../dist/index.html')
 const iconDirectory = app.isPackaged ? join(process.resourcesPath, 'assets') : join(directory, 'assets')
-app.setPath('userData', join(app.getPath('appData'), applyTest ? 'HromadaHR-update-test' : isDev ? 'HromadaHR-dev' : 'HromadaHR'))
+app.setPath('userData', join(app.getPath('appData'), rcTest ? 'HromadaHR-rc-test' : applyTest ? 'HromadaHR-update-test' : isDev ? 'HromadaHR-dev' : 'HromadaHR'))
 // Select userData before the lock: development and built profiles are independent.
 const hasLock = app.requestSingleInstanceLock()
 let lifecycleLock: ReturnType<typeof tryAcquireInstallLifecycleLock> = null
@@ -50,7 +51,7 @@ let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
 const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'), () => net.isOnline(),
-  applyTest && localData ? join(localData, 'feed') : undefined, isDev)
+  applyTest && localData ? join(localData, 'feed') : undefined, isDev, rcTest)
 const applyJournal = createApplyJournal(app.getPath('userData'))
 let applyPlan: Awaited<ReturnType<typeof updates.prepareApply>> | undefined
 let activeOperations = 0

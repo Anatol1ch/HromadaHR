@@ -8,6 +8,8 @@ import type { UpdateState, UpdateStatus } from '../../shared/updates.js'
 export const UPDATE_REPOSITORY = 'https://github.com/Anatol1ch/HromadaHR'
 export const UPDATE_PACKAGE = 'local.hromadahr'
 export const UPDATE_CHANNEL = 'win-x64'
+export const RC_PACKAGE = 'local.hromadahr.rc'
+export const RC_CHANNEL = 'win-x64-rc'
 export type UpdateUnavailableReason = Extract<UpdateState, { state: 'unavailable' }>['reason']
 
 export interface UpdateBackend {
@@ -41,27 +43,35 @@ export function compareStable(a: string, b: string): number | null {
   return 0
 }
 
-function validAsset(asset: VelopackAsset, type: 'Full' | 'Delta', localBase = false) {
+function compareRelease(a: string, b: string, rc: boolean) {
+  if (!rc) return compareStable(a, b)
+  const pattern = /^1\.0\.0-rc\.([12])$/
+  const x = pattern.exec(a), y = pattern.exec(b)
+  return x && y ? Math.sign(Number(x[1]) - Number(y[1])) : null
+}
+
+function validAsset(asset: VelopackAsset, type: 'Full' | 'Delta', localBase = false, rc = false) {
+  const id = rc ? RC_PACKAGE : UPDATE_PACKAGE, channel = rc ? RC_CHANNEL : UPDATE_CHANNEL
   // Setup normalizes the installed base package name without its channel.
-  const fileName = localBase ? `${UPDATE_PACKAGE}-${asset?.Version}-full.nupkg`
-    : `${UPDATE_PACKAGE}-${asset?.Version}-${UPDATE_CHANNEL}-${type.toLowerCase()}.nupkg`
-  return asset && asset.PackageId === UPDATE_PACKAGE && asset.Type === type &&
-    compareStable(asset.Version, asset.Version) === 0 &&
+  const fileName = localBase ? `${id}-${asset?.Version}-full.nupkg`
+    : `${id}-${asset?.Version}-${channel}-${type.toLowerCase()}.nupkg`
+  return asset && asset.PackageId === id && asset.Type === type &&
+    compareRelease(asset.Version, asset.Version, rc) === 0 &&
     asset.FileName === fileName &&
     (localBase || /^[a-fA-F0-9]{64}$/.test(asset.SHA256)) && Number.isSafeInteger(asset.Size) && asset.Size > 0
 }
 
-export function validUpdate(info: UpdateInfo, current: string) {
-  if (!info || info.IsDowngrade || !validAsset(info.TargetFullRelease, 'Full') ||
-      compareStable(info.TargetFullRelease.Version, current) !== 1 ||
+export function validUpdate(info: UpdateInfo, current: string, rc = false) {
+  if (!info || info.IsDowngrade || !validAsset(info.TargetFullRelease, 'Full', false, rc) ||
+      compareRelease(info.TargetFullRelease.Version, current, rc) !== 1 ||
       !Array.isArray(info.DeltasToTarget) || info.DeltasToTarget.length > 10) return false
   let previous = current
   if (info.DeltasToTarget.length) {
     // Velopack derives the base from its local package and does not supply its hashes.
-    if (!info.BaseRelease || !validAsset(info.BaseRelease, 'Full', true) || info.BaseRelease.Version !== current) return false
+    if (!info.BaseRelease || !validAsset(info.BaseRelease, 'Full', true, rc) || info.BaseRelease.Version !== current) return false
     for (const delta of info.DeltasToTarget) {
-      if (!validAsset(delta, 'Delta') || compareStable(delta.Version, previous) !== 1 ||
-          compareStable(delta.Version, info.TargetFullRelease.Version) === 1) return false
+      if (!validAsset(delta, 'Delta', false, rc) || compareRelease(delta.Version, previous, rc) !== 1 ||
+          compareRelease(delta.Version, info.TargetFullRelease.Version, rc) === 1) return false
       previous = delta.Version
     }
     if (previous !== info.TargetFullRelease.Version) return false
@@ -137,8 +147,8 @@ export class UpdateService {
 
   constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string,
     private lastCheckedAt: string | null = null, private saveCheckedAt: (time: string) => void = () => {},
-    private preparedStore?: PreparedStore, unavailableReason: UpdateUnavailableReason = 'unpackaged') {
-    this.currentState = backend && packagesDirectory && compareStable(current, current) === 0
+    private preparedStore?: PreparedStore, unavailableReason: UpdateUnavailableReason = 'unpackaged', private rc = false) {
+    this.currentState = backend && packagesDirectory && compareRelease(current, current, rc) === 0
       ? { state: 'idle', currentVersion: current }
       : { state: 'unavailable', currentVersion: current, reason: unavailableReason }
   }
@@ -166,7 +176,7 @@ export class UpdateService {
         })
         const info = await Promise.race([native, timeout])
         if (!info) this.status = { state: 'current', currentVersion: this.current }
-        else if (!validUpdate(info, this.current)) this.status = { state: 'error', currentVersion: this.current, code: 'INVALID_RELEASE' }
+        else if (!validUpdate(info, this.current, this.rc)) this.status = { state: 'error', currentVersion: this.current, code: 'INVALID_RELEASE' }
         else {
           this.candidate = info
           this.status = { state: 'available', currentVersion: this.current, targetVersion: info.TargetFullRelease.Version,
@@ -187,7 +197,7 @@ export class UpdateService {
   download = (confirmationId: string): Promise<UpdateStatus> => {
     if (this.downloading && confirmationId === this.activeConfirmation) return this.downloading
     if (this.checking || (this.status.state !== 'available' && this.status.state !== 'download-error') || this.status.confirmationId !== confirmationId ||
-        !this.candidate || !this.backend || !this.packagesDirectory || !validUpdate(this.candidate, this.current)) {
+        !this.candidate || !this.backend || !this.packagesDirectory || !validUpdate(this.candidate, this.current, this.rc)) {
       return Promise.reject(new InvalidUpdateConfirmation())
     }
     const info = this.candidate, directory = this.packagesDirectory, backend = this.backend
@@ -237,7 +247,7 @@ export class UpdateService {
     try {
       const saved = this.preparedStore.read() as { info?: UpdateInfo; digest?: string } | null
       if (!saved?.info || typeof saved.digest !== 'string' || !/^[a-f0-9]{64}$/.test(saved.digest) ||
-          !validUpdate(saved.info, this.current) ||
+          !validUpdate(saved.info, this.current, this.rc) ||
           await packageDigest(this.packagesDirectory, saved.info.TargetFullRelease) !== saved.digest) {
         this.preparedStore.clear()
         return
@@ -254,7 +264,7 @@ export class UpdateService {
   async prepareApply(id: string) {
     if (this.applying || this.status.state !== 'ready' || this.status.applyId !== id ||
         !this.candidate || !this.preparedDigest || !this.packagesDirectory || !this.backend?.apply ||
-        !validUpdate(this.candidate, this.current)) throw new InvalidUpdateConfirmation()
+        !validUpdate(this.candidate, this.current, this.rc)) throw new InvalidUpdateConfirmation()
     this.applying = true
     const info = this.candidate, apply = this.backend.apply.bind(this.backend)
     const directory = this.packagesDirectory, digest = this.preparedDigest

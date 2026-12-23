@@ -55,6 +55,15 @@ test('updates require a newer stable verified package and a current confirmation
     assert.equal(validUpdate({ ...installedUpdate, BaseRelease: { ...installedBase, FileName: 'local.hromadahr-1.0.0-win-x64-full.nupkg' } }, '1.0.0'), false)
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, FileName: '../evil' } }, '1.0.0'), false)
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, SHA256: '' } }, '1.0.0'), false)
+    const rcFull = { ...asset, PackageId: 'local.hromadahr.rc', Version: '1.0.0-rc.2',
+      FileName: 'local.hromadahr.rc-1.0.0-rc.2-win-x64-rc-full.nupkg' }
+    const rcDelta = { ...rcFull, Type: 'Delta', FileName: 'local.hromadahr.rc-1.0.0-rc.2-win-x64-rc-delta.nupkg' }
+    const rcBase = { ...rcFull, Version: '1.0.0-rc.1', FileName: 'local.hromadahr.rc-1.0.0-rc.1-full.nupkg', SHA256: '' }
+    const rcUpdate = { ...info, TargetFullRelease: rcFull, BaseRelease: rcBase, DeltasToTarget: [rcDelta] }
+    assert.equal(validUpdate(rcUpdate, '1.0.0-rc.1', true), true)
+    assert.equal(validUpdate(rcUpdate, '1.0.0-rc.1'), false)
+    assert.equal(validUpdate(rcUpdate, '1.0.0', true), false)
+    assert.equal(validUpdate({ ...rcUpdate, IsDowngrade: true }, '1.0.0-rc.1', true), false)
     const [a, b] = await Promise.all([service.check(), service.check()])
     assert.equal(checks, 1)
     assert.equal(a.lastCheckedAt, savedAt)
