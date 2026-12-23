@@ -14,6 +14,7 @@ import { Storage, storagePath } from './storage/index.js'
 import { BackupService } from './backup/service.js'
 import { BackupController } from './backup/controller.js'
 import { tryAcquireInstallLifecycleLock } from './install-lifecycle-lock.js'
+import { createProductionUpdates } from './updates/velopack.js'
 
 const identity = 'HromadaHR'
 app.setName(identity)
@@ -41,6 +42,7 @@ if (hasLock && !isDev && process.platform === 'win32') {
 let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
+const updates = createProductionUpdates(app.getVersion(), app.isPackaged)
 const backups = new BackupService(storage)
 let closing = false
 let exitRequested = false
@@ -141,14 +143,16 @@ if (!hasLock) {
     acknowledgeRenderer()
     return storage.getStatus()
   }, backupController, () => app.quit(), new PersonnelService(storage, () => backups.isBusy()), new LeaveService(storage, () => backups.isBusy()),
-  id => openContact(id, uri => shell.openExternal(uri)), backupController.getHistory, zoom, new SeniorityRanksService(storage, () => backups.isBusy()), new PersonnelControlService(storage, () => backups.isBusy()), new DocumentsService(storage, () => backups.isBusy()))
+  id => openContact(id, uri => shell.openExternal(uri)), backupController.getHistory, zoom, new SeniorityRanksService(storage, () => backups.isBusy()), new PersonnelControlService(storage, () => backups.isBusy()), new DocumentsService(storage, () => backups.isBusy()), updates)
   app.on('second-instance', () => {
     if (!mainWindow) return
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.show()
     mainWindow.focus()
   })
-  void app.whenReady().then(startup.start).catch(() => {
+  void app.whenReady().then(startup.start).then(() => {
+    if (!closing && storage.getStatus().state === 'ready') void updates.check()
+  }).catch(() => {
     dialog.showErrorBox(identity, 'Не вдалося підготувати застосунок. Перезапустіть HromadaHR або зверніться по технічну допомогу.')
     app.quit()
   })

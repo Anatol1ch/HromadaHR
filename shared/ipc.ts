@@ -10,6 +10,7 @@ import type { LeaveApi, LeaveErrorCode, ConfirmedLeavePeriod, LeavePeriodInput, 
 // Only explicitly listed operations may cross the privilege boundary.
 import type { AvailableBackups, BackupApi, BackupStatus, RestoreSelection, BackupSlot, BackupErrorCode } from './backup.js'
 export const ipcChannels = {
+  updatesGetStatus: 'updates:getStatus', updatesCheck: 'updates:check', updatesDownload: 'updates:download',
   documentsList:'documents:listDocuments', documentsGet:'documents:getDocument', documentsCreate:'documents:createDocument', documentsUpdate:'documents:updateDocument', documentsDelete:'documents:deleteDocument',
   controlOverview:'personnelControl:getOverview',controlSetState:'personnelControl:setReminderState',
   seniorityGetRankProjection:'seniorityRanks:getRankProjection',
@@ -79,6 +80,9 @@ export type IpcErrorCode = DocumentsErrorCode | 'STALE_REMINDER' | SeniorityRank
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: { code: IpcErrorCode } }
 
 export interface IpcOperations {
+  [ipcChannels.updatesGetStatus]: { args: []; result: import('./updates.js').UpdateStatus }
+  [ipcChannels.updatesCheck]: { args: []; result: import('./updates.js').UpdateStatus }
+  [ipcChannels.updatesDownload]: { args: [string]; result: import('./updates.js').UpdateStatus }
   [ipcChannels.documentsList]: {args:[]; result:PersonnelDocumentSummary[]}
   [ipcChannels.documentsGet]: {args:[string]; result:PersonnelDocument}
   [ipcChannels.documentsCreate]: {args:[PersonnelDocumentCreateInput]; result:PersonnelDocument}
@@ -155,6 +159,7 @@ export interface IpcOperations {
 }
 
 export interface HromadaHRApi {
+  readonly updates: import('./updates.js').UpdatesApi
   readonly documents: DocumentsApi
   readonly personnelControl:import('./personnel-control.js').PersonnelControlApi
   readonly seniorityRanks: SeniorityRanksApi

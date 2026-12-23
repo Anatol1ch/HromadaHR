@@ -1,0 +1,58 @@
+import { dirname, basename, join } from 'node:path'
+import { GithubSource, UpdateManager } from 'velopack'
+import { compareStable, UpdateFeedUnavailable, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY } from './service.js'
+
+// GithubSource 1.2.161 can return an empty feed when the feed asset failed
+// to download. Confirm availability before reporting that the app is current.
+export async function confirmEmptyGitHubCheck(request: typeof fetch = fetch) {
+  const options = () => ({ signal: AbortSignal.timeout(15000), headers: { Accept: 'application/vnd.github+json' } })
+  const release = await request('https://api.github.com/repos/Anatol1ch/HromadaHR/releases/latest', options())
+  if (release.status === 404) throw new UpdateFeedUnavailable()
+  if (!release.ok) throw new Error('Release lookup failed')
+  const data: unknown = await release.json()
+  if (!data || typeof data !== 'object' || !('assets' in data) || !Array.isArray(data.assets)) throw new UpdateFeedUnavailable()
+  const asset = data.assets.find(a => a && a.name === `releases.${UPDATE_CHANNEL}.json`)
+  if (!asset || typeof asset.browser_download_url !== 'string') throw new UpdateFeedUnavailable()
+  const url = new URL(asset.browser_download_url)
+  if (url.origin !== 'https://github.com' || !url.pathname.toLowerCase().startsWith('/anatol1ch/hromadahr/releases/download/')) {
+    throw new UpdateFeedUnavailable()
+  }
+  const feed = await request(url, { signal: AbortSignal.timeout(15000) })
+  if (!feed.ok) throw new UpdateFeedUnavailable()
+  const body: unknown = await feed.json()
+  if (!body || typeof body !== 'object' || !('Assets' in body) || !Array.isArray(body.Assets)) throw new UpdateFeedUnavailable()
+  const versions = body.Assets.filter(a => a && a.PackageId === UPDATE_PACKAGE && a.Type === 'Full' &&
+    typeof a.Version === 'string' && compareStable(a.Version, a.Version) === 0 &&
+    a.FileName === `${UPDATE_PACKAGE}-${a.Version}-${UPDATE_CHANNEL}-full.nupkg` &&
+    typeof a.SHA256 === 'string' && /^[a-fA-F0-9]{64}$/.test(a.SHA256))
+  if (!versions.length) throw new UpdateFeedUnavailable()
+  return versions.map(a => a.Version as string)
+}
+
+// Only installed Windows builds may use the production source. No renderer
+// argument can change the repository, channel, package path or version policy.
+export function createProductionUpdates(version: string, packaged: boolean) {
+  if (!packaged || process.platform !== 'win32' || process.arch !== 'x64') return new UpdateService(version)
+  try {
+    const current = dirname(process.execPath), root = dirname(current)
+    if (basename(current).toLowerCase() !== 'current' || basename(root).toLowerCase() !== UPDATE_PACKAGE) return new UpdateService(version)
+    const manager = new UpdateManager(new GithubSource(UPDATE_REPOSITORY, undefined, false), {
+      AllowVersionDowngrade: false, ExplicitChannel: UPDATE_CHANNEL, MaximumDeltasBeforeFallback: 10,
+    })
+    if (manager.isPortable() || manager.getAppId() !== UPDATE_PACKAGE || manager.getCurrentVersion() !== version) return new UpdateService(version)
+    return new UpdateService(version, {
+      check: async () => {
+        const info = await manager.checkForUpdatesAsync()
+        if (!info) {
+          const versions = await confirmEmptyGitHubCheck()
+          if (versions.some(v => compareStable(v, version) === 1)) throw new Error('Inconsistent release feed')
+        }
+        return info
+      },
+      download: (info, progress) => manager.downloadUpdateAsync(info, progress),
+    }, join(root, 'packages'))
+  } catch {
+    // A missing or damaged installation must not prevent local HR work.
+    return new UpdateService(version)
+  }
+}

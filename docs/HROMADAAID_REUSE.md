@@ -1,5 +1,8 @@
 # Реєстр повторного використання HromadaAID
 
+## 15.4 — Перевірка оновлень
+
+Read-only перевірено `electron/client-update-service.ts` і `shared/release-updates.mjs` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Враховано контроль версії, SHA-256, станів і підтвердження. Власне завантаження, серверну сумісність та launcher AID не перенесено. HR використовує GithubSource і штатний patch/fallback Velopack. Реалізацію перевірено локально.
 ## 15.3 — Життєвий цикл встановлення
 
 Read-only перевірено `scripts/build-windows-installer.mjs`, `electron/client-update-service.ts`, `packaging/client-update-launcher.ps1` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Враховано передавання керування лише після підтвердження та розділення даних і програмних файлів. NSIS, серверний контракт і launcher оновлень відхилено. HR використовує штатний Velopack і вузький передконтроль; ручне приймання очікується.

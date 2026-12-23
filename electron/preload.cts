@@ -9,6 +9,11 @@ async function call<C extends keyof IpcOperations>(channel: C, ...args: IpcOpera
 }
 
 const api: HromadaHRApi = {
+  updates: {
+    getStatus: () => call(ipcChannels.updatesGetStatus),
+    check: () => call(ipcChannels.updatesCheck),
+    download: id => call(ipcChannels.updatesDownload, id),
+  },
   documents: {
     listDocuments:()=>call(ipcChannels.documentsList), getDocument:id=>call(ipcChannels.documentsGet,id),
     createDocument:input=>call(ipcChannels.documentsCreate,input), updateDocument:input=>call(ipcChannels.documentsUpdate,input),

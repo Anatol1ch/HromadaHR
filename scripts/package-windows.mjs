@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -73,6 +75,31 @@ try {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', HR_PACKAGE_APP: app }, stdio: 'inherit',
   })
   execFileSync('dotnet', ['tool', 'restore'], { cwd: root, stdio: 'inherit' })
+  // Seed vpk with the previous trusted full package to generate a delta.
+  // The source directory is read only and is never published by this script.
+  const previous = !testVersion && process.env.HROMADAHR_PREVIOUS_RELEASE_DIR
+  if (previous) {
+    const source = resolve(previous)
+    const feed = JSON.parse(await readFile(join(source, 'releases.win-x64.json'), 'utf8'))
+    const candidates = feed.Assets.filter(a => a.PackageId === 'local.hromadahr' && a.Type === 'Full' &&
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(a.Version))
+    const compare = (a, b) => {
+      const x = a.split('.').map(BigInt), y = b.split('.').map(BigInt)
+      for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1
+      return 0
+    }
+    const base = candidates.sort((a, b) => compare(b.Version, a.Version))[0]
+    if (!base || compare(base.Version, pkg.version) >= 0 ||
+        base.FileName !== `local.hromadahr-${base.Version}-win-x64-full.nupkg` ||
+        !/^[a-fA-F0-9]{64}$/.test(base.SHA256)) throw new Error('Invalid previous stable release.')
+    const hash = createHash('sha256')
+    for await (const chunk of createReadStream(join(source, base.FileName))) hash.update(chunk)
+    if (hash.digest('hex') !== base.SHA256.toLowerCase()) throw new Error('Previous package SHA-256 mismatch.')
+    await mkdir(releases, { recursive: true })
+    await cp(join(source, base.FileName), join(releases, base.FileName))
+    await cp(join(source, 'releases.win-x64.json'), join(releases, 'releases.win-x64.json'))
+    await cp(join(source, 'RELEASES-win-x64'), join(releases, 'RELEASES-win-x64'))
+  }
   execFileSync('dotnet', [
     'tool', 'run', 'vpk', '--', 'pack', '--packId', 'local.hromadahr', '--packTitle', 'HromadaHR',
     '--packVersion', pkg.version, '--packDir', app, '--mainExe', 'HromadaHR.exe',
@@ -87,7 +114,16 @@ try {
     throw new Error('Expected installer or full package is missing.')
   }
   await mkdir(resolve(output, '..'), { recursive: true })
-  await cp(releases, output, { recursive: true, force: false, errorOnExist: true })
+  if (previous) {
+    if (!files.includes(`local.hromadahr-${pkg.version}-win-x64-delta.nupkg`)) throw new Error('Expected delta was not generated.')
+    await mkdir(output)
+    for (const name of files) {
+      if (['local.hromadahr-win-x64-Setup.exe', 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64',
+        `local.hromadahr-${pkg.version}-win-x64-full.nupkg`, `local.hromadahr-${pkg.version}-win-x64-delta.nupkg`].includes(name)) {
+        await cp(join(releases, name), join(output, name), { force: false, errorOnExist: true })
+      }
+    }
+  } else await cp(releases, output, { recursive: true, force: false, errorOnExist: true })
   if (testVersion) await writeFile(join(output, 'TEST-ONLY.txt'), 'Synthetic lifecycle test package. Do not distribute.\n')
   console.log(`Windows installer: ${join(output, 'local.hromadahr-win-x64-Setup.exe')}`)
 } finally {

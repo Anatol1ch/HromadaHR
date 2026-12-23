@@ -20,11 +20,6 @@ test('AID date boundary presents only DD.MM.YYYY and preserves ISO calendar date
   assert.equal(formatDateInput(''), '')
   assert.equal(parseDateInput('2026-11-03'), null)
   assert.equal(formatDate('2026-11-03T23:59:00Z'), '03.11.2026')
-})
-
-
-
-test('required/min/max validation cannot silently accept a stale ISO behind an invalid draft', () => {
   assert.equal(dateInputError('', false), '')
   assert.notEqual(dateInputError('', true), '')
   assert.notEqual(dateInputError('31.02.2026'), '')

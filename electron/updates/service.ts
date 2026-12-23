@@ -1,0 +1,180 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { lstat, open, unlink } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { UpdateInfo, VelopackAsset } from 'velopack'
+import type { UpdateStatus } from '../../shared/updates.js'
+
+export const UPDATE_REPOSITORY = 'https://github.com/Anatol1ch/HromadaHR'
+export const UPDATE_PACKAGE = 'local.hromadahr'
+export const UPDATE_CHANNEL = 'win-x64'
+
+export interface UpdateBackend {
+  check(): Promise<UpdateInfo | null>
+  download(info: UpdateInfo, progress: (percent: number) => void): Promise<void>
+}
+
+export function compareStable(a: string, b: string): number | null {
+  const pattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length > 100 || b.length > 100 || !pattern.test(a) || !pattern.test(b)) return null
+  const x = a.split('.').map(BigInt), y = b.split('.').map(BigInt)
+  for (let i = 0; i < 3; i++) {
+    if (x[i] > y[i]) return 1
+    if (x[i] < y[i]) return -1
+  }
+  return 0
+}
+
+function validAsset(asset: VelopackAsset, type: 'Full' | 'Delta', localBase = false) {
+  return asset && asset.PackageId === UPDATE_PACKAGE && asset.Type === type &&
+    compareStable(asset.Version, asset.Version) === 0 &&
+    asset.FileName === `${UPDATE_PACKAGE}-${asset.Version}-${UPDATE_CHANNEL}-${type.toLowerCase()}.nupkg` &&
+    (localBase || /^[a-fA-F0-9]{64}$/.test(asset.SHA256)) && Number.isSafeInteger(asset.Size) && asset.Size > 0
+}
+
+export function validUpdate(info: UpdateInfo, current: string) {
+  if (!info || info.IsDowngrade || !validAsset(info.TargetFullRelease, 'Full') ||
+      compareStable(info.TargetFullRelease.Version, current) !== 1 ||
+      !Array.isArray(info.DeltasToTarget) || info.DeltasToTarget.length > 10) return false
+  let previous = current
+  if (info.DeltasToTarget.length) {
+    // Velopack derives the base from its local package and does not supply its hashes.
+    if (!info.BaseRelease || !validAsset(info.BaseRelease, 'Full', true) || info.BaseRelease.Version !== current) return false
+    for (const delta of info.DeltasToTarget) {
+      if (!validAsset(delta, 'Delta') || compareStable(delta.Version, previous) !== 1 ||
+          compareStable(delta.Version, info.TargetFullRelease.Version) === 1) return false
+      previous = delta.Version
+    }
+    if (previous !== info.TargetFullRelease.Version) return false
+  }
+  return true
+}
+
+async function matchesPackage(directory: string, asset: VelopackAsset) {
+  const path = join(directory, asset.FileName)
+  try {
+    const stat = await lstat(path)
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size !== asset.Size) return false
+    const hash = createHash('sha256')
+    for await (const chunk of createReadStream(path)) hash.update(chunk)
+    return hash.digest('hex').toLowerCase() === asset.SHA256.toLowerCase()
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+}
+
+// Only a validated, exact package filename in Velopack's packages directory is touched.
+async function discardInvalid(directory: string, asset: VelopackAsset) {
+  const path = join(directory, asset.FileName)
+  try {
+    const stat = await lstat(path)
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Unsafe package')
+    if (!await matchesPackage(directory, asset)) await unlink(path)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+}
+
+async function isPackageArchive(directory: string, asset: VelopackAsset) {
+  const path = join(directory, asset.FileName)
+  const stat = await lstat(path)
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 22) return false
+  const file = await open(path, 'r')
+  try {
+    const header = Buffer.alloc(4)
+    await file.read(header, 0, 4, 0)
+    return header.equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
+  } finally { await file.close() }
+}
+
+export class UpdateService {
+  private status: UpdateStatus
+  private candidate?: UpdateInfo
+  private checking?: Promise<UpdateStatus>
+  private nativeCheck?: Promise<UpdateInfo | null>
+  private downloading?: Promise<UpdateStatus>
+
+  constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string) {
+    this.status = { state: backend && packagesDirectory && compareStable(current, current) === 0 ? 'idle' : 'unavailable', currentVersion: current }
+  }
+
+  getStatus = (): UpdateStatus => ({ ...this.status })
+
+  check = (): Promise<UpdateStatus> => {
+    if (this.downloading || this.status.state === 'unavailable' || !this.backend) return Promise.resolve(this.getStatus())
+    if (this.checking) return this.checking
+    // GithubSource has no cancellation API. Do not start another native
+    // request while a timed-out one is still running.
+    if (this.nativeCheck) return Promise.resolve(this.getStatus())
+    this.candidate = undefined
+    this.status = { state: 'checking', currentVersion: this.current }
+    const task = Promise.resolve().then(async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        const native = Promise.resolve().then(() => this.backend!.check())
+        this.nativeCheck = native
+        const clearNative = () => { if (this.nativeCheck === native) this.nativeCheck = undefined }
+        void native.then(clearNative, clearNative)
+        const timeout = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Update check timed out')), 30_000)
+          timer.unref()
+        })
+        const info = await Promise.race([native, timeout])
+        if (!info) this.status = { state: 'current', currentVersion: this.current }
+        else if (!validUpdate(info, this.current)) this.status = { state: 'error', currentVersion: this.current, code: 'INVALID_RELEASE' }
+        else {
+          this.candidate = info
+          this.status = { state: 'available', currentVersion: this.current, targetVersion: info.TargetFullRelease.Version, confirmationId: randomUUID() }
+        }
+      } catch (error) {
+        this.status = { state: 'error', currentVersion: this.current, code: error instanceof UpdateFeedUnavailable ? 'RELEASES_UNAVAILABLE' : 'CHECK_FAILED' }
+      } finally { if (timer) clearTimeout(timer) }
+      return this.getStatus()
+    }).finally(() => { this.checking = undefined })
+    this.checking = task
+    return task
+  }
+
+  download = (confirmationId: string): Promise<UpdateStatus> => {
+    if (this.downloading && confirmationId === this.activeConfirmation) return this.downloading
+    if (this.checking || this.status.state !== 'available' || this.status.confirmationId !== confirmationId ||
+        !this.candidate || !this.backend || !this.packagesDirectory || !validUpdate(this.candidate, this.current)) {
+      return Promise.reject(new InvalidUpdateConfirmation())
+    }
+    const info = this.candidate, directory = this.packagesDirectory, backend = this.backend
+    const target = info.TargetFullRelease
+    this.activeConfirmation = confirmationId
+    this.status = { state: 'downloading', currentVersion: this.current, targetVersion: target.Version, progress: 0 }
+    const progress = (percent: number) => {
+      if (this.status.state === 'downloading' && Number.isFinite(percent)) {
+        this.status = { ...this.status, progress: Math.max(0, Math.min(100, Math.round(percent))) }
+      }
+    }
+    const task = Promise.resolve().then(async () => {
+      try {
+        // SDK skips an existing full package without verifying it.
+        await discardInvalid(directory, target)
+        await backend.download(info, progress)
+        // SDK validates delta hashes and reconstructs with its native patcher.
+        // Recompression changes ZIP bytes, so a reconstructed archive need not
+        // have the full download's hash. The SDK verifies full downloads itself.
+        const verified = await matchesPackage(directory, target)
+        if (!verified && !(info.DeltasToTarget.length && await isPackageArchive(directory, target))) {
+          await discardInvalid(directory, target)
+          throw new Error('Package verification failed')
+        }
+        this.status = { state: 'ready', currentVersion: this.current, targetVersion: target.Version }
+      } catch {
+        this.status = { state: 'error', currentVersion: this.current, code: 'DOWNLOAD_FAILED' }
+      }
+      return this.getStatus()
+    }).finally(() => { this.downloading = undefined; this.activeConfirmation = undefined; this.candidate = undefined })
+    this.downloading = task
+    return task
+  }
+  private activeConfirmation?: string
+}
+
+export class InvalidUpdateConfirmation extends Error {}
+export class UpdateFeedUnavailable extends Error {}

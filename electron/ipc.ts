@@ -20,6 +20,7 @@ import { ipcChannels } from '../shared/ipc.js'
 import type { IpcOperations, IpcResult, StorageStatus, SystemInfo } from '../shared/ipc.js'
 import type { BackupController } from './backup/controller.js'
 import { BackupError } from './backup/files.js'
+import { InvalidUpdateConfirmation, type UpdateService } from './updates/service.js'
 
 const getInfoArgs = z.tuple([]) satisfies z.ZodType<IpcOperations[typeof ipcChannels.systemGetInfo]['args']>
 const systemInfo = z.strictObject({
@@ -62,7 +63,19 @@ export function registerIpcHandlers(
   seniority?: SeniorityRanksService,
   control?:PersonnelControlService,
   documents?:DocumentsService,
+  updates?: Pick<UpdateService, 'getStatus' | 'check' | 'download'>,
 ) {
+  const updateVersion = z.string().min(1).max(100)
+  const updateStatus = z.discriminatedUnion('state', [
+    z.strictObject({ state: z.enum(['unavailable', 'idle', 'checking', 'current']), currentVersion: updateVersion }),
+    z.strictObject({ state: z.literal('available'), currentVersion: updateVersion, targetVersion: updateVersion, confirmationId: z.uuid() }),
+    z.strictObject({ state: z.literal('downloading'), currentVersion: updateVersion, targetVersion: updateVersion, progress: z.number().int().min(0).max(100) }),
+    z.strictObject({ state: z.literal('ready'), currentVersion: updateVersion, targetVersion: updateVersion }),
+    z.strictObject({ state: z.literal('error'), currentVersion: updateVersion, code: z.enum(['CHECK_FAILED', 'DOWNLOAD_FAILED', 'INVALID_RELEASE', 'RELEASES_UNAVAILABLE']) }),
+  ])
+  register(ipcChannels.updatesGetStatus, z.tuple([]), updateStatus, () => updates!.getStatus())
+  register(ipcChannels.updatesCheck, z.tuple([]), updateStatus, () => updates!.check())
+  register(ipcChannels.updatesDownload, z.tuple([z.uuid()]), updateStatus, ([id]) => updates!.download(id))
   register(ipcChannels.documentsList,z.tuple([]),z.array(documentSchemas.summary),()=>documents!.listDocuments())
   register(ipcChannels.documentsGet,z.tuple([documentSchemas.id]),documentSchemas.document,([id])=>documents!.getDocument(id))
   register(ipcChannels.documentsCreate,z.tuple([documentSchemas.createInput]),documentSchemas.document,([input])=>documents!.createDocument(input))
@@ -223,7 +236,7 @@ export function registerIpcHandlers(
         // Keep synchronous diagnostics synchronous; await privileged operations
         // before validating output and normalizing errors. No authentication.
         if (result instanceof Promise) return result.then(accept)
-          .catch(error => ({ ok: false as const, error: { code: (error instanceof DocumentsError || error instanceof BackupError || error instanceof PersonnelError || error instanceof LeaveError || error instanceof SeniorityRanksError || error instanceof PersonnelControlError) ? error.code : 'INTERNAL_ERROR' as const } }))
+          .catch(error => ({ ok: false as const, error: { code: error instanceof InvalidUpdateConfirmation ? 'INVALID_ARGUMENTS' as const : (error instanceof DocumentsError || error instanceof BackupError || error instanceof PersonnelError || error instanceof LeaveError || error instanceof SeniorityRanksError || error instanceof PersonnelControlError) ? error.code : 'INTERNAL_ERROR' as const } }))
         return accept(result)
       } catch (error) {
         // Never return exceptions, paths or Electron objects to the renderer.
