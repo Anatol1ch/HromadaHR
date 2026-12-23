@@ -521,3 +521,7 @@ HromadaAID src/SettingsPage.tsx, src/components/ClientUpdateGate.tsx, src/compon
 ## 15.5 — Розділи оновлень і про програму
 
 HromadaAID src/SettingsPage.tsx та src/components/ReleaseUpdateDetails.tsx перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Адаптовано навігацію, представлення версій та зовнішнє посилання. Механізм обов’язкового оновлення AID не переносився. Реалізовано на чинних компонентах HR.
+
+## Полірування UI 15.5
+
+Для композиції повторно оцінено read-only HromadaAID src/SettingsPage.tsx та src/components/ReleaseUpdateDetails.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Збережено порівняння версій і прогрес із локальною композицією HR. Стилі історії та станів адаптовано без перенесення серверних операцій.

@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowRight, CircleAlert, CircleArrowUp, CircleCheck, CloudOff, Download, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, CircleAlert, CircleArrowUp, CircleCheck, Clock3, CloudOff, Download, Info, RefreshCw, ShieldCheck } from 'lucide-react'
 import { formatDateTime } from '../lib/dates'
 import { useUpdateData, useUpdateUi } from '../updates/UpdateContext'
 import AsyncActionButton from './AsyncActionButton'
@@ -14,7 +14,7 @@ export function UpdateCheckCard() {
       : status?.state === 'available'
         ? { tone: 'info', title: 'Доступне оновлення', detail: 'Завантажте нову версію, коли будете готові.', Icon: CircleArrowUp }
         : status?.state === 'downloading'
-          ? { tone: 'info', title: 'Завантажуємо оновлення', detail: 'Ви можете продовжувати роботу.', Icon: ArrowDownToLine }
+          ? { tone: 'info', title: 'Завантажуємо оновлення', detail: 'Версія ' + status.targetVersion, Icon: ArrowDownToLine }
           : status?.state === 'ready'
             ? { tone: 'success', title: 'Оновлення готове до встановлення', detail: 'Пакет завантажено й перевірено.', Icon: ShieldCheck }
             : status?.state === 'download-error'
@@ -30,19 +30,25 @@ export function UpdateCheckCard() {
       <span className="settings-update-emblem"><Icon size={29} strokeWidth={1.8} aria-hidden="true"/></span>
       <h3>{summary.title}</h3><p>{summary.detail}</p>
     </div>
-    <div className="settings-update-meta">
-      <span>Поточна версія <strong>{status?.currentVersion ?? '—'}</strong></span>
-      <span>Остання перевірка <strong>{status?.lastCheckedAt ? formatDateTime(status.lastCheckedAt) : 'Ще не виконано'}</strong></span>
-    </div>
+    {status?.state !== 'available' && status?.state !== 'downloading' &&
+      <div className="settings-update-current">Поточна версія <strong>{status?.currentVersion ?? '—'}</strong></div>}
     {status?.state === 'available' && <div className="settings-update-release">
       <div className="settings-update-transition" aria-label="Перехід між версіями">
-        <strong>{status.currentVersion}</strong><ArrowRight size={18} aria-hidden="true"/><strong>{status.targetVersion}</strong>
+        <div><span>Встановлена версія</span><strong>{status.currentVersion}</strong></div>
+        <ArrowRight size={19} aria-hidden="true"/>
+        <div><span>Нова версія</span><strong>{status.targetVersion}</strong></div>
       </div>
-      <h4>Що змінилося</h4>
-      {status.notes.trim() ? <ReleaseNotes notes={status.notes}/> : <p>Опис змін відсутній.</p>}
+      <div className="settings-update-notes" aria-label="Опис змін">
+        {status.notes.trim() ? <>
+          {!/^\s*#{1,4}\s/m.test(status.notes) && <h4>Що змінилося</h4>}
+          <ReleaseNotes notes={status.notes}/>
+        </> : <p>Опис змін відсутній.</p>}
+      </div>
     </div>}
     {status?.state === 'downloading' && <div className="settings-update-progress">
-      <div className="update-progress"><progress max={100} value={status.progress} aria-label="Прогрес завантаження"/><strong>{status.progress}%</strong></div>
+      <strong className="settings-update-percent">{status.progress}%</strong>
+      <progress max={100} value={status.progress} aria-label="Прогрес завантаження"/>
+      <p><Info size={16} aria-hidden="true"/>Можна закрити налаштування й продовжити роботу.</p>
     </div>}
     <div className="settings-update-actions">
       {status?.state === 'available' ? <>
@@ -56,6 +62,9 @@ export function UpdateCheckCard() {
             : <AsyncActionButton className="primary-button" tabIndex={-1} pending={status?.state === 'checking'}
               disabled={status?.state === 'unavailable'} label={status?.state === 'error' ? 'Спробувати ще раз' : 'Перевірити оновлення'}
               pendingLabel="Перевіряємо…" icon={<RefreshCw aria-hidden="true"/>} onClick={check}/>}
+    </div>
+    <div className="settings-update-checked"><Clock3 size={14} aria-hidden="true"/>
+      {status?.lastCheckedAt ? 'Остання перевірка · ' + formatDateTime(status.lastCheckedAt) : 'Перевірку ще не виконано'}
     </div>
   </section>
 }

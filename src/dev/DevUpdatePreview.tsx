@@ -68,8 +68,9 @@ export default function DevUpdatesProvider({ children }: { children: ReactNode }
 export function DevUpdateControls() {
   const dev = useContext(DevContext)!
   const ui = useUpdateUi()
-  return <div className="settings-group settings-about-credits">
+  return <div className="settings-update-dev">
     <div className="settings-preference-row">
+      <span className="settings-update-dev-label">Dev · Сценарій</span>
       <Select label="Dev · Сценарій оновлення" value={dev.scenario} options={[...scenarios]} tabIndex={-1}
         onChange={value => { ui.resetNotice(); dev.select(value as Scenario) }} advanceOnSelect={false}/>
     </div>

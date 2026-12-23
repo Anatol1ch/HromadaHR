@@ -40,9 +40,9 @@ export default function ReleaseHistoryModal({ currentVersion, onClose }: { curre
           className={`release-history-version${selectedVersion === entry.version ? ' is-selected' : ''}`}
           aria-current={selectedVersion === entry.version ? 'true' : undefined} tabIndex={-1} onClick={() => selectVersion(entry.version)}>
           <span className="release-history-version-heading"><strong>{entry.version}</strong>
-            {entry.version === currentVersion && <span className="release-history-current"><Check size={12} aria-hidden="true"/>Встановлено</span>}</span>
-          <span className="release-history-date"><CalendarDays size={13} aria-hidden="true"/>
-            {entry.publishedAt && isIsoCalendarDate(entry.publishedAt) ? formatDate(entry.publishedAt) : 'Дата випуску не підтверджена'}</span>
+            <span className="release-history-date">{entry.publishedAt && isIsoCalendarDate(entry.publishedAt) ? formatDate(entry.publishedAt) : '–'}</span></span>
+          {entry.version === currentVersion && <span className="release-history-badge-row">
+            <span className="release-history-current"><Check size={12} aria-hidden="true"/>Встановлено</span></span>}
         </button>)}
       </nav>
       <div className="release-history-content" ref={content} aria-live="polite">
