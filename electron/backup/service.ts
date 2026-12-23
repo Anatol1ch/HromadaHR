@@ -130,6 +130,11 @@ export class BackupService {
     })()
     return this.shutdownCycle
   }
+  resumeAfterCancelledShutdown() {
+    // The shutdown cycle has settled before this is called.
+    this.shutdownCycle = undefined
+    this.start()
+  }
   async runAutomatic() {
     if (this.busy || this.storage.getStatus().state !== 'ready') return
     const config = this.config()

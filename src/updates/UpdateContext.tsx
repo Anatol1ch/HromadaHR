@@ -6,6 +6,7 @@ type UpdateData = {
   status: UpdateStatus | null
   check: () => void
   download: (id: string) => void
+  apply: (id: string) => Promise<boolean>
   demoHistory?: readonly LocalVersionEntry[]
 }
 const DataContext = createContext<UpdateData | null>(null)
@@ -67,7 +68,11 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
           lastCheckedAt: previous?.lastCheckedAt ?? null })
     }).finally(() => { downloading.current = false })
   }, [])
-  return <DataContext.Provider value={{ status, check, download }}>{children}</DataContext.Provider>
+  const apply = useCallback(async (id: string) => {
+    try { const result = await window.hromadaHR.updates.apply(id); return result.ok && result.data }
+    catch { return false }
+  }, [])
+  return <DataContext.Provider value={{ status, check, download, apply }}>{children}</DataContext.Provider>
 }
 
 type UiState = {

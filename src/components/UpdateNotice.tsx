@@ -1,6 +1,7 @@
 import { ArrowDownToLine, ArrowRight, CircleAlert, CircleArrowUp, CircleCheck, X } from 'lucide-react'
 import { ReleaseNotes } from './ReleaseNotes'
 import Modal from './Modal'
+import ApplyUpdateButton from './ApplyUpdateButton'
 import { useUpdateData, useUpdateUi } from '../updates/UpdateContext'
 
 export function UpdateNotice({ onOpenUpdates }: { onOpenUpdates: () => void }) {
@@ -25,7 +26,7 @@ export function UpdateNotice({ onOpenUpdates }: { onOpenUpdates: () => void }) {
       {failed && status.offline && <small>Перевірте підключення до Інтернету.</small>}
     </div>
     {status.state === 'available' && <button type="button" className="primary-button update-notice-view" tabIndex={-1}
-      onClick={() => { ui.markNoticeSeen(); onOpenUpdates() }}>Переглянути<ArrowRight size={16} aria-hidden="true"/></button>}
+      onClick={() => { ui.markNoticeSeen(); onOpenUpdates() }}>Оновити<ArrowRight size={16} aria-hidden="true"/></button>}
     {(failed || ready) && <button type="button" className="secondary-button" tabIndex={-1}
       onClick={ui.openDetails}>Докладніше</button>}
     {!downloading && <button type="button" className="update-notice-close" aria-label="Приховати повідомлення"
@@ -52,7 +53,7 @@ export function UpdateDetails() {
       <button type="button" className="secondary-button" onClick={() => { if (available) ui.dismissNotice(); ui.closeDetails() }}>{available ? 'Відкласти' : 'Закрити'}</button>
       {(available || failed) && <button type="button" className="primary-button" onClick={start}>
         <ArrowDownToLine size={17} aria-hidden="true"/>{failed ? 'Спробувати ще раз' : 'Завантажити'}</button>}
-      {ready && <button type="button" className="primary-button" disabled>Встановити й перезапустити</button>}
+      {status.state === 'ready' && <ApplyUpdateButton applyId={status.applyId} onAccepted={ui.closeDetails}/>}
     </>}>
     <div className="update-details">
       <div className="update-version-pair">
@@ -64,7 +65,7 @@ export function UpdateDetails() {
       {failed && <p role="status">{status.offline ? 'Немає з’єднання з Інтернетом.' : 'Завантаження не завершено.'} Спробуйте ще раз.</p>}
       {status.state === 'downloading' && <div className="update-progress">
         <progress max={100} value={status.progress} aria-label="Прогрес завантаження"/><span>{status.progress}%</span></div>}
-      {ready && <p>Пакет завантажено. Встановлення та перезапуск поки недоступні.</p>}
+      {ready && <p>Пакет завантажено й готовий до встановлення.</p>}
     </div>
   </Modal>
 }

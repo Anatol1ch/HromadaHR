@@ -1,7 +1,7 @@
 import { dirname, basename, join } from 'node:path'
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { GithubSource, UpdateManager } from 'velopack'
+import { FileSource, GithubSource, UpdateManager } from 'velopack'
 import { compareStable, UpdateFeedUnavailable, UpdateOffline, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY } from './service.js'
 
 // GithubSource 1.2.161 can return an empty feed when the feed asset failed
@@ -49,36 +49,56 @@ function checkTimeStorage(userData: string) {
   } }
 }
 
+function preparedStorage(userData: string) {
+  const path = join(userData, 'update-prepared.json')
+  return {
+    read(): unknown {
+      if (statSync(path).size > 256 * 1024) throw new Error('Invalid prepared metadata')
+      return JSON.parse(readFileSync(path, 'utf8'))
+    },
+    write(info: import('velopack').UpdateInfo, digest: string) {
+      mkdirSync(userData, { recursive: true })
+      const temp = path + '.' + randomUUID() + '.tmp'
+      try {
+        writeFileSync(temp, JSON.stringify({ info, digest }), { flag: 'wx', mode: 0o600 })
+        renameSync(temp, path)
+      } finally { try { unlinkSync(temp) } catch { /* moved */ } }
+    },
+    clear() { try { unlinkSync(path) } catch { /* absent */ } },
+  }
+}
+
 // Only installed Windows builds may use the production source. No renderer
 // argument can change the repository, channel, package path or version policy.
-export function createProductionUpdates(version: string, packaged: boolean, userData: string, isOnline: () => boolean = () => true) {
+export function createProductionUpdates(version: string, packaged: boolean, userData: string, isOnline: () => boolean = () => true, testFeed?: string) {
   if (!packaged || process.platform !== 'win32' || process.arch !== 'x64') return new UpdateService(version)
   try {
     const current = dirname(process.execPath), root = dirname(current)
     if (basename(current).toLowerCase() !== 'current' || basename(root).toLowerCase() !== UPDATE_PACKAGE) return new UpdateService(version)
-    const manager = new UpdateManager(new GithubSource(UPDATE_REPOSITORY, undefined, false), {
+    const manager = new UpdateManager(testFeed ? new FileSource(testFeed) : new GithubSource(UPDATE_REPOSITORY, undefined, false), {
       AllowVersionDowngrade: false, ExplicitChannel: UPDATE_CHANNEL, MaximumDeltasBeforeFallback: 10,
     })
     if (manager.isPortable() || manager.getAppId() !== UPDATE_PACKAGE || manager.getCurrentVersion() !== version) return new UpdateService(version)
     const time = checkTimeStorage(userData)
     return new UpdateService(version, {
       check: async () => {
-        if (!isOnline()) throw new UpdateOffline()
+        if (!testFeed && !isOnline()) throw new UpdateOffline()
         try {
           const info = await manager.checkForUpdatesAsync()
-          if (!info) {
+          if (!info && !testFeed) {
             const versions = await confirmEmptyGitHubCheck()
             if (versions.some(v => compareStable(v, version) === 1)) throw new Error('Inconsistent release feed')
           }
           return info
-        } catch (error) { if (!isOnline()) throw new UpdateOffline(); throw error }
+        } catch (error) { if (!testFeed && !isOnline()) throw new UpdateOffline(); throw error }
       },
       download: async (info, progress) => {
-        if (!isOnline()) throw new UpdateOffline()
+        if (!testFeed && !isOnline()) throw new UpdateOffline()
         try { await manager.downloadUpdateAsync(info, progress) }
-        catch (error) { if (!isOnline()) throw new UpdateOffline(); throw error }
+        catch (error) { if (!testFeed && !isOnline()) throw new UpdateOffline(); throw error }
       },
-    }, join(root, 'packages'), time.last, time.save)
+      apply: info => manager.waitExitThenApplyUpdate(info, false, true, ['--hromadahr-after-update']),
+    }, join(root, 'packages'), time.last, time.save, preparedStorage(userData))
   } catch {
     // A missing or damaged installation must not prevent local HR work.
     return new UpdateService(version)

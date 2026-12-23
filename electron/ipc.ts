@@ -65,6 +65,7 @@ export function registerIpcHandlers(
   documents?:DocumentsService,
   updates?: Pick<UpdateService, 'getStatus' | 'check' | 'download'>,
   openRepository: () => Promise<boolean> = async () => false,
+  lifecycle?: { isClosing: () => boolean; begin: () => void; end: () => void; apply: (id: string) => Promise<boolean> },
 ) {
   const updateVersion = z.string().min(1).max(100)
   const updateBase = { currentVersion: updateVersion, lastCheckedAt: z.iso.datetime().nullable() }
@@ -72,13 +73,14 @@ export function registerIpcHandlers(
     z.strictObject({ state: z.enum(['unavailable', 'idle', 'checking', 'current']), ...updateBase }),
     z.strictObject({ state: z.literal('available'), ...updateBase, targetVersion: updateVersion, confirmationId: z.uuid(), notes: z.string().max(12000) }),
     z.strictObject({ state: z.literal('downloading'), ...updateBase, targetVersion: updateVersion, progress: z.number().int().min(0).max(100) }),
-    z.strictObject({ state: z.literal('ready'), ...updateBase, targetVersion: updateVersion }),
+    z.strictObject({ state: z.literal('ready'), ...updateBase, targetVersion: updateVersion, applyId: z.uuid() }),
     z.strictObject({ state: z.literal('download-error'), ...updateBase, targetVersion: updateVersion, confirmationId: z.uuid(), offline: z.boolean() }),
     z.strictObject({ state: z.literal('error'), ...updateBase, code: z.enum(['CHECK_FAILED', 'OFFLINE', 'INVALID_RELEASE', 'RELEASES_UNAVAILABLE']) }),
   ])
   register(ipcChannels.updatesGetStatus, z.tuple([]), updateStatus, () => updates!.getStatus())
   register(ipcChannels.updatesCheck, z.tuple([]), updateStatus, () => updates!.check())
   register(ipcChannels.updatesDownload, z.tuple([z.uuid()]), updateStatus, ([id]) => updates!.download(id))
+  register(ipcChannels.updatesApply, z.tuple([z.uuid()]), z.boolean(), ([id]) => lifecycle?.apply(id) ?? Promise.resolve(false))
   register(ipcChannels.documentsList,z.tuple([]),z.array(documentSchemas.summary),()=>documents!.listDocuments())
   register(ipcChannels.documentsGet,z.tuple([documentSchemas.id]),documentSchemas.document,([id])=>documents!.getDocument(id))
   register(ipcChannels.documentsCreate,z.tuple([documentSchemas.createInput]),documentSchemas.document,([input])=>documents!.createDocument(input))
@@ -221,6 +223,8 @@ export function registerIpcHandlers(
           event.senderFrame.url !== allowedUrl) {
           return { ok: false, error: { code: 'FORBIDDEN' } }
         }
+        if (lifecycle?.isClosing() && channel !== ipcChannels.storageGetStatus)
+          return { ok: false, error: { code: 'UNAVAILABLE' } }
         const parsed = argsSchema.safeParse(args)
         if (!parsed.success) return { ok: false, error: { code: 'INVALID_ARGUMENTS' } }
         const notify = () => {
@@ -239,8 +243,12 @@ export function registerIpcHandlers(
         const result = execute(parsed.data)
         // Keep synchronous diagnostics synchronous; await privileged operations
         // before validating output and normalizing errors. No authentication.
-        if (result instanceof Promise) return result.then(accept)
-          .catch(error => ({ ok: false as const, error: { code: error instanceof InvalidUpdateConfirmation ? 'INVALID_ARGUMENTS' as const : (error instanceof DocumentsError || error instanceof BackupError || error instanceof PersonnelError || error instanceof LeaveError || error instanceof SeniorityRanksError || error instanceof PersonnelControlError) ? error.code : 'INTERNAL_ERROR' as const } }))
+        if (result instanceof Promise) {
+          lifecycle?.begin()
+          return result.then(accept)
+            .catch(error => ({ ok: false as const, error: { code: error instanceof InvalidUpdateConfirmation ? 'INVALID_ARGUMENTS' as const : (error instanceof DocumentsError || error instanceof BackupError || error instanceof PersonnelError || error instanceof LeaveError || error instanceof SeniorityRanksError || error instanceof PersonnelControlError) ? error.code : 'INTERNAL_ERROR' as const } }))
+            .finally(() => lifecycle?.end())
+        }
         return accept(result)
       } catch (error) {
         // Never return exceptions, paths or Electron objects to the renderer.

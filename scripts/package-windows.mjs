@@ -10,16 +10,17 @@ import { packager } from '@electron/packager'
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const testVersion = process.argv[2] === '--lifecycle-test-version' ? process.argv[3] : undefined
-if (process.argv.length > 2 && (!testVersion || process.argv.length !== 4 ||
-    !['0.9.9', '1.0.0', '1.0.1'].includes(testVersion))) {
-  throw new Error('Use --lifecycle-test-version with 0.9.9, 1.0.0 or 1.0.1 for synthetic packages.')
+const applyTestVersion = process.argv[2] === '--apply-test-version' ? process.argv[3] : undefined
+if (process.argv.length > 2 && (!(testVersion || applyTestVersion) || process.argv.length !== 4 ||
+    !(applyTestVersion ? ['1.0.0', '1.0.1'] : ['0.9.9', '1.0.0', '1.0.1']).includes(testVersion || applyTestVersion))) {
+  throw new Error('Use --lifecycle-test-version or --apply-test-version with an allowed test version.')
 }
-if (testVersion) pkg.version = testVersion
+if (testVersion || applyTestVersion) pkg.version = testVersion || applyTestVersion
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Windows x64 is required.')
 if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version)) {
   throw new Error('A stable SemVer version is required.')
 }
-const output = join(root, 'artifacts', testVersion ? 'lifecycle-test' : 'velopack', 'win-x64', pkg.version)
+const output = join(root, 'artifacts', applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack', 'win-x64', pkg.version)
 try {
   await stat(output)
   throw new Error('Output already exists. Preserve or move the existing release before packaging.')
@@ -35,9 +36,10 @@ try {
   for (const name of ['dist', 'dist-electron', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) {
     await cp(join(root, name), join(stage, name), { recursive: true })
   }
-  if (testVersion) {
+  if (testVersion || applyTestVersion) {
     await writeFile(join(stage, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   }
+  if (applyTestVersion) await writeFile(join(stage, 'dist-electron', 'electron', 'update-apply-test.json'), '{"testOnly":true}\n')
   // The frozen install supplies Windows x64 native prebuilds without compiling them.
   execFileSync(process.env.ComSpec || 'cmd.exe', [
     '/d', '/s', '/c', 'pnpm install --prod --frozen-lockfile --node-linker=hoisted --ignore-scripts',
@@ -124,7 +126,7 @@ try {
       }
     }
   } else await cp(releases, output, { recursive: true, force: false, errorOnExist: true })
-  if (testVersion) await writeFile(join(output, 'TEST-ONLY.txt'), 'Synthetic lifecycle test package. Do not distribute.\n')
+  if (testVersion || applyTestVersion) await writeFile(join(output, 'TEST-ONLY.txt'), 'Synthetic test package. Use a separate Windows account. Do not distribute.\n')
   console.log(`Windows installer: ${join(output, 'local.hromadahr-win-x64-Setup.exe')}`)
 } finally {
   await rm(lab, { recursive: true, force: true })

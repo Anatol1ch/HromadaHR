@@ -26,7 +26,7 @@ function makeStatus(scenario: Scenario, progress = 35, currentVersion = '1.0.0')
   switch (scenario) {
     case 'available': return { ...target, state: 'available', confirmationId, notes }
     case 'downloading': return { ...target, state: 'downloading', progress }
-    case 'ready': return { ...target, state: 'ready' }
+    case 'ready': return { ...target, state: 'ready', applyId: confirmationId }
     case 'download-error': return { ...target, state: 'download-error', confirmationId, offline: false }
     case 'download-offline': return { ...target, state: 'download-error', confirmationId, offline: true }
     case 'offline': return { ...base, state: 'error', code: 'OFFLINE' }
@@ -77,7 +77,8 @@ export default function DevUpdatesProvider({ children }: { children: ReactNode }
   return <DevContext.Provider value={{ select, advance, scenario, canAdvance: scenario === 'checking' || scenario === 'downloading',
     demoHistory, toggleHistory: () => setDemoHistory(value => !value) }}>
     <UpdateDataProvider value={{ status, demoHistory: demoHistory ? demoVersions(version) : undefined,
-      check: () => select('checking'), download: () => setStatus(makeStatus('downloading', 0, version)) }}>
+      check: () => select('checking'), download: () => setStatus(makeStatus('downloading', 0, version)),
+      apply: async () => { select('current'); return true } }}>
       {children}
     </UpdateDataProvider>
   </DevContext.Provider>

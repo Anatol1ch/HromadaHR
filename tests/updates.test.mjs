@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { UpdateService, InvalidUpdateConfirmation, UpdateOffline, validUpdate, compareStable } from '../dist-electron/electron/updates/service.js'
 import { confirmEmptyGitHubCheck } from '../dist-electron/electron/updates/velopack.js'
+import { finalizeUpdate } from '../dist-electron/electron/updates/finalize.js'
+import { createApplyJournal } from '../dist-electron/electron/updates/journal.js'
 
 test('updates require a newer stable verified package and a current confirmation', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'hr-update-test-'))
@@ -14,7 +16,8 @@ test('updates require a newer stable verified package and a current confirmation
     FileName: 'local.hromadahr-1.0.1-win-x64-full.nupkg', Size: bytes.length,
     SHA256: createHash('sha256').update(bytes).digest('hex'), SHA1: '', NotesHtml: '', NotesMarkdown: '' }
   const info = { TargetFullRelease: asset, DeltasToTarget: [], IsDowngrade: false }
-  let checks = 0, downloads = 0, offline = false, failDownload = true, savedAt = null
+  let checks = 0, downloads = 0, offline = false, failDownload = true, savedAt = null, launches = 0, prepared = null
+  const store = { read: () => prepared, write: (info, digest) => { prepared = { info, digest } }, clear: () => { prepared = null } }
   const changes = []
   asset.NotesMarkdown = '## Зміни\n- Виправлення'
   const service = new UpdateService('1.0.0', {
@@ -24,7 +27,8 @@ test('updates require a newer stable verified package and a current confirmation
       if (failDownload) throw new UpdateOffline()
       await writeFile(join(dir, asset.FileName), bytes)
     },
-  }, dir, null, time => { savedAt = time })
+    apply: () => { launches++ },
+  }, dir, null, time => { savedAt = time }, store)
   const unsubscribe = service.onChanged(status => changes.push(status))
   try {
     assert.equal(compareStable('1.0.0-beta', '1.0.0'), null)
@@ -52,6 +56,37 @@ test('updates require a newer stable verified package and a current confirmation
     assert.ok(changes.some(status => status.state === 'downloading' && status.progress === 42))
     assert.ok(changes.some(status => status.state === 'download-error'))
     assert.equal((await service.check()).state, 'ready')
+    await assert.rejects(service.prepareApply('invalid'), InvalidUpdateConfirmation)
+    const plan = await service.prepareApply(first.applyId)
+    await assert.rejects(service.prepareApply(first.applyId), InvalidUpdateConfirmation)
+    assert.equal(launches, 0)
+    await plan.verify()
+    service.cancelApply()
+    const restored = new UpdateService('1.0.0', { check: async () => info, download: async () => {}, apply: () => { launches++ } }, dir, null, () => {}, store)
+    await restored.restorePrepared()
+    assert.equal(restored.getStatus().state, 'ready')
+    const restoredPlan = await restored.prepareApply(restored.getStatus().applyId)
+    const order = []
+    const actions = { backup: async () => { order.push('backup'); return { lastBackup: { result: 'success' } } },
+      verify: async () => { await restoredPlan.verify(); order.push('verify') }, close: () => order.push('close'),
+      record: () => order.push('record'), launch: () => { order.push('launch'); restoredPlan.launch() } }
+    await assert.rejects(finalizeUpdate({ ...actions, backup: async () => ({ lastBackup: { result: 'partial' } }) }))
+    assert.deepEqual(order, [])
+    await finalizeUpdate(actions)
+    assert.deepEqual(order, ['backup', 'verify', 'close', 'record', 'launch'])
+    assert.equal(launches, 1)
+    const journal = createApplyJournal(dir)
+    journal.write('1.0.1')
+    assert.equal(journal.inspect('1.0.0', false), 'interrupted')
+    assert.equal(journal.inspect('1.0.1', false), 'restart-unconfirmed')
+    assert.equal(journal.inspect('1.0.1', true), 'completed')
+    journal.clear()
+    await writeFile(join(dir, asset.FileName), Buffer.from('tampered'))
+    await assert.rejects(restoredPlan.verify(), InvalidUpdateConfirmation)
+    const damaged = new UpdateService('1.0.0', { check: async () => info, download: async () => {} }, dir, null, () => {}, store)
+    await damaged.restorePrepared()
+    assert.equal(damaged.getStatus().state, 'idle')
+    assert.equal(prepared, null)
     unsubscribe()
     offline = true
     const offlineService = new UpdateService('1.0.0', { check: async () => { throw new UpdateOffline() }, download: async () => {} }, dir)

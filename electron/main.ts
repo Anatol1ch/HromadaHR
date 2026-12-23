@@ -8,6 +8,7 @@ import { SeniorityRanksService } from './seniority-ranks/service.js'
 import { LeaveService } from './leave/service.js'
 import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { dirname, join } from 'node:path'
+import { existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { registerIpcHandlers } from './ipc.js'
 import { Storage, storagePath } from './storage/index.js'
@@ -15,6 +16,8 @@ import { BackupService } from './backup/service.js'
 import { BackupController } from './backup/controller.js'
 import { tryAcquireInstallLifecycleLock } from './install-lifecycle-lock.js'
 import { createProductionUpdates } from './updates/velopack.js'
+import { AFTER_UPDATE, createApplyJournal } from './updates/journal.js'
+import { finalizeUpdate } from './updates/finalize.js'
 
 const identity = 'HromadaHR'
 app.setName(identity)
@@ -23,10 +26,14 @@ if (process.platform === 'win32') app.setAppUserModelId('local.hromadahr')
 // Unpackaged built runs also use local files. Only pnpm dev opts into Vite.
 const isDev = !app.isPackaged && process.argv.includes('--dev')
 const directory = dirname(fileURLToPath(import.meta.url))
+// This marker is written only into explicitly requested local test packages.
+const applyTest = app.isPackaged && existsSync(join(directory, 'update-apply-test.json'))
+const localData = applyTest && process.env.LOCALAPPDATA
+  ? join(process.env.LOCALAPPDATA, 'HromadaHR-update-test') : process.env.LOCALAPPDATA
 const devUrl = 'http://127.0.0.1:5176/'
 const builtFile = join(directory, '../../dist/index.html')
 const iconDirectory = app.isPackaged ? join(process.resourcesPath, 'assets') : join(directory, 'assets')
-app.setPath('userData', join(app.getPath('appData'), isDev ? 'HromadaHR-dev' : 'HromadaHR'))
+app.setPath('userData', join(app.getPath('appData'), applyTest ? 'HromadaHR-update-test' : isDev ? 'HromadaHR-dev' : 'HromadaHR'))
 // Select userData before the lock: development and built profiles are independent.
 const hasLock = app.requestSingleInstanceLock()
 let lifecycleLock: ReturnType<typeof tryAcquireInstallLifecycleLock> = null
@@ -42,7 +49,11 @@ if (hasLock && !isDev && process.platform === 'win32') {
 let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
-const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'), () => net.isOnline())
+const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'), () => net.isOnline(),
+  applyTest && localData ? join(localData, 'feed') : undefined)
+const applyJournal = createApplyJournal(app.getPath('userData'))
+let applyPlan: Awaited<ReturnType<typeof updates.prepareApply>> | undefined
+let activeOperations = 0
 updates.onChanged(status => {
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
     mainWindow.webContents.send('updates:changed', status)
@@ -60,7 +71,7 @@ const startBackups = () => { if (!closing && storage.getStatus().state === 'read
 const backupController = new BackupController(backups, () => mainWindow, startBackups)
 const startup = createStartup({
   openWindow: createWindow,
-  initializeStorage: () => storage.initializeSafely(() => storagePath(process.env.LOCALAPPDATA, isDev)),
+  initializeStorage: () => storage.initializeSafely(() => storagePath(localData, isDev)),
   getStatus: () => storage.getStatus(), startBackups, isClosing: () => closing,
 })
 
@@ -102,6 +113,7 @@ async function createWindow() {
     if (!closing) return
     closing = false
     exitRequested = false
+    if (applyPlan) { applyPlan = undefined; updates.cancelApply() }
     if (quitWait) { clearInterval(quitWait); quitWait = undefined }
     startBackups()
   })
@@ -149,15 +161,41 @@ if (!hasLock) {
     return storage.getStatus()
   }, backupController, () => app.quit(), new PersonnelService(storage, () => backups.isBusy()), new LeaveService(storage, () => backups.isBusy()),
   id => openContact(id, uri => shell.openExternal(uri)), backupController.getHistory, zoom, new SeniorityRanksService(storage, () => backups.isBusy()), new PersonnelControlService(storage, () => backups.isBusy()), new DocumentsService(storage, () => backups.isBusy()), updates,
-  async () => { try { await shell.openExternal('https://github.com/Anatol1ch/HromadaHR'); return true } catch { return false } })
+  async () => { try { await shell.openExternal('https://github.com/Anatol1ch/HromadaHR'); return true } catch { return false } }, {
+    isClosing: () => closing,
+    begin: () => { activeOperations++ },
+    end: () => { activeOperations-- },
+    apply: async id => {
+      if (closing) return false
+      const plan = await updates.prepareApply(id)
+      if (closing) { updates.cancelApply(); return false }
+      applyPlan = plan
+      closing = true
+      setImmediate(() => app.quit())
+      return true
+    },
+  })
   app.on('second-instance', () => {
     if (!mainWindow) return
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.show()
     mainWindow.focus()
   })
-  void app.whenReady().then(startup.start).then(() => {
-    if (!closing && storage.getStatus().state === 'ready') void updates.check()
+  void app.whenReady().then(startup.start).then(async () => {
+    if (!closing && storage.getStatus().state === 'ready') {
+      await updates.restorePrepared()
+      if (!closing) void updates.check()
+    }
+    if (app.isPackaged && !closing) {
+      const outcome = applyJournal.inspect(app.getVersion(), process.argv.includes(AFTER_UPDATE))
+      if (outcome === 'completed') applyJournal.clear()
+      else if (outcome) {
+        const message = outcome === 'interrupted'
+          ? 'Попереднє оновлення не завершено. Перевірте оновлення та повторіть спробу.'
+          : 'Оновлення встановлено. Автоматичний перезапуск не підтверджено.'
+        void dialog.showMessageBox({ type: 'warning', title: identity, message }).then(() => applyJournal.clear()).catch(() => {})
+      }
+    }
   }).catch(() => {
     dialog.showErrorBox(identity, 'Не вдалося підготувати застосунок. Перезапустіть HromadaHR або зверніться по технічну допомогу.')
     app.quit()
@@ -170,12 +208,44 @@ if (!hasLock) {
     backups.stop()
     if (quitWait) return
     quitWait = setInterval(() => {
-      if (startup.isInitializing() || backups.isBusy()) return
+      if (startup.isInitializing() || backups.isBusy() || activeOperations > 0) return
       clearInterval(quitWait); quitWait = undefined
       const window = mainWindow
       if (window && !window.isDestroyed()) { window.close(); return }
       if (exitBackup) return
       exitBackup = (async () => {
+        if (applyPlan) {
+          const plan = applyPlan
+          try {
+            await finalizeUpdate({
+              backup: () => backups.runOnClose(), verify: plan.verify,
+              close: () => storage.close(), record: () => applyJournal.write(plan.version),
+              // The updater's termination timeout starts only after storage closes.
+              launch: plan.launch,
+            })
+            finalQuitAllowed = true
+            app.quit()
+            return
+          } catch (error) {
+            console.error('[HromadaHR] Оновлення не розпочато:', error)
+            applyPlan = undefined
+            updates.cancelApply()
+            applyJournal.clear()
+            if (storage.getStatus().state === 'closed') {
+              try { await storage.reopen(false) } catch { /* Recovery screen handles storage errors. */ }
+            }
+            exitBackup = undefined
+            if (quitWait) { clearInterval(quitWait); quitWait = undefined }
+            closing = false
+            exitRequested = false
+            backups.resumeAfterCancelledShutdown()
+            await createWindow()
+            await dialog.showMessageBox({ type: 'warning', title: identity,
+              message: 'Оновлення не розпочато',
+              detail: 'Перевірте резервні копії та стан застосунку. Після усунення проблеми повторіть спробу.' })
+            return
+          }
+        }
         try { await backups.runOnClose() }
         catch { console.error('[HromadaHR] Не вдалося завершити резервування перед виходом.') }
         finally { finalQuitAllowed = true; app.quit() }

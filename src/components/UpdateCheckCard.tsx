@@ -3,6 +3,7 @@ import { formatDateTime } from '../lib/dates'
 import { useUpdateData, useUpdateUi } from '../updates/UpdateContext'
 import AsyncActionButton from './AsyncActionButton'
 import { ReleaseNotes } from './ReleaseNotes'
+import ApplyUpdateButton from './ApplyUpdateButton'
 
 export function UpdateCheckCard() {
   const { status, check, download } = useUpdateData()
@@ -57,7 +58,7 @@ export function UpdateCheckCard() {
       </> : status?.state === 'download-error'
         ? <button type="button" className="primary-button" tabIndex={-1} onClick={() => download(status.confirmationId)}><RefreshCw size={17} aria-hidden="true"/>Спробувати ще раз</button>
         : status?.state === 'ready'
-          ? <button type="button" className="primary-button" disabled tabIndex={-1}>Встановити й перезапустити</button>
+          ? <ApplyUpdateButton applyId={status.applyId}/>
           : status?.state === 'downloading' ? null
             : <AsyncActionButton className="primary-button" tabIndex={-1} pending={status?.state === 'checking'}
               disabled={status?.state === 'unavailable'} label={status?.state === 'error' ? 'Спробувати ще раз' : 'Перевірити оновлення'}

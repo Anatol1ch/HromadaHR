@@ -12,6 +12,21 @@ export const UPDATE_CHANNEL = 'win-x64'
 export interface UpdateBackend {
   check(): Promise<UpdateInfo | null>
   download(info: UpdateInfo, progress: (percent: number) => void): Promise<void>
+  apply?(info: UpdateInfo): void
+}
+type PreparedStore = {
+  read(): unknown
+  write(info: UpdateInfo, digest: string): void
+  clear(): void
+}
+
+async function packageDigest(directory: string, asset: VelopackAsset) {
+  const path = join(directory, asset.FileName)
+  const stat = await lstat(path)
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new InvalidUpdateConfirmation()
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(path)) hash.update(chunk)
+  return hash.digest('hex')
 }
 
 export function compareStable(a: string, b: string): number | null {
@@ -112,16 +127,20 @@ export class UpdateService {
   private checking?: Promise<UpdateStatus>
   private nativeCheck?: Promise<UpdateInfo | null>
   private downloading?: Promise<UpdateStatus>
+  private preparedDigest?: string
+  private applying = false
+  private restoring = false
 
   constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string,
-    private lastCheckedAt: string | null = null, private saveCheckedAt: (time: string) => void = () => {}) {
+    private lastCheckedAt: string | null = null, private saveCheckedAt: (time: string) => void = () => {},
+    private preparedStore?: PreparedStore) {
     this.currentState = { state: backend && packagesDirectory && compareStable(current, current) === 0 ? 'idle' : 'unavailable', currentVersion: current }
   }
 
   getStatus = (): UpdateStatus => ({ ...this.status, lastCheckedAt: this.lastCheckedAt })
 
   check = (): Promise<UpdateStatus> => {
-    if (this.downloading || this.status.state === 'unavailable' || this.status.state === 'ready' || !this.backend) return Promise.resolve(this.getStatus())
+    if (this.restoring || this.downloading || this.status.state === 'unavailable' || this.status.state === 'ready' || !this.backend) return Promise.resolve(this.getStatus())
     if (this.checking) return this.checking
     // GithubSource has no cancellation API. Do not start another native
     // request while a timed-out one is still running.
@@ -188,7 +207,9 @@ export class UpdateService {
           await discardInvalid(directory, target)
           throw new Error('Package verification failed')
         }
-        this.status = { state: 'ready', currentVersion: this.current, targetVersion: target.Version }
+        this.preparedDigest = await packageDigest(directory, target)
+        try { this.preparedStore?.write(info, this.preparedDigest) } catch { /* usable in this session */ }
+        this.status = { state: 'ready', currentVersion: this.current, targetVersion: target.Version, applyId: confirmationId }
       } catch (error) {
         this.status = { state: 'download-error', currentVersion: this.current, targetVersion: target.Version,
           confirmationId, offline: error instanceof UpdateOffline }
@@ -196,12 +217,57 @@ export class UpdateService {
       return this.getStatus()
     }).finally(() => {
       this.downloading = undefined; this.activeConfirmation = undefined
-      if (this.status.state === 'ready') this.candidate = undefined
+      if (this.status.state !== 'ready' && this.status.state !== 'download-error') this.candidate = undefined
+      if (this.status.state !== 'ready') this.preparedDigest = undefined
     })
     this.downloading = task
     return task
   }
   private activeConfirmation?: string
+
+  async restorePrepared() {
+    if (!this.backend || !this.packagesDirectory || !this.preparedStore) return
+    this.restoring = true
+    try {
+      const saved = this.preparedStore.read() as { info?: UpdateInfo; digest?: string } | null
+      if (!saved?.info || typeof saved.digest !== 'string' || !/^[a-f0-9]{64}$/.test(saved.digest) ||
+          !validUpdate(saved.info, this.current) ||
+          await packageDigest(this.packagesDirectory, saved.info.TargetFullRelease) !== saved.digest) {
+        this.preparedStore.clear()
+        return
+      }
+      this.candidate = saved.info
+      this.preparedDigest = saved.digest
+      this.status = { state: 'ready', currentVersion: this.current, targetVersion: saved.info.TargetFullRelease.Version, applyId: randomUUID() }
+    } catch { this.preparedStore.clear() }
+    finally { this.restoring = false }
+  }
+
+  // Only Main can obtain the launch closure. Recheck the exact prepared file
+  // before closing storage; no updater is started while shutdown is pending.
+  async prepareApply(id: string) {
+    if (this.applying || this.status.state !== 'ready' || this.status.applyId !== id ||
+        !this.candidate || !this.preparedDigest || !this.packagesDirectory || !this.backend?.apply ||
+        !validUpdate(this.candidate, this.current)) throw new InvalidUpdateConfirmation()
+    this.applying = true
+    const info = this.candidate, apply = this.backend.apply.bind(this.backend)
+    const directory = this.packagesDirectory, digest = this.preparedDigest
+    const verify = async () => {
+      if (await packageDigest(directory, info.TargetFullRelease) !== digest) throw new InvalidUpdateConfirmation()
+    }
+    try {
+      await verify()
+      return { version: info.TargetFullRelease.Version, verify, launch: () => apply(info) }
+    } catch (error) {
+      this.applying = false
+      this.candidate = undefined
+      this.preparedDigest = undefined
+      this.preparedStore?.clear()
+      this.status = { state: 'error', currentVersion: this.current, code: 'CHECK_FAILED' }
+      throw error
+    }
+  }
+  cancelApply() { this.applying = false }
 }
 
 export class InvalidUpdateConfirmation extends Error {}
