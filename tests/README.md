@@ -1,5 +1,9 @@
 # Автоматичні перевірки після функціонального завершення
 
+## Стан 15.3
+
+94 Node-сценарії та один Electron Main storage smoke. Перевірка mutex між процесами входить до infrastructure. Сценарії startup зведено в один без втрати перевірок очікування.
+
 ## Чинний набір після етапу 14
 
 94 Node-сценарії та один Electron Main storage smoke (95 перевірок разом). Фінальний pnpm test завершився успішно: 94 passed, 0 failed/skipped, ELECTRON_STORAGE_OK (Electron 44.7.1, Node 24.21.0, x64).

@@ -21,17 +21,14 @@ test('successful startup waits only the remaining configured minimum', async () 
   const result = await waitForStartupGate(100, STARTUP_MINIMUM_MS, async () => ready, () => 600, async ms => { waits.push(ms) })
   assert.equal(result, ready)
   assert.deepEqual(waits, [STARTUP_MINIMUM_MS - 500])
-})
-
-test('slow initialization remains pending, then opens without an extra minimum delay', async () => {
   const initialization = deferred()
   let finished = false
-  const result = waitForStartupGate(100, STARTUP_MINIMUM_MS, () => initialization.promise, () => 5100, async () => assert.fail('No extra delay'))
-  void result.then(() => { finished = true })
+  const slow = waitForStartupGate(100, STARTUP_MINIMUM_MS, () => initialization.promise, () => 5100, async () => assert.fail('No extra delay'))
+  void slow.then(() => { finished = true })
   await Promise.resolve()
   assert.equal(finished, false)
   initialization.resolve('ready')
-  assert.equal(await result, 'ready')
+  assert.equal(await slow, 'ready')
 })
 
 test('critical storage error or rejected initialization bypasses the minimum', async () => {

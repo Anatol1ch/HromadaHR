@@ -29,6 +29,20 @@ export function pathKey(path: string) {
 function overlaps(a: string, b: string) {
   return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep) || b.startsWith(a.endsWith(sep) ? a : a + sep)
 }
+// Velopack removes its entire installation root on uninstall. Backup locations
+// inside it would be lost, including when a previously saved location is reused.
+function rejectInstallDirectory(folder: string, activeFile: string) {
+  const profile = basename(dirname(dirname(activeFile))).toLowerCase()
+  if (process.platform !== 'win32' || !['hromadahr', 'hromadahr-dev'].includes(profile)) return
+  const local = realpathSync.native(dirname(dirname(dirname(activeFile))))
+  let root = join(local, 'local.hromadahr')
+  try { root = realpathSync.native(root) }
+  catch (error) {
+    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) throw error
+  }
+  const key = pathKey(folder), install = pathKey(root)
+  if (key === install || key.startsWith(install + sep)) throw new BackupError('INVALID_FOLDERS')
+}
 const backupFolderName = 'HromadaHR-Backups'
 const reserveFolderName = 'HromadaHR-Backups-Reserve'
 export function plannedBackupFolder(parent: string, slot: BackupSlot = 1) {
@@ -42,6 +56,7 @@ export function plannedBackupFolder(parent: string, slot: BackupSlot = 1) {
 // A saved peer may be offline. Its previously canonical path still protects
 // against overlapping selections while it is unavailable.
 function validateAgainstPeer(folder: string, other: string | null, activeFile: string) {
+  rejectInstallDirectory(folder, activeFile)
   const key = pathKey(folder), active = pathKey(realpathSync.native(dirname(activeFile)))
   if (overlaps(key, active)) throw new BackupError('INVALID_FOLDERS')
   if (other) {
@@ -83,7 +98,9 @@ export function directory(path: string, writeProbe = false) {
   return normalized
 }
 export function validateFolders(folders: [string, string], activeFile: string, writeProbe = true) {
-  const paths = folders.map(path => directory(path, writeProbe)) as [string, string]
+  const paths = folders.map(path => directory(path)) as [string, string]
+  paths.forEach(path => rejectInstallDirectory(path, activeFile))
+  if (writeProbe) paths.forEach(path => directory(path, true))
   const keys = paths.map(pathKey)
   const active = pathKey(realpathSync.native(dirname(activeFile)))
   if (overlaps(keys[0], keys[1]) || keys.some(key => overlaps(key, active))) throw new BackupError('INVALID_FOLDERS')
@@ -91,7 +108,9 @@ export function validateFolders(folders: [string, string], activeFile: string, w
 }
 
 export function validateDestination(folder: string, activeFile: string) {
-  const normalized = directory(folder, true)
+  const normalized = directory(folder)
+  rejectInstallDirectory(normalized, activeFile)
+  directory(normalized, true)
   if (overlaps(pathKey(normalized), pathKey(realpathSync.native(dirname(activeFile))))) throw new BackupError('INVALID_FOLDERS')
   return normalized
 }

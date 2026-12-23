@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const modules = {
-  infrastructure: ['storage', 'remove-notes', 'ipc', 'startup'],
+  infrastructure: ['storage', 'remove-notes', 'ipc', 'startup', 'install-lifecycle'],
   backup: ['backup', 'backup-reliability', 'backup-catalog', 'paired-backup'],
   personnel: ['personnel', 'current-appointment'],
   seniority: ['service-baseline', 'service-calculations', 'rank-projection', 'seniority-ranks'],

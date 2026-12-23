@@ -65,6 +65,14 @@ test('journal links only unique published snapshots and retains unlinked files a
 
 
 temporaryTest('online backup includes committed WAL data and publishes only complete verified snapshots', async ({ storage, service, configure, folders, file, clock }) => {
+  // Velopack removes its installation root, so backups there cannot be accepted.
+  if (process.platform === 'win32') {
+    const local = join(dirname(dirname(file)), 'synthetic-local')
+    const install = join(local, 'local.hromadahr')
+    mkdirSync(install, { recursive: true })
+    assert.throws(() => prepareBackupFolder(join(install, 'HromadaHR-Backups'), null,
+      join(local, 'HromadaHR', 'data', 'hromadahr.db')), hasCode('INVALID_FOLDERS'))
+  }
   assert.equal(plannedBackupFolder(dirname(folders[0])), folders[0])
   assert.equal(await service.chooseFolder(1, async () => null), null)
   assert.equal(service.getStatus().targets[0].path, null)

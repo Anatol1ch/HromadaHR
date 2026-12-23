@@ -13,6 +13,7 @@ import { registerIpcHandlers } from './ipc.js'
 import { Storage, storagePath } from './storage/index.js'
 import { BackupService } from './backup/service.js'
 import { BackupController } from './backup/controller.js'
+import { tryAcquireInstallLifecycleLock } from './install-lifecycle-lock.js'
 
 const identity = 'HromadaHR'
 app.setName(identity)
@@ -27,6 +28,16 @@ const iconDirectory = app.isPackaged ? join(process.resourcesPath, 'assets') : j
 app.setPath('userData', join(app.getPath('appData'), isDev ? 'HromadaHR-dev' : 'HromadaHR'))
 // Select userData before the lock: development and built profiles are independent.
 const hasLock = app.requestSingleInstanceLock()
+let lifecycleLock: ReturnType<typeof tryAcquireInstallLifecycleLock> = null
+let lifecycleAvailable = true
+if (hasLock && !isDev && process.platform === 'win32') {
+  try {
+    lifecycleLock = tryAcquireInstallLifecycleLock()
+    lifecycleAvailable = lifecycleLock !== null
+  } catch {
+    lifecycleAvailable = false
+  }
+}
 let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
@@ -120,6 +131,9 @@ async function createWindow() {
 
 if (!hasLock) {
   app.quit()
+} else if (!lifecycleAvailable) {
+  dialog.showErrorBox(identity, 'Триває встановлення або видалення HromadaHR. Повторіть запуск після завершення операції.')
+  app.quit()
 } else {
   registerIpcHandlers(ipcMain, () => mainWindow, isDev ? devUrl : pathToFileURL(builtFile).href, () => ({
     name: app.getName(), version: app.getVersion(), mode: isDev ? 'dev' : 'built',
@@ -160,7 +174,7 @@ if (!hasLock) {
   })
   app.on('will-quit', () => {
     if (quitWait) clearInterval(quitWait)
-    backups.stop(); backupController.invalidate(); storage.close()
+    backups.stop(); backupController.invalidate(); storage.close(); lifecycleLock?.close()
   })
   app.on('activate', () => {
     if (!closing && BrowserWindow.getAllWindows().length === 0) void createWindow()
