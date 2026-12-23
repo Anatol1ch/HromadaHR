@@ -42,9 +42,12 @@ export function compareStable(a: string, b: string): number | null {
 }
 
 function validAsset(asset: VelopackAsset, type: 'Full' | 'Delta', localBase = false) {
+  // Setup normalizes the installed base package name without its channel.
+  const fileName = localBase ? `${UPDATE_PACKAGE}-${asset?.Version}-full.nupkg`
+    : `${UPDATE_PACKAGE}-${asset?.Version}-${UPDATE_CHANNEL}-${type.toLowerCase()}.nupkg`
   return asset && asset.PackageId === UPDATE_PACKAGE && asset.Type === type &&
     compareStable(asset.Version, asset.Version) === 0 &&
-    asset.FileName === `${UPDATE_PACKAGE}-${asset.Version}-${UPDATE_CHANNEL}-${type.toLowerCase()}.nupkg` &&
+    asset.FileName === fileName &&
     (localBase || /^[a-fA-F0-9]{64}$/.test(asset.SHA256)) && Number.isSafeInteger(asset.Size) && asset.Size > 0
 }
 

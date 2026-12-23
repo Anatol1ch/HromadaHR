@@ -10,6 +10,14 @@
 
 Оновлена повторна підготовка не переписує базу, профіль чи резервні копії. Вона кладе пакети в новий артефактний підкаталог, резервує старий локальний feed під новою назвою та замінює лише активний тестовий feed. На поточній машині це виконано. Попередні feed-и збережено в `%LOCALAPPDATA%\HromadaHR-update-test\feed-before-velopack-pathfix` і `feed-before-velopack-pathfix-final`. Новий Setup запускається в окремий каталог `installation-velopack-pathfix-final`.
 
+## 15.6.2 — Доступність перевірки через Main
+
+Журнал фактично запущеної збірки `%LOCALAPPDATA%\velopack\velopack_local.hromadahr.log` показав `FileSource` `%LOCALAPPDATA%\HromadaHR-update-test\feed\releases.win-x64.json`, нову версію 1.0.1, встановлений BaseRelease 1.0.0 у `...\packages\local.hromadahr-1.0.0-full.nupkg` і delta. Отже, каталог інсталяції, локальний feed і передані параметри тестового середовища працювали. Помилка виникала після результату SDK: політика Main `validAsset()` вимагала для BaseRelease ім'я з каналом `-win-x64-`, тоді як Velopack Setup нормалізує ім'я встановленого пакета без нього. Через це кандидат відхилявся як `INVALID_RELEASE`, а UI показував загальне повідомлення про помилку перевірки.
+
+Перевірка ідентичності, версії, типу пакета, розміру та remote SHA-256 збережена. Лише для локального BaseRelease приймається його точне Setup-ім'я `${packageId}-${version}-full.nupkg`; віддалені full і delta продовжують вимагати канал у назві та SHA-256. Відхиляється також альтернативне локальне ім'я з суфіксом каналу, що фіксує саме нормалізований формат. Це усуває першопричину без обходу SDK або downgrade.
+
+Сценарій `scripts/verify-update-main-ipc.mjs` запущено через фактичний встановлений `HromadaHR.exe` з `ELECTRON_RUN_AS_NODE=1`. Він імпортує production Velopack service та production IPC handler і перевіряє `updates:check` із довіреним Main sender. Результат — `available`, 1.0.0 → 1.0.1, джерело тестовий локальний feed. Перевірка не відкривала GUI, не торкалась робочого профілю та використовувала тимчасовий каталог для статусу перевірки.
+
 ## Послідовність
 
 Після явного підтвердження Main приймає лише власний ID підготовленого пакета. Перевіряє версію й SHA-256 підготовленого файла, блокує нові IPC-операції та чекає завершення активних. Штатне закриття вікна зберігає захист незбережених змін. Якщо користувач скасовує закриття, оновлення не запускається.
@@ -28,6 +36,8 @@ SHA-256 первинного Setup 1.0.0 `9B49989C258F3BCC108BD9EA050F2A6ECA91E9
 
 Тестові збірки мають окремі дані й локальне джерело, але зберігають ідентичність Velopack `local.hromadahr`. Повторне приймання на цій машині використовує окремий каталог програми та зберігає поточну тестову базу, профіль і копії. Для формування нової пари потрібні Windows x64 і .NET SDK 10.
 
+Нова пара з виправленням розташована в `artifacts/update-apply-test/velopack-normalized-base/win-x64/`. Setup 1.0.0 — 188 428 890 байт, SHA-256 `CC7B08F2327B4B3FC0BCF46467EED72F8BB1F79063EF72BBEE73C27A6773974E`. Setup 1.0.1 — 188 428 895 байт, SHA-256 `F152BC262818A28A1256ACA549F950B6DBC97604D02A51D6CEC2B9F4A4790D23`. Обидва Setup не підписані. Повний пакет 1.0.1 — 180 872 287 байт, delta — 2 523 626 байт. Старий активний feed не змінено, поки працював тестовий HromadaHR.
+
 ```powershell
 pnpm build
 node scripts/package-windows.mjs --apply-test-version 1.0.0
@@ -38,13 +48,23 @@ node scripts/seed-update-test.mjs
 node scripts/verify-update-apply-packages.mjs
 ```
 
-Для формування виправленої пари встановіть `$env:HROMADAHR_APPLY_TEST_RUN = 'velopack-pathfix-final'`, передайте попередній full 1.0.0 новому пакуванню, перевірте `node scripts/verify-update-apply-packages.mjs velopack-pathfix-final`, тоді виконайте `node scripts/refresh-update-apply-test-feed.mjs velopack-pathfix-final`. Остання команда зберігає попередній feed і змінює лише активний feed.
+Для формування виправленої пари встановіть `$env:HROMADAHR_APPLY_TEST_RUN = 'velopack-normalized-base'`, передайте попередній full 1.0.0 новому пакуванню, перевірте `node scripts/verify-update-apply-packages.mjs velopack-normalized-base`, тоді виконайте `node scripts/refresh-update-apply-test-feed.mjs velopack-normalized-base`. Остання команда зберігає попередній feed і змінює лише активний feed. Пакетування та ізольований сценарій delta/fallback для нової пари пройшли, активний feed ще не оновлено.
 
 Скрипти відмовляються перезаписувати наявні пакети й fixture. Для нового запуску спочатку збережіть або перемістіть попередні артефакти. Seed створює лише репозиторний `artifacts/update-apply-test/fixture/data/hromadahr.db` із синтетичним працівником.
 
+## Повторна перевірка помилки 15.6.2
+
+Активний feed оновлено, попередній збережено в `%LOCALAPPDATA%\HromadaHR-update-test\feed-before-velopack-normalized-base`. На момент останньої перевірки процес HromadaHR і встановлений executable у попередньому каталозі вже були відсутні, але ізольований тестовий профіль і база збереглися. Запустіть Setup 1.0.0 вручну в нову програмну теку:
+
+```powershell
+& '.\artifacts\update-apply-test\velopack-normalized-base\win-x64\1.0.0\local.hromadahr-win-x64-Setup.exe' --installto "$env:LOCALAPPDATA\HromadaHR-update-test\installation-velopack-normalized-base"
+```
+
+Це не змінює синтетичну базу, налаштування чи папки резервних копій. Якщо Setup запропонує замінити або видалити іншу інсталяцію, скасуйте його та повідомте про діалог. Після запуску перевірте, що сторінка «Оновлення» визначає 1.0.1 і дозвольте завантаження, а потім окремо підтвердьте встановлення. Також перевірте синтетичного працівника, налаштування та обидві резервні копії. Інсталяція й застосування оновлення не виконувалися під час підготовки цього виправлення.
+
 ## Ручне приймання у поточному Windows-профілі
 
-Підготовка одним викликом PowerShell:
+Початкове створення тестового профілю одним викликом PowerShell:
 
 ```powershell
 node .\scripts\prepare-update-apply-test.mjs

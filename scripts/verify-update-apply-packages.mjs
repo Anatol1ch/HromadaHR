@@ -14,6 +14,7 @@ const source = resolve('artifacts', 'update-apply-test', ...(run ? [run] : []), 
 const lab = await mkdtemp(join(tmpdir(), 'hr-apply-verify-'))
 const root = join(lab, 'mock'), feed = join(lab, 'feed'), packages = join(root, 'packages'), current = join(root, 'current')
 const name = (version, kind) => `local.hromadahr-${version}-win-x64-${kind}.nupkg`
+const installedBaseName = 'local.hromadahr-1.0.0-full.nupkg'
 const digest = async path => {
   const hash = createHash('sha256')
   for await (const chunk of createReadStream(path)) hash.update(chunk)
@@ -34,7 +35,8 @@ try {
   const base = join(source, '1.0.0', name('1.0.0', 'full')), full = join(source, '1.0.1', name('1.0.1', 'full'))
   extract(base, 'lib/app/Squirrel.exe', join(root, 'Update.exe'))
   extract(base, 'lib/app/sq.version', join(current, 'sq.version'))
-  await copyFile(base, join(packages, name('1.0.0', 'full')))
+  // Velopack Setup stores the installed base package without its channel suffix.
+  await copyFile(base, join(packages, installedBaseName))
   for (const file of [name('1.0.1', 'delta'), 'releases.win-x64.json']) await copyFile(join(source, '1.0.1', file), join(feed, file))
   const locator = { RootAppDir: root, UpdateExePath: join(root, 'Update.exe'), PackagesDir: packages,
     ManifestPath: join(current, 'sq.version'), CurrentBinaryDir: current, IsPortable: false }
@@ -46,7 +48,7 @@ try {
   status = await service.download(status.confirmationId)
   if (status.state !== 'ready') throw Error('Delta reconstruction failed')
   await rm(join(packages, name('1.0.1', 'full')))
-  await copyFile(base, join(packages, name('1.0.0', 'full')))
+  await copyFile(base, join(packages, installedBaseName))
   await copyFile(full, join(feed, name('1.0.1', 'full')))
   const delta = await open(join(feed, name('1.0.1', 'delta')), 'r+')
   try { await delta.write(Buffer.from([0]), 0, 1, 0) } finally { await delta.close() }

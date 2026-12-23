@@ -40,6 +40,11 @@ test('updates require a newer stable verified package and a current confirmation
     assert.equal(compareStable('1.0.0-beta', '1.0.0'), null)
     assert.equal(validUpdate(info, '1.0.1'), false)
     assert.equal(validUpdate({ ...info, IsDowngrade: true }, '1.0.0'), false)
+    const installedBase = { ...asset, Version: '1.0.0', Type: 'Full', FileName: 'local.hromadahr-1.0.0-full.nupkg', SHA256: '' }
+    const installedDelta = { ...asset, Type: 'Delta', FileName: 'local.hromadahr-1.0.1-win-x64-delta.nupkg' }
+    const installedUpdate = { ...info, DeltasToTarget: [installedDelta], BaseRelease: installedBase }
+    assert.equal(validUpdate(installedUpdate, '1.0.0'), true)
+    assert.equal(validUpdate({ ...installedUpdate, BaseRelease: { ...installedBase, FileName: 'local.hromadahr-1.0.0-win-x64-full.nupkg' } }, '1.0.0'), false)
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, FileName: '../evil' } }, '1.0.0'), false)
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, SHA256: '' } }, '1.0.0'), false)
     const [a, b] = await Promise.all([service.check(), service.check()])
