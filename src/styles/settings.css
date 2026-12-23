@@ -77,6 +77,14 @@
 .settings-about-hero p { margin:0; color:var(--color-text-secondary); font-size:14px; line-height:1.55; }
 .settings-about-version { padding:3px 9px; border-radius:999px; background:var(--surface-card); color:var(--accent-hover); font-size:12px; font-weight:600; }
 .settings-about-credits { width:100%; text-align:left; }
+.settings-update-check { width:100%; text-align:left; }
+.settings-update-summary { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-4); }
+.settings-update-icon { display:grid; flex:none; place-items:center; width:36px; height:36px; border-radius:var(--radius-control); color:var(--color-text-secondary); background:var(--surface-panel); }
+.settings-update-check[data-tone="info"] .settings-update-icon { color:var(--feedback-info-text); background:var(--feedback-info-bg); }
+.settings-update-check[data-tone="success"] .settings-update-icon { color:var(--feedback-success-text); background:var(--feedback-success-bg); }
+.settings-update-check[data-tone="error"] .settings-update-icon { color:var(--feedback-error-text); background:var(--feedback-error-bg); }
+.settings-update-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-3); padding:var(--space-3) var(--space-4); border-top:1px solid var(--border-surface); background:var(--surface-panel); }
+.settings-update-time { color:var(--color-text-secondary); font-size:12px; font-variant-numeric:tabular-nums; }
 .settings-about-history { display:flex; align-items:center; gap:var(--space-3); width:100%; min-width:0; padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-card); background:var(--surface-card); text-align:left; font:inherit; cursor:pointer; transition:background-color var(--motion-duration-fast); }
 .settings-about-history > svg { flex:none; color:var(--color-text-muted); }
 .settings-about-history:hover { background:var(--surface-panel); }

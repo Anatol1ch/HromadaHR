@@ -14,11 +14,11 @@ test('updates require a newer stable verified package and a current confirmation
     FileName: 'local.hromadahr-1.0.1-win-x64-full.nupkg', Size: bytes.length,
     SHA256: createHash('sha256').update(bytes).digest('hex'), SHA1: '', NotesHtml: '', NotesMarkdown: '' }
   const info = { TargetFullRelease: asset, DeltasToTarget: [], IsDowngrade: false }
-  let checks = 0, downloads = 0, offline = false
+  let checks = 0, downloads = 0, offline = false, savedAt = null
   const service = new UpdateService('1.0.0', {
     check: async () => { checks++; if (offline) throw Error('offline'); return info },
     download: async (_, progress) => { downloads++; progress(42); await writeFile(join(dir, asset.FileName), bytes) },
-  }, dir)
+  }, dir, null, time => { savedAt = time })
   try {
     assert.equal(compareStable('1.0.0-beta', '1.0.0'), null)
     assert.equal(validUpdate(info, '1.0.1'), false)
@@ -27,6 +27,8 @@ test('updates require a newer stable verified package and a current confirmation
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, SHA256: '' } }, '1.0.0'), false)
     const [a, b] = await Promise.all([service.check(), service.check()])
     assert.equal(checks, 1)
+    assert.equal(a.lastCheckedAt, savedAt)
+    assert.ok(!Number.isNaN(Date.parse(savedAt)))
     assert.equal(a.confirmationId, b.confirmationId)
     await assert.rejects(service.download('invalid'), InvalidUpdateConfirmation)
     assert.equal(downloads, 0)

@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs'
 import { lstat, open, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { UpdateInfo, VelopackAsset } from 'velopack'
-import type { UpdateStatus } from '../../shared/updates.js'
+import type { UpdateState, UpdateStatus } from '../../shared/updates.js'
 
 export const UPDATE_REPOSITORY = 'https://github.com/Anatol1ch/HromadaHR'
 export const UPDATE_PACKAGE = 'local.hromadahr'
@@ -89,17 +89,18 @@ async function isPackageArchive(directory: string, asset: VelopackAsset) {
 }
 
 export class UpdateService {
-  private status: UpdateStatus
+  private status: UpdateState
   private candidate?: UpdateInfo
   private checking?: Promise<UpdateStatus>
   private nativeCheck?: Promise<UpdateInfo | null>
   private downloading?: Promise<UpdateStatus>
 
-  constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string) {
+  constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string,
+    private lastCheckedAt: string | null = null, private saveCheckedAt: (time: string) => void = () => {}) {
     this.status = { state: backend && packagesDirectory && compareStable(current, current) === 0 ? 'idle' : 'unavailable', currentVersion: current }
   }
 
-  getStatus = (): UpdateStatus => ({ ...this.status })
+  getStatus = (): UpdateStatus => ({ ...this.status, lastCheckedAt: this.lastCheckedAt })
 
   check = (): Promise<UpdateStatus> => {
     if (this.downloading || this.status.state === 'unavailable' || !this.backend) return Promise.resolve(this.getStatus())
@@ -130,6 +131,8 @@ export class UpdateService {
       } catch (error) {
         this.status = { state: 'error', currentVersion: this.current, code: error instanceof UpdateFeedUnavailable ? 'RELEASES_UNAVAILABLE' : 'CHECK_FAILED' }
       } finally { if (timer) clearTimeout(timer) }
+      this.lastCheckedAt = new Date().toISOString()
+      try { this.saveCheckedAt(this.lastCheckedAt) } catch { /* Check results remain usable without disk access. */ }
       return this.getStatus()
     }).finally(() => { this.checking = undefined })
     this.checking = task

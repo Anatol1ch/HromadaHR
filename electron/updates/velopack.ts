@@ -1,4 +1,6 @@
 import { dirname, basename, join } from 'node:path'
+import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { GithubSource, UpdateManager } from 'velopack'
 import { compareStable, UpdateFeedUnavailable, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY } from './service.js'
 
@@ -29,9 +31,27 @@ export async function confirmEmptyGitHubCheck(request: typeof fetch = fetch) {
   return versions.map(a => a.Version as string)
 }
 
+function checkTimeStorage(userData: string) {
+  const path = join(userData, 'update-check-time.json')
+  let last: string | null = null
+  try {
+    const value = JSON.parse(readFileSync(path, 'utf8')) as { lastCheckedAt?: unknown }
+    if (typeof value.lastCheckedAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value.lastCheckedAt) &&
+        !Number.isNaN(Date.parse(value.lastCheckedAt))) last = value.lastCheckedAt
+  } catch { /* First run or unreadable metadata. */ }
+  return { last, save: (lastCheckedAt: string) => {
+    mkdirSync(userData, { recursive: true })
+    const temporary = path + '.' + randomUUID() + '.tmp'
+    try {
+      writeFileSync(temporary, JSON.stringify({ lastCheckedAt }), { flag: 'wx', mode: 0o600 })
+      renameSync(temporary, path)
+    } finally { try { unlinkSync(temporary) } catch { /* Already renamed. */ } }
+  } }
+}
+
 // Only installed Windows builds may use the production source. No renderer
 // argument can change the repository, channel, package path or version policy.
-export function createProductionUpdates(version: string, packaged: boolean) {
+export function createProductionUpdates(version: string, packaged: boolean, userData: string) {
   if (!packaged || process.platform !== 'win32' || process.arch !== 'x64') return new UpdateService(version)
   try {
     const current = dirname(process.execPath), root = dirname(current)
@@ -40,6 +60,7 @@ export function createProductionUpdates(version: string, packaged: boolean) {
       AllowVersionDowngrade: false, ExplicitChannel: UPDATE_CHANNEL, MaximumDeltasBeforeFallback: 10,
     })
     if (manager.isPortable() || manager.getAppId() !== UPDATE_PACKAGE || manager.getCurrentVersion() !== version) return new UpdateService(version)
+    const time = checkTimeStorage(userData)
     return new UpdateService(version, {
       check: async () => {
         const info = await manager.checkForUpdatesAsync()
@@ -50,7 +71,7 @@ export function createProductionUpdates(version: string, packaged: boolean) {
         return info
       },
       download: (info, progress) => manager.downloadUpdateAsync(info, progress),
-    }, join(root, 'packages'))
+    }, join(root, 'packages'), time.last, time.save)
   } catch {
     // A missing or damaged installation must not prevent local HR work.
     return new UpdateService(version)

@@ -42,7 +42,7 @@ if (hasLock && !isDev && process.platform === 'win32') {
 let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
-const updates = createProductionUpdates(app.getVersion(), app.isPackaged)
+const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'))
 const backups = new BackupService(storage)
 let closing = false
 let exitRequested = false
