@@ -1,4 +1,4 @@
-import { ArrowDownToLine, CircleAlert, CircleArrowUp, CircleCheck, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, CircleAlert, CircleArrowUp, CircleCheck, X } from 'lucide-react'
 import { ReleaseNotes } from './ReleaseNotes'
 import Modal from './Modal'
 import { useUpdateData, useUpdateUi } from '../updates/UpdateContext'
@@ -11,19 +11,21 @@ export function UpdateNotice({ onOpenUpdates }: { onOpenUpdates: () => void }) {
   const ready = status.state === 'ready'
   const failed = status.state === 'download-error'
   const Icon = failed ? CircleAlert : ready ? CircleCheck : downloading ? ArrowDownToLine : CircleArrowUp
-  return <aside className="update-notice" data-tone={failed ? 'error' : ready ? 'success' : 'info'} aria-label="Оновлення HromadaHR">
-    <Icon size={20} aria-hidden="true"/>
+  return <aside className="update-notice" data-state={status.state} data-tone={failed ? 'error' : ready ? 'success' : 'info'} aria-label="Оновлення HromadaHR">
+    {status.state === 'available'
+      ? <span className="update-notice-icon"><Icon size={19} aria-hidden="true"/></span>
+      : <Icon size={20} aria-hidden="true"/>}
     <div className="update-notice-copy" role="status" aria-live="polite">
       <strong>{downloading ? 'Завантаження оновлення ' + status.targetVersion
         : ready ? 'Оновлення ' + status.targetVersion + ' готове до встановлення'
-          : failed ? 'Не вдалося завантажити оновлення' : 'Доступна версія ' + status.targetVersion}</strong>
+          : failed ? 'Не вдалося завантажити оновлення' : 'Доступна нова версія HromadaHR ' + status.targetVersion}</strong>
       {downloading && <div className="update-progress">
         <progress max={100} value={status.progress} aria-label="Прогрес завантаження"/><span>{status.progress}%</span>
       </div>}
       {failed && status.offline && <small>Перевірте підключення до Інтернету.</small>}
     </div>
-    {status.state === 'available' && <button type="button" className="secondary-button" tabIndex={-1}
-      onClick={() => { ui.markNoticeSeen(); onOpenUpdates() }}>Перейти до оновлень</button>}
+    {status.state === 'available' && <button type="button" className="primary-button update-notice-view" tabIndex={-1}
+      onClick={() => { ui.markNoticeSeen(); onOpenUpdates() }}>Переглянути<ArrowRight size={16} aria-hidden="true"/></button>}
     {(failed || ready) && <button type="button" className="secondary-button" tabIndex={-1}
       onClick={ui.openDetails}>Докладніше</button>}
     {!downloading && <button type="button" className="update-notice-close" aria-label="Приховати повідомлення"
