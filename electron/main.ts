@@ -50,7 +50,7 @@ let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
 const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'), () => net.isOnline(),
-  applyTest && localData ? join(localData, 'feed') : undefined)
+  applyTest && localData ? join(localData, 'feed') : undefined, isDev)
 const applyJournal = createApplyJournal(app.getPath('userData'))
 let applyPlan: Awaited<ReturnType<typeof updates.prepareApply>> | undefined
 let activeOperations = 0

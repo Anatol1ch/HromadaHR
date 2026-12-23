@@ -8,6 +8,7 @@ import type { UpdateState, UpdateStatus } from '../../shared/updates.js'
 export const UPDATE_REPOSITORY = 'https://github.com/Anatol1ch/HromadaHR'
 export const UPDATE_PACKAGE = 'local.hromadahr'
 export const UPDATE_CHANNEL = 'win-x64'
+export type UpdateUnavailableReason = Extract<UpdateState, { state: 'unavailable' }>['reason']
 
 export interface UpdateBackend {
   check(): Promise<UpdateInfo | null>
@@ -133,8 +134,10 @@ export class UpdateService {
 
   constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string,
     private lastCheckedAt: string | null = null, private saveCheckedAt: (time: string) => void = () => {},
-    private preparedStore?: PreparedStore) {
-    this.currentState = { state: backend && packagesDirectory && compareStable(current, current) === 0 ? 'idle' : 'unavailable', currentVersion: current }
+    private preparedStore?: PreparedStore, unavailableReason: UpdateUnavailableReason = 'unpackaged') {
+    this.currentState = backend && packagesDirectory && compareStable(current, current) === 0
+      ? { state: 'idle', currentVersion: current }
+      : { state: 'unavailable', currentVersion: current, reason: unavailableReason }
   }
 
   getStatus = (): UpdateStatus => ({ ...this.status, lastCheckedAt: this.lastCheckedAt })

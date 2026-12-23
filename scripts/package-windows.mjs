@@ -11,6 +11,10 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const testVersion = process.argv[2] === '--lifecycle-test-version' ? process.argv[3] : undefined
 const applyTestVersion = process.argv[2] === '--apply-test-version' ? process.argv[3] : undefined
+const applyTestRun = process.env.HROMADAHR_APPLY_TEST_RUN
+if (applyTestRun && (!applyTestVersion || !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,39}$/.test(applyTestRun))) {
+  throw new Error('HROMADAHR_APPLY_TEST_RUN requires --apply-test-version and a short alphanumeric label.')
+}
 if (process.argv.length > 2 && (!(testVersion || applyTestVersion) || process.argv.length !== 4 ||
     !(applyTestVersion ? ['1.0.0', '1.0.1'] : ['0.9.9', '1.0.0', '1.0.1']).includes(testVersion || applyTestVersion))) {
   throw new Error('Use --lifecycle-test-version or --apply-test-version with an allowed test version.')
@@ -20,7 +24,8 @@ if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Win
 if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version)) {
   throw new Error('A stable SemVer version is required.')
 }
-const output = join(root, 'artifacts', applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack', 'win-x64', pkg.version)
+const output = join(root, 'artifacts', applyTestVersion ? 'update-apply-test' : testVersion ? 'lifecycle-test' : 'velopack',
+  ...(applyTestRun ? [applyTestRun] : []), 'win-x64', pkg.version)
 try {
   await stat(output)
   throw new Error('Output already exists. Preserve or move the existing release before packaging.')

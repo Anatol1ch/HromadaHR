@@ -70,7 +70,9 @@ export function registerIpcHandlers(
   const updateVersion = z.string().min(1).max(100)
   const updateBase = { currentVersion: updateVersion, lastCheckedAt: z.iso.datetime().nullable() }
   const updateStatus = z.discriminatedUnion('state', [
-    z.strictObject({ state: z.enum(['unavailable', 'idle', 'checking', 'current']), ...updateBase }),
+      z.strictObject({ state: z.literal('unavailable'), ...updateBase,
+        reason: z.enum(['development', 'unpackaged', 'not-velopack-installation', 'unsupported-platform', 'initialization-failed']) }),
+      z.strictObject({ state: z.enum(['idle', 'checking', 'current']), ...updateBase }),
     z.strictObject({ state: z.literal('available'), ...updateBase, targetVersion: updateVersion, confirmationId: z.uuid(), notes: z.string().max(12000) }),
     z.strictObject({ state: z.literal('downloading'), ...updateBase, targetVersion: updateVersion, progress: z.number().int().min(0).max(100) }),
     z.strictObject({ state: z.literal('ready'), ...updateBase, targetVersion: updateVersion, applyId: z.uuid() }),

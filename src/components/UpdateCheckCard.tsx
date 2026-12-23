@@ -23,7 +23,14 @@ export function UpdateCheckCard() {
               : status?.state === 'error'
                 ? { tone: status.code === 'OFFLINE' ? 'warning' : 'error', title: status.code === 'OFFLINE' ? 'Немає з’єднання з Інтернетом' : 'Не вдалося перевірити оновлення', detail: 'Спробуйте перевірити ще раз пізніше.', Icon: status.code === 'OFFLINE' ? CloudOff : CircleAlert }
                 : status?.state === 'unavailable'
-                  ? { tone: 'neutral', title: 'Перевірка недоступна', detail: 'Перевірка доступна у встановленій версії HromadaHR.', Icon: CloudOff }
+                  ? { tone: status.reason === 'initialization-failed' ? 'error' : 'neutral',
+                    title: status.reason === 'initialization-failed' ? 'Не вдалося запустити перевірку оновлень' : 'Перевірка недоступна',
+                    detail: status.reason === 'development' ? 'Застосунок запущено в режимі розробки. Для перевірки запустіть установлену версію HromadaHR.'
+                      : status.reason === 'unpackaged' ? 'Цю збірку не встановлено через Velopack. Установіть її за допомогою Setup HromadaHR.'
+                        : status.reason === 'not-velopack-installation' ? 'Ця копія не розпізнана як інсталяція HromadaHR через Velopack. Запустіть програму з її каталогу встановлення.'
+                          : status.reason === 'unsupported-platform' ? 'Перевірка доступна в установленій версії HromadaHR для Windows x64.'
+                            : 'Не вдалося ініціалізувати Velopack. Перезапустіть HromadaHR. Якщо помилка повториться, зверніться по технічну допомогу.',
+                    Icon: status.reason === 'initialization-failed' ? CircleAlert : CloudOff }
                   : { tone: 'neutral', title: 'Перевірка оновлень', detail: 'Перевірте наявність нової стабільної версії.', Icon: RefreshCw }
   const { Icon } = summary
   return <section className="settings-update-panel" data-tone={summary.tone} aria-label="Перевірка оновлень">

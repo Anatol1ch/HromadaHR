@@ -1,5 +1,6 @@
 export type UpdateState =
-  | { state: 'unavailable' | 'idle' | 'checking' | 'current'; currentVersion: string }
+  | { state: 'unavailable'; currentVersion: string; reason: 'development' | 'unpackaged' | 'not-velopack-installation' | 'unsupported-platform' | 'initialization-failed' }
+  | { state: 'idle' | 'checking' | 'current'; currentVersion: string }
   | { state: 'available'; currentVersion: string; targetVersion: string; confirmationId: string; notes: string }
   | { state: 'downloading'; currentVersion: string; targetVersion: string; progress: number }
   | { state: 'ready'; currentVersion: string; targetVersion: string; applyId: string }

@@ -5,7 +5,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { UpdateService, InvalidUpdateConfirmation, UpdateOffline, validUpdate, compareStable } from '../dist-electron/electron/updates/service.js'
-import { confirmEmptyGitHubCheck } from '../dist-electron/electron/updates/velopack.js'
+import { confirmEmptyGitHubCheck, createProductionUpdates } from '../dist-electron/electron/updates/velopack.js'
 import { finalizeUpdate } from '../dist-electron/electron/updates/finalize.js'
 import { createApplyJournal } from '../dist-electron/electron/updates/journal.js'
 
@@ -31,6 +31,12 @@ test('updates require a newer stable verified package and a current confirmation
   }, dir, null, time => { savedAt = time }, store)
   const unsubscribe = service.onChanged(status => changes.push(status))
   try {
+    assert.equal(createProductionUpdates('1.0.0', false, dir, () => true, undefined, true).getStatus().reason, 'development')
+    assert.equal(createProductionUpdates('1.0.0', false, dir).getStatus().reason, 'unpackaged')
+    for (const reason of ['development', 'unpackaged', 'not-velopack-installation', 'unsupported-platform', 'initialization-failed']) {
+      assert.deepEqual(new UpdateService('1.0.0', undefined, undefined, null, () => {}, undefined, reason).getStatus(),
+        { state: 'unavailable', currentVersion: '1.0.0', lastCheckedAt: null, reason })
+    }
     assert.equal(compareStable('1.0.0-beta', '1.0.0'), null)
     assert.equal(validUpdate(info, '1.0.1'), false)
     assert.equal(validUpdate({ ...info, IsDowngrade: true }, '1.0.0'), false)

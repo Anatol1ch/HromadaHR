@@ -70,15 +70,22 @@ function preparedStorage(userData: string) {
 
 // Only installed Windows builds may use the production source. No renderer
 // argument can change the repository, channel, package path or version policy.
-export function createProductionUpdates(version: string, packaged: boolean, userData: string, isOnline: () => boolean = () => true, testFeed?: string) {
-  if (!packaged || process.platform !== 'win32' || process.arch !== 'x64') return new UpdateService(version)
+export function createProductionUpdates(version: string, packaged: boolean, userData: string, isOnline: () => boolean = () => true,
+  testFeed?: string, development = false) {
+  const unavailable = (reason: import('./service.js').UpdateUnavailableReason) => new UpdateService(version, undefined, undefined, null, () => {}, undefined, reason)
+  if (!packaged) return unavailable(development ? 'development' : 'unpackaged')
+  if (process.platform !== 'win32' || process.arch !== 'x64') return unavailable('unsupported-platform')
   try {
     const current = dirname(process.execPath), root = dirname(current)
-    if (basename(current).toLowerCase() !== 'current' || basename(root).toLowerCase() !== UPDATE_PACKAGE) return new UpdateService(version)
+    // Velopack always launches versioned payloads from `current`, including
+    // Setup.exe --installto paths whose parent directory has an arbitrary name.
+    if (basename(current).toLowerCase() !== 'current') return unavailable('unpackaged')
     const manager = new UpdateManager(testFeed ? new FileSource(testFeed) : new GithubSource(UPDATE_REPOSITORY, undefined, false), {
       AllowVersionDowngrade: false, ExplicitChannel: UPDATE_CHANNEL, MaximumDeltasBeforeFallback: 10,
     })
-    if (manager.isPortable() || manager.getAppId() !== UPDATE_PACKAGE || manager.getCurrentVersion() !== version) return new UpdateService(version)
+    if (manager.isPortable() || manager.getAppId() !== UPDATE_PACKAGE || manager.getCurrentVersion() !== version) {
+      return unavailable('not-velopack-installation')
+    }
     const time = checkTimeStorage(userData)
     return new UpdateService(version, {
       check: async () => {
@@ -101,6 +108,6 @@ export function createProductionUpdates(version: string, packaged: boolean, user
     }, join(root, 'packages'), time.last, time.save, preparedStorage(userData))
   } catch {
     // A missing or damaged installation must not prevent local HR work.
-    return new UpdateService(version)
+    return unavailable('initialization-failed')
   }
 }

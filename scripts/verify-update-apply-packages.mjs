@@ -8,7 +8,9 @@ import { FileSource, UpdateManager } from 'velopack'
 import { UpdateService } from '../dist-electron/electron/updates/service.js'
 
 if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Windows x64 required')
-const source = resolve('artifacts/update-apply-test/win-x64')
+const run = process.argv[2]
+if (run && !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,39}$/.test(run)) throw Error('Invalid test package label')
+const source = resolve('artifacts', 'update-apply-test', ...(run ? [run] : []), 'win-x64')
 const lab = await mkdtemp(join(tmpdir(), 'hr-apply-verify-'))
 const root = join(lab, 'mock'), feed = join(lab, 'feed'), packages = join(root, 'packages'), current = join(root, 'current')
 const name = (version, kind) => `local.hromadahr-${version}-win-x64-${kind}.nupkg`

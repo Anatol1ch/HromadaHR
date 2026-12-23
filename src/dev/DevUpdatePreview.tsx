@@ -31,6 +31,7 @@ function makeStatus(scenario: Scenario, progress = 35, currentVersion = '1.0.0')
     case 'download-offline': return { ...target, state: 'download-error', confirmationId, offline: true }
     case 'offline': return { ...base, state: 'error', code: 'OFFLINE' }
     case 'error': return { ...base, state: 'error', code: 'CHECK_FAILED' }
+    case 'unavailable': return { ...base, state: 'unavailable', reason: 'development' }
     default: return { ...base, state: scenario }
   }
 }
