@@ -6,7 +6,7 @@ import { openContact } from './contacts.js'
 import { PersonnelService } from './personnel/service.js'
 import { SeniorityRanksService } from './seniority-ranks/service.js'
 import { LeaveService } from './leave/service.js'
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { registerIpcHandlers } from './ipc.js'
@@ -42,7 +42,12 @@ if (hasLock && !isDev && process.platform === 'win32') {
 let mainWindow: BrowserWindow | null = null
 const zoom = new ZoomController(join(app.getPath('userData'), 'interface-settings.json'), () => mainWindow?.webContents ?? null)
 const storage = new Storage()
-const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'))
+const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'), () => net.isOnline())
+updates.onChanged(status => {
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send('updates:changed', status)
+  }
+})
 const backups = new BackupService(storage)
 let closing = false
 let exitRequested = false

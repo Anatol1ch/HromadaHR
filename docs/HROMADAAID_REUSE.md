@@ -513,3 +513,7 @@ Read-only перевірено `src/components/Skeleton.tsx` HromadaAID на SHA
 ## 14.9 — Підтвердження
 
 Джерело read-only `src/components/ConfirmDialog.tsx`, SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Перевірено блокування повторної дії та обробку помилок. Збережено наявний діалог скасування HR як основу композиції, з локальним захистом операцій і чинними компонентами.
+
+## 15.5.2–15.5.4 — Оновлення
+
+HromadaAID src/SettingsPage.tsx, src/components/ClientUpdateGate.tsx, src/components/ReleaseUpdateDetails.tsx перевірено read-only на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Представлення версій, опису й прогресу адаптовано до компонентів HR. Серверний шлюз, обов’язкове блокування та застосування не переносилися. Реалізовано повідомлення, картку й dev-only сценарії.

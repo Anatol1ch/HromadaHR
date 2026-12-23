@@ -1213,3 +1213,7 @@ Read-only перевірено HromadaAID `src/SettingsPage.tsx`, `src/component
 ## 14.9 — Підтвердження відпусток
 
 Read-only перевірено HromadaAID `src/components/ConfirmDialog.tsx` на SHA `364f547200ebd63f9a2fe6592fae0768e77e9eb9`. Використано локальну композицію підтвердження скасування HromadaHR зі спільними Modal, InfoSection та AsyncActionButton; додатковий діалог AID не переносився.
+
+## 15.5.2–15.5.4 — UI оновлень
+
+Read-only перевірено HromadaAID src/SettingsPage.tsx, src/components/ClientUpdateGate.tsx та src/components/ReleaseUpdateDetails.tsx на SHA 364f547200ebd63f9a2fe6592fae0768e77e9eb9. Використано підхід до представлення версій, опису та прогресу. Обов’язковий серверний шлюз і блокувальний діалог не переносилися. HR використовує власні Modal, ReleaseNotes, картку й семантичні токени. Повідомлення неблокувальне, застосування відкладено.

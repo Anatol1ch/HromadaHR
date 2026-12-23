@@ -10,6 +10,11 @@ async function call<C extends keyof IpcOperations>(channel: C, ...args: IpcOpera
 
 const api: HromadaHRApi = {
   updates: {
+    onChanged: listener => {
+      const handler = (_event: Electron.IpcRendererEvent, status: import('../shared/updates.js').UpdateStatus) => listener(status)
+      ipcRenderer.on('updates:changed', handler)
+      return () => { ipcRenderer.removeListener('updates:changed', handler) }
+    },
     getStatus: () => call(ipcChannels.updatesGetStatus),
     check: () => call(ipcChannels.updatesCheck),
     download: id => call(ipcChannels.updatesDownload, id),

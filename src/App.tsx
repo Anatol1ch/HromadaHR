@@ -14,6 +14,8 @@ import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompa
 import communityCoat from '../assets/community-coat.png'
 import type { StorageStatus } from '../shared/ipc'
 import RecoveryScreen from './components/RecoveryScreen'
+import UpdateRoot from './updates/UpdateRoot'
+import { UpdateNotice, UpdateDetails } from './components/UpdateNotice'
 
 const PersonnelControlOverview = deferredView(() => import('./components/personnel-control/PersonnelControlOverview'))
 const EmployeesWorkspace = deferredView(() => import('./components/employees/EmployeesWorkspace'))
@@ -90,6 +92,10 @@ function HomePage({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
 }
 
 export default function App() {
+  return <UpdateRoot><AppContent/></UpdateRoot>
+}
+
+function AppContent() {
   const [active, setActive] = useState<SectionId>('home')
   const [preferredCompact, setPreferredCompact] = useState(() => readCompactSidebar({ getItem: key => window.localStorage.getItem(key) }))
   const [narrowViewport, setNarrowViewport] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
@@ -216,6 +222,7 @@ export default function App() {
       </header>
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
+        <UpdateNotice/>
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace loadingView={<WorkspaceSkeleton kind="employees"/>} onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
@@ -235,5 +242,6 @@ export default function App() {
       headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
       <HelpDialog loadingView={<ModalSkeleton kind="help"/>} onUnavailable={()=>setHelpOpen(false)}/>
     </Modal>}
+    <UpdateDetails/>
   </div>
 }

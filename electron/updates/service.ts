@@ -89,7 +89,25 @@ async function isPackageArchive(directory: string, asset: VelopackAsset) {
 }
 
 export class UpdateService {
-  private status: UpdateState
+  private listeners = new Set<(status: UpdateStatus) => void>()
+  private notificationPending = false
+  private currentState: UpdateState
+  private get status() { return this.currentState }
+  private set status(value: UpdateState) {
+    this.currentState = value
+    if (this.notificationPending) return
+    this.notificationPending = true
+    queueMicrotask(() => {
+      this.notificationPending = false
+      for (const listener of this.listeners) {
+        try { listener(this.getStatus()) } catch { /* A closed window cannot interrupt updates. */ }
+      }
+    })
+  }
+  onChanged = (listener: (status: UpdateStatus) => void) => {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
   private candidate?: UpdateInfo
   private checking?: Promise<UpdateStatus>
   private nativeCheck?: Promise<UpdateInfo | null>
@@ -97,13 +115,13 @@ export class UpdateService {
 
   constructor(private current: string, private backend?: UpdateBackend, private packagesDirectory?: string,
     private lastCheckedAt: string | null = null, private saveCheckedAt: (time: string) => void = () => {}) {
-    this.status = { state: backend && packagesDirectory && compareStable(current, current) === 0 ? 'idle' : 'unavailable', currentVersion: current }
+    this.currentState = { state: backend && packagesDirectory && compareStable(current, current) === 0 ? 'idle' : 'unavailable', currentVersion: current }
   }
 
   getStatus = (): UpdateStatus => ({ ...this.status, lastCheckedAt: this.lastCheckedAt })
 
   check = (): Promise<UpdateStatus> => {
-    if (this.downloading || this.status.state === 'unavailable' || !this.backend) return Promise.resolve(this.getStatus())
+    if (this.downloading || this.status.state === 'unavailable' || this.status.state === 'ready' || !this.backend) return Promise.resolve(this.getStatus())
     if (this.checking) return this.checking
     // GithubSource has no cancellation API. Do not start another native
     // request while a timed-out one is still running.
@@ -126,12 +144,14 @@ export class UpdateService {
         else if (!validUpdate(info, this.current)) this.status = { state: 'error', currentVersion: this.current, code: 'INVALID_RELEASE' }
         else {
           this.candidate = info
-          this.status = { state: 'available', currentVersion: this.current, targetVersion: info.TargetFullRelease.Version, confirmationId: randomUUID() }
+          this.status = { state: 'available', currentVersion: this.current, targetVersion: info.TargetFullRelease.Version,
+            confirmationId: randomUUID(), notes: (info.TargetFullRelease.NotesMarkdown ?? '').slice(0, 12000) }
         }
       } catch (error) {
-        this.status = { state: 'error', currentVersion: this.current, code: error instanceof UpdateFeedUnavailable ? 'RELEASES_UNAVAILABLE' : 'CHECK_FAILED' }
+        this.status = { state: 'error', currentVersion: this.current, code: error instanceof UpdateOffline ? 'OFFLINE' : error instanceof UpdateFeedUnavailable ? 'RELEASES_UNAVAILABLE' : 'CHECK_FAILED' }
       } finally { if (timer) clearTimeout(timer) }
       this.lastCheckedAt = new Date().toISOString()
+      this.status = { ...this.status }
       try { this.saveCheckedAt(this.lastCheckedAt) } catch { /* Check results remain usable without disk access. */ }
       return this.getStatus()
     }).finally(() => { this.checking = undefined })
@@ -141,7 +161,7 @@ export class UpdateService {
 
   download = (confirmationId: string): Promise<UpdateStatus> => {
     if (this.downloading && confirmationId === this.activeConfirmation) return this.downloading
-    if (this.checking || this.status.state !== 'available' || this.status.confirmationId !== confirmationId ||
+    if (this.checking || (this.status.state !== 'available' && this.status.state !== 'download-error') || this.status.confirmationId !== confirmationId ||
         !this.candidate || !this.backend || !this.packagesDirectory || !validUpdate(this.candidate, this.current)) {
       return Promise.reject(new InvalidUpdateConfirmation())
     }
@@ -151,7 +171,8 @@ export class UpdateService {
     this.status = { state: 'downloading', currentVersion: this.current, targetVersion: target.Version, progress: 0 }
     const progress = (percent: number) => {
       if (this.status.state === 'downloading' && Number.isFinite(percent)) {
-        this.status = { ...this.status, progress: Math.max(0, Math.min(100, Math.round(percent))) }
+        const progress = Math.max(0, Math.min(100, Math.round(percent)))
+        if (progress !== this.status.progress) this.status = { ...this.status, progress }
       }
     }
     const task = Promise.resolve().then(async () => {
@@ -168,11 +189,15 @@ export class UpdateService {
           throw new Error('Package verification failed')
         }
         this.status = { state: 'ready', currentVersion: this.current, targetVersion: target.Version }
-      } catch {
-        this.status = { state: 'error', currentVersion: this.current, code: 'DOWNLOAD_FAILED' }
+      } catch (error) {
+        this.status = { state: 'download-error', currentVersion: this.current, targetVersion: target.Version,
+          confirmationId, offline: error instanceof UpdateOffline }
       }
       return this.getStatus()
-    }).finally(() => { this.downloading = undefined; this.activeConfirmation = undefined; this.candidate = undefined })
+    }).finally(() => {
+      this.downloading = undefined; this.activeConfirmation = undefined
+      if (this.status.state === 'ready') this.candidate = undefined
+    })
     this.downloading = task
     return task
   }
@@ -181,3 +206,4 @@ export class UpdateService {
 
 export class InvalidUpdateConfirmation extends Error {}
 export class UpdateFeedUnavailable extends Error {}
+export class UpdateOffline extends Error {}

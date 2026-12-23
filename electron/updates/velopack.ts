@@ -2,7 +2,7 @@ import { dirname, basename, join } from 'node:path'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { GithubSource, UpdateManager } from 'velopack'
-import { compareStable, UpdateFeedUnavailable, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY } from './service.js'
+import { compareStable, UpdateFeedUnavailable, UpdateOffline, UpdateService, UPDATE_CHANNEL, UPDATE_PACKAGE, UPDATE_REPOSITORY } from './service.js'
 
 // GithubSource 1.2.161 can return an empty feed when the feed asset failed
 // to download. Confirm availability before reporting that the app is current.
@@ -51,7 +51,7 @@ function checkTimeStorage(userData: string) {
 
 // Only installed Windows builds may use the production source. No renderer
 // argument can change the repository, channel, package path or version policy.
-export function createProductionUpdates(version: string, packaged: boolean, userData: string) {
+export function createProductionUpdates(version: string, packaged: boolean, userData: string, isOnline: () => boolean = () => true) {
   if (!packaged || process.platform !== 'win32' || process.arch !== 'x64') return new UpdateService(version)
   try {
     const current = dirname(process.execPath), root = dirname(current)
@@ -63,14 +63,21 @@ export function createProductionUpdates(version: string, packaged: boolean, user
     const time = checkTimeStorage(userData)
     return new UpdateService(version, {
       check: async () => {
-        const info = await manager.checkForUpdatesAsync()
-        if (!info) {
-          const versions = await confirmEmptyGitHubCheck()
-          if (versions.some(v => compareStable(v, version) === 1)) throw new Error('Inconsistent release feed')
-        }
-        return info
+        if (!isOnline()) throw new UpdateOffline()
+        try {
+          const info = await manager.checkForUpdatesAsync()
+          if (!info) {
+            const versions = await confirmEmptyGitHubCheck()
+            if (versions.some(v => compareStable(v, version) === 1)) throw new Error('Inconsistent release feed')
+          }
+          return info
+        } catch (error) { if (!isOnline()) throw new UpdateOffline(); throw error }
       },
-      download: (info, progress) => manager.downloadUpdateAsync(info, progress),
+      download: async (info, progress) => {
+        if (!isOnline()) throw new UpdateOffline()
+        try { await manager.downloadUpdateAsync(info, progress) }
+        catch (error) { if (!isOnline()) throw new UpdateOffline(); throw error }
+      },
     }, join(root, 'packages'), time.last, time.save)
   } catch {
     // A missing or damaged installation must not prevent local HR work.

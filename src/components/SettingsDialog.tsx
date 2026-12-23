@@ -7,10 +7,10 @@ import Switch from './Switch'
 import Alert from './Alert'
 import BackupSettings from './BackupSettings'
 import ReleaseHistoryModal from './ReleaseHistoryModal'
-import { LiveUpdateCheck } from './UpdateCheckCard'
+import { UpdateCheckCard } from './UpdateCheckCard'
 
 // Vite removes the preview and its dynamic import from production builds.
-const DevUpdatePreview = import.meta.env.DEV ? lazy(() => import('../dev/DevUpdatePreview')) : null
+const DevUpdateControls = import.meta.env.DEV ? lazy(() => import('../dev/DevUpdatePreview').then(module => ({ default: module.DevUpdateControls }))) : null
 
 const categories = [
   { id: 'general', label: 'Загальні', icon: SlidersHorizontal },
@@ -95,9 +95,8 @@ function AboutSettings() {
       <h3>HromadaHR</h3><p>Автоматизована система кадрового обліку</p>
       <span className="settings-about-version">{version === undefined ? 'Завантаження версії…' : version ? `Версія ${version}` : 'Версія недоступна'}</span>
     </div>
-    {DevUpdatePreview
-      ? <Suspense fallback={null}><DevUpdatePreview version={version ?? null}/></Suspense>
-      : <LiveUpdateCheck/>}
+    <UpdateCheckCard/>
+    {DevUpdateControls && <Suspense fallback={null}><DevUpdateControls/></Suspense>}
     <div className="settings-group settings-about-credits">
       <div className="settings-preference-row"><span className="settings-row-icon"><Code2 size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Розробник</small><strong>Анатолій Мироненко</strong></span></div>
       <div className="settings-preference-row"><span className="settings-row-icon"><Landmark size={19} aria-hidden="true"/></span><span className="settings-row-copy"><small>Створено для потреб</small><strong>Вишнівської селищної територіальної громади</strong><small>Кам’янський район, Дніпропетровська область</small></span></div>

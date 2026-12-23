@@ -69,10 +69,11 @@ export function registerIpcHandlers(
   const updateBase = { currentVersion: updateVersion, lastCheckedAt: z.iso.datetime().nullable() }
   const updateStatus = z.discriminatedUnion('state', [
     z.strictObject({ state: z.enum(['unavailable', 'idle', 'checking', 'current']), ...updateBase }),
-    z.strictObject({ state: z.literal('available'), ...updateBase, targetVersion: updateVersion, confirmationId: z.uuid() }),
+    z.strictObject({ state: z.literal('available'), ...updateBase, targetVersion: updateVersion, confirmationId: z.uuid(), notes: z.string().max(12000) }),
     z.strictObject({ state: z.literal('downloading'), ...updateBase, targetVersion: updateVersion, progress: z.number().int().min(0).max(100) }),
     z.strictObject({ state: z.literal('ready'), ...updateBase, targetVersion: updateVersion }),
-    z.strictObject({ state: z.literal('error'), ...updateBase, code: z.enum(['CHECK_FAILED', 'DOWNLOAD_FAILED', 'INVALID_RELEASE', 'RELEASES_UNAVAILABLE']) }),
+    z.strictObject({ state: z.literal('download-error'), ...updateBase, targetVersion: updateVersion, confirmationId: z.uuid(), offline: z.boolean() }),
+    z.strictObject({ state: z.literal('error'), ...updateBase, code: z.enum(['CHECK_FAILED', 'OFFLINE', 'INVALID_RELEASE', 'RELEASES_UNAVAILABLE']) }),
   ])
   register(ipcChannels.updatesGetStatus, z.tuple([]), updateStatus, () => updates!.getStatus())
   register(ipcChannels.updatesCheck, z.tuple([]), updateStatus, () => updates!.check())
