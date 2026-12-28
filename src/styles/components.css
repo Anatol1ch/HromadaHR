@@ -8,6 +8,10 @@
 .backup-onboarding-row .secondary-button { flex:none; }
 .backup-onboarding-modal .app-modal-footer { flex-wrap:wrap; }
 @media (max-width:520px) { .backup-onboarding-row { align-items:stretch; flex-direction:column; } .backup-onboarding-row .secondary-button { align-self:flex-start; } }
+.backup-setup-reminder { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-4); padding:var(--space-3) var(--space-4); border:1px solid var(--feedback-warning-border); border-radius:var(--radius-control); background:var(--feedback-warning-bg); color:var(--feedback-warning-text); font-size:13px; line-height:1.45; }
+.backup-setup-reminder strong { margin-right:var(--space-1); }
+.backup-setup-reminder .text-button { flex:none; margin:0; padding:var(--space-1) 0; }
+@media (max-width:600px) { .backup-setup-reminder { align-items:flex-start; flex-direction:column; } }
 /* Shared HromadaHR binary switch, matching the approved employee-form control. */
 .ui-switch { appearance:none; display:inline-grid; place-items:center start; flex:none; width:40px; height:24px; min-height:24px; margin:0; padding:0; border:1px solid var(--border-standard); border-radius:999px; background:var(--surface-disabled); cursor:pointer; transition:background-color var(--motion-duration-fast),border-color var(--motion-duration-fast); }
 .ui-switch::before { content:''; width:16px; height:16px; margin:3px; border-radius:50%; background:var(--surface-card); transition:transform var(--motion-duration-fast); }

@@ -142,7 +142,7 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
   onBusyChange: (busy: boolean) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
-  initialSection?: 'general' | 'updates'
+  initialSection?: 'general' | 'backup' | 'updates'
 }) {
   const [section, setSection] = useState<Section>(initialSection)
   const [backupVisited, setBackupVisited] = useState(false)

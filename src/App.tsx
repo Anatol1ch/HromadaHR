@@ -106,12 +106,14 @@ function AppContent() {
   const intentSequence=useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsSection, setSettingsSection] = useState<'general' | 'updates'>('general')
+  const [settingsSection, setSettingsSection] = useState<'general' | 'backup' | 'updates'>('general')
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [restored, setRestored] = useState(false)
   const [backupOnboarding, setBackupOnboarding] = useState(false)
   const [backupStatus, setBackupStatus] = useState<import('../shared/backup').BackupStatus | null>(null)
-  const backupOnboardingChecked = useRef(false)
+  const [backupOnboardingResolved, setBackupOnboardingResolved] = useState(() => {
+    try { return window.localStorage.getItem('hromadahr.backup-onboarding-resolved') === 'true' } catch { return false }
+  })
   const navigationGuard = useRef<NavigationGuard>(proceed => proceed())
   function navigate(id: SectionId) {
     if (id === active) {
@@ -170,12 +172,33 @@ function AppContent() {
   const sidebarToggleLabel = getSidebarToggleLabel(preferredCompact, narrowViewport)
 
   useEffect(() => {
-    if (!startupReady || storage.state !== 'ready' || backupOnboardingChecked.current) return
-    backupOnboardingChecked.current = true
-    void window.hromadaHR.backup.getStatus().then(result => {
-      if (result.ok && result.data.targets.some(target => !target.path)) { setBackupStatus(result.data); setBackupOnboarding(true) }
-    }).catch(() => undefined)
-  }, [startupReady, storage.state])
+    if (!startupReady || storage.state !== 'ready') return
+    let active = true
+    let pending = false
+    const refresh = async () => {
+      if (pending) return
+      pending = true
+      try {
+        const result = await window.hromadaHR.backup.getStatus()
+        if (!active || !result.ok) return
+        setBackupStatus(result.data)
+        const incomplete = result.data.targets.some(target => !target.path)
+        if (!incomplete && !backupOnboardingResolved) resolveBackupOnboarding()
+        else if (incomplete && !backupOnboardingResolved) setBackupOnboarding(true)
+      } catch { /* Keep the last confirmed configuration state. */ }
+      finally { pending = false }
+    }
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 5000)
+    return () => { active = false; clearInterval(timer) }
+  }, [startupReady, storage.state, backupOnboardingResolved])
+
+  function resolveBackupOnboarding() {
+    try { window.localStorage.setItem('hromadahr.backup-onboarding-resolved', 'true') } catch { /* Session still remains dismissed. */ }
+    setBackupOnboardingResolved(true)
+    setBackupOnboarding(false)
+  }
+  function openBackupSettings() { setSettingsSection('backup'); setSettingsOpen(true) }
 
   if (storage.state === 'error' || storage.state === 'closed') return <RecoveryScreen status={storage} />
   if (!startupReady) return <StartupScreen />
@@ -236,6 +259,10 @@ function AppContent() {
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
         <UpdateNotice onOpenUpdates={() => { setSettingsSection('updates'); setSettingsOpen(true) }}/>
+        {backupStatus?.targets.some(target => !target.path) && <div className="backup-setup-reminder" role="status">
+          <span><strong>Резервне копіювання не налаштоване повністю.</strong> Вкажіть обидва місця збереження, щоб увімкнути автоматичне резервування.</span>
+          <button type="button" className="text-button" onClick={openBackupSettings}>Відкрити налаштування</button>
+        </div>}
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace loadingView={<WorkspaceSkeleton kind="employees"/>} onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?
@@ -255,7 +282,7 @@ function AppContent() {
       headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
       <HelpDialog loadingView={<ModalSkeleton kind="help"/>} onUnavailable={()=>setHelpOpen(false)}/>
     </Modal>}
-    {backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={() => setBackupOnboarding(false)} />}
+    {backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={resolveBackupOnboarding} />}
     <UpdateDetails/>
   </div>
 }
