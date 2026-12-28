@@ -1,61 +1,133 @@
 <div align="center">
-  <img src="assets/hromadahr.svg" width="76" alt="Логотип HromadaHR">
+
+  <img src="assets/hromadahr.svg" alt="HromadaHR" width="96">
+
   <h1>HromadaHR</h1>
-  <p>Кадровий облік для органів місцевого самоврядування</p>
+
+  <p><strong>Кадровий облік для органів місцевого самоврядування України</strong></p>
+
   <p>
-    <a href="https://github.com/Anatol1ch/HromadaHR/releases/latest"><img src="https://img.shields.io/badge/версія-1.0.0-6F5AA5" alt="Версія 1.0.0"></a>
-    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-6F5AA5" alt="Windows 10 та 11">
-    <img src="https://img.shields.io/badge/x64-64--bit-6F5AA5" alt="64-бітна архітектура x64">
+    <a href="https://github.com/Anatol1ch/HromadaHR/releases/latest"><img src="https://img.shields.io/github/v/release/Anatol1ch/HromadaHR?label=Версія&color=6F5AA5&style=flat-square" alt="Остання стабільна версія"></a>
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square" alt="Windows 10 або Windows 11">
+    <img src="https://img.shields.io/badge/Архітектура-x64-6F5AA5?style=flat-square" alt="Архітектура x64">
+    <img src="https://img.shields.io/badge/Робота-локально-6F5AA5?style=flat-square" alt="Локальна робота">
   </p>
-  <p><a href="https://github.com/Anatol1ch/HromadaHR/releases/latest"><strong>Завантажити останню версію</strong></a></p>
+
+  <p><a href="https://github.com/Anatol1ch/HromadaHR/releases/latest"><img src="https://img.shields.io/badge/Завантажити-HromadaHR-6F5AA5?style=for-the-badge&logo=github&logoColor=white" alt="Завантажити HromadaHR"></a></p>
+
+  <p>
+    <a href="#можливості">Можливості</a> ·
+    <a href="#інтерфейс">Інтерфейс</a> ·
+    <a href="#встановлення">Встановлення</a> ·
+    <a href="#технології">Технології</a> ·
+    <a href="#документація-та-підтримка">Документація й підтримка</a> ·
+    <a href="#авторство">Авторство</a>
+  </p>
+
 </div>
+
+---
 
 ## Про HromadaHR
 
-HromadaHR — настільний застосунок для щоденної роботи кадрової служби громади. Він об’єднує кадрові відомості, реєстри та нагадування в одному робочому просторі й працює з локальною базою даних на комп’ютері користувача.
+**HromadaHR** — настільний застосунок для щоденної роботи кадрової служби громади. Він об’єднує кадрові відомості, реєстри й нагадування в одному робочому просторі та працює з локальною базою даних на комп’ютері користувача. Окремий сервер не потрібен.
 
-## Основні можливості
+## Можливості
 
-- Реєстр працівників і особові картки.
-- Облік стажу, надбавок і рангів.
-- Реєстрація відпусток та облік залишків.
-- Кадровий контроль і нагадування.
-- Реєстр кадрових документів.
-- Довідники підрозділів і посад.
-- Резервне копіювання та відновлення.
-- Перевірка й встановлення оновлень у застосунку.
+| Модуль | Що доступно |
+| :--- | :--- |
+| **Працівники** | Реєстр і особові картки працівників |
+| **Відпустки** | Облік відпусток, підтверджених залишків і використання |
+| **Стаж, надбавки та ранги** | Облік відомостей і перегляд кадрових контрольних дат |
+| **Кадровий контроль** | Нагадування про контрольні події |
+| **Кадрові документи** | Реєстр кадрових документів |
+| **Довідники** | Підрозділи та посади |
+| **Резервування** | Резервні копії у двох налаштовуваних місцях, перевірка цілісності та відновлення |
+| **Оновлення** | Перевірка, завантаження й застосування оновлення з підтвердженням користувача |
 
 ## Інтерфейс
 
 <table>
   <tr>
-    <td><a href="docs/images/screenshots/home.png"><img src="docs/images/screenshots/home.png" alt="Головна сторінка HromadaHR" width="100%"></a></td>
-    <td><a href="docs/images/screenshots/overview.png"><img src="docs/images/screenshots/overview.png" alt="Розділ кадрового огляду" width="100%"></a></td>
+    <td width="50%" align="center">
+      <a href="docs/images/screenshots/home.png"><img src="docs/images/screenshots/home.png" alt="Головна сторінка HromadaHR" width="100%"></a>
+      <p><strong>Головна сторінка</strong></p>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/images/screenshots/overview.png"><img src="docs/images/screenshots/overview.png" alt="Кадровий огляд" width="100%"></a>
+      <p><strong>Кадровий огляд</strong></p>
+    </td>
   </tr>
   <tr>
-    <td><a href="docs/images/screenshots/employees.png"><img src="docs/images/screenshots/employees.png" alt="Реєстр працівників" width="100%"></a></td>
-    <td><a href="docs/images/screenshots/registers.png"><img src="docs/images/screenshots/registers.png" alt="Реєстри відпусток і кадрових документів" width="100%"></a></td>
+    <td width="50%" align="center">
+      <a href="docs/images/screenshots/employees.png"><img src="docs/images/screenshots/employees.png" alt="Реєстр працівників" width="100%"></a>
+      <p><strong>Реєстр працівників</strong></p>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/images/screenshots/registers.png"><img src="docs/images/screenshots/registers.png" alt="Кадрові реєстри" width="100%"></a>
+      <p><strong>Кадрові реєстри</strong></p>
+    </td>
   </tr>
 </table>
 
-Скриншоти показують справжній інтерфейс із синтетичними даними. Натисніть на зображення, щоб відкрити його в повному розмірі.
+<p align="center"><sub>Справжні скриншоти застосунку із синтетичними даними. Натисніть зображення, щоб відкрити його у повному розмірі.</sub></p>
 
 ## Встановлення
 
-Потрібна **64-бітна Windows 10 або Windows 11**.
+Потрібна **Windows 10 або Windows 11, x64**.
 
 1. Відкрийте [останній офіційний випуск](https://github.com/Anatol1ch/HromadaHR/releases/latest).
-2. У вкладенні випуску завантажте Windows x64 файл Setup та запустіть його.
+2. Завантажте Windows x64 файл Setup та запустіть його.
 3. Завершіть встановлення й відкрийте HromadaHR.
 
-Кадрова база зберігається локально у профілі Windows. Вбудованого шифрування бази немає. Інші відомі обмеження наведено в [документації](docs/RELEASE-GAPS.md).
+Для звичайної роботи інтернет не потрібен. Підключення потрібне, щоб перевірити й завантажити оновлення. Резервні копії можна налаштувати у двох місцях.
+
+## Зберігання даних
+
+Кадрова база зберігається локально у профілі Windows. У бази SQLite немає вбудованого шифрування, тому обмежуйте доступ до Windows-профілю та резервних копій засобами операційної системи й організаційними правилами. Інші відомі обмеження — у [технічній документації](docs/RELEASE-GAPS.md).
 
 ## Технології
 
-**Electron** · **React** · **TypeScript** · **Vite** · **SQLite** · **Velopack**
+<div align="center">
+
+![Electron](https://img.shields.io/badge/Electron-1B1C26?style=for-the-badge&logo=electron&logoColor=9FEAF9)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Velopack](https://img.shields.io/badge/Velopack-6F5AA5?style=for-the-badge)
+
+</div>
+
+## Документація та підтримка
+
+- [Офіційні випуски та історія змін](https://github.com/Anatol1ch/HromadaHR/releases)
+- [GitHub Issues — повідомити про проблему або запропонувати покращення](https://github.com/Anatol1ch/HromadaHR/issues)
+- [Технічна архітектура](docs/ARCHITECTURE.md)
+- [Встановлення та оновлення](docs/VELOPACK-15.7.md)
+- [Відомі обмеження](docs/RELEASE-GAPS.md)
 
 ## Авторство
 
-Розробник — **Анатолій Мироненко**. Створено для потреб **Вишнівської селищної територіальної громади**, Кам’янський район, Дніпропетровська область.
+<table>
+  <tr>
+    <td width="100" align="center">
+      <a href="https://github.com/Anatol1ch">
+        <img src="https://github.com/Anatol1ch.png?size=120" width="80" alt="Профіль Анатолія Мироненка на GitHub">
+      </a>
+    </td>
+    <td>
+      <strong>Анатолій Мироненко</strong><br>
+      Автор і розробник HromadaHR<br>
+      <a href="https://github.com/Anatol1ch">@Anatol1ch</a>
+    </td>
+  </tr>
+</table>
 
-<p align="center"><a href="docs/VELOPACK-15.7.md">Документація постачання</a> · <a href="docs/ARCHITECTURE.md">Технічна документація</a></p>
+Створено для потреб **Вишнівської селищної територіальної громади**, Кам’янський район, Дніпропетровська область, Україна.
+
+<div align="center">
+  <img src="assets/hromadahr.svg" width="36" alt="HromadaHR">
+  <br>
+  <strong>HromadaHR</strong>
+</div>
