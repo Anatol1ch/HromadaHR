@@ -17,6 +17,7 @@ import RecoveryScreen from './components/RecoveryScreen'
 import UpdateRoot from './updates/UpdateRoot'
 import { UpdateNotice, UpdateDetails } from './components/UpdateNotice'
 import BackupOnboarding from './components/BackupOnboarding'
+import Alert from './components/Alert'
 
 const PersonnelControlOverview = deferredView(() => import('./components/personnel-control/PersonnelControlOverview'))
 const EmployeesWorkspace = deferredView(() => import('./components/employees/EmployeesWorkspace'))
@@ -250,10 +251,11 @@ function AppContent() {
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
         <UpdateNotice onOpenUpdates={() => { setSettingsSection('updates'); setSettingsOpen(true) }}/>
-        {!backupOnboarding && backupStatus?.targets.some(target => !target.path) && <div className="backup-setup-reminder" role="status">
-          <span><strong>Резервне копіювання не налаштоване повністю.</strong> Вкажіть обидва місця збереження, щоб увімкнути автоматичне резервування.</span>
-          <button type="button" className="text-button" onClick={openBackupSettings}>Відкрити налаштування</button>
-        </div>}
+        {!backupOnboarding && backupStatus?.targets.some(target => !target.path) && <Alert variant="warning" role="status" className="backup-setup-reminder"
+          action={<button type="button" className="secondary-button" onClick={openBackupSettings}>Налаштувати</button>}>
+          <strong>Резервне копіювання не налаштовано</strong>
+          <span>Виберіть обидва місця зберігання резервних копій</span>
+        </Alert>}
         {restored ? <p role="status">Дані відновлено. Перезавантаження інтерфейсу…</p> : active === 'home' ? <HomePage onNavigate={navigate} /> : active === 'employees' ?
           <EmployeesWorkspace loadingView={<WorkspaceSkeleton kind="employees"/>} onUnavailable={()=>navigate('home')} initialIntent={employeeIntent} onIntentHandled={()=>setEmployeeIntent(undefined)} navigationGuard={navigationGuard}
             profileReturnRequest={returnToEmployeeRegistry} onProfileContextChange={setEmployeeProfileLabel} onReturnToRegistry={returnToRegistry}/> : active === 'documents' ?

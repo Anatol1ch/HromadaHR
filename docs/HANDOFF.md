@@ -29,7 +29,7 @@ HromadaHR **1.0.0** — локальний Windows-застосунок для �
 
 - `pnpm dev:backup-onboarding` запускає поточний тестовий профіль. Його ID зберігається в `%LOCALAPPDATA%\HromadaHR-backup-onboarding\current-profile.txt`; наступні запуски використовують той самий стан.
 - `pnpm dev:backup-onboarding:fresh` створює новий профіль, робить його поточним і нічого не видаляє з попередніх профілів.
-- Для активного `<profile-id>` SQLite та тестові теки: `%LOCALAPPDATA%\HromadaHR-backup-onboarding\profiles\<profile-id>\data\hromadahr.db` і `...\backups\primary`, `...\backups\reserve`. У діалозі вибору оберіть `primary` для основного місця, `reserve` для другого; реальні копії з'являться у вкладених `HromadaHR-Backups` і `HromadaHR-Backups-Reserve`.
+- Для активного `<profile-id>` SQLite та тестові теки: `%LOCALAPPDATA%\HromadaHR-backup-onboarding\profiles\<profile-id>\data\hromadahr.db` і `...\backups\primary`, `...\backups\reserve`. Діалог вибору одразу відкриває відповідну теку `primary` або `reserve`; реальні копії з'являться у вкладених `HromadaHR-Backups` і `HromadaHR-Backups-Reserve`. У тестовому режимі інші шляхи відхиляються з окремим поясненням.
 - Electron settings/session/logs/crash dumps: `%APPDATA%\HromadaHR-backup-onboarding\profiles\<profile-id>`. Фізично обидва тестові місця на одному комп'ютерному носії, тому попередження про спільний том очікуване.
 
 - [ ] Відкласти неповне початкове налаштування та перезапустити застосунок: модальне вікно не повторюється, нагадування лишається.

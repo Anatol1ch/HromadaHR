@@ -1,6 +1,7 @@
 import { dialog, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { join } from 'node:path'
 import { realpathSync } from 'node:fs'
 import type { BackupSlot } from '../../shared/backup.js'
 import type { BackupService } from './service.js'
@@ -58,12 +59,16 @@ export class BackupController {
     let root: string, selected: string
     try { root = realpathSync.native(this.allowedBackupRoot); selected = realpathSync.native(path) }
     catch { throw new BackupError('INVALID_SELECTION') }
-    if (!isWithinBackupRoot(root, selected)) throw new BackupError('INVALID_SELECTION')
+    if (!isWithinBackupRoot(root, selected)) throw new BackupError('TEST_PROFILE_PATH_REQUIRED')
   }
   chooseFolder = async (slot: BackupSlot) => {
     const status = await this.service.chooseFolder(slot, async () => {
       const window = this.window(), generation = this.generation
-      const result = await dialog.showOpenDialog(window, { title: `Тека резервування ${slot}`, properties: ['openDirectory', 'dontAddToRecent'] })
+      const result = await dialog.showOpenDialog(window, {
+        title: `Тека резервування ${slot}`,
+        ...(this.allowedBackupRoot ? { defaultPath: join(this.allowedBackupRoot, slot === 1 ? 'primary' : 'reserve') } : {}),
+        properties: ['openDirectory', 'dontAddToRecent'],
+      })
       this.check(window, generation)
       const selected = result.canceled ? null : result.filePaths[0] ?? null
       if (selected) this.checkBackupPath(selected)

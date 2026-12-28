@@ -37,7 +37,7 @@ const storageStatus = z.union([
   ]) }),
 ]) satisfies z.ZodType<StorageStatus>
 
-const backupError = z.enum(['BUSY', 'NOT_CONFIGURED', 'INVALID_FOLDERS', 'FOLDER_UNAVAILABLE', 'CONFIG_SAVE_FAILED', 'INVALID_SELECTION',
+const backupError = z.enum(['BUSY', 'NOT_CONFIGURED', 'INVALID_FOLDERS', 'FOLDER_UNAVAILABLE', 'CONFIG_SAVE_FAILED', 'INVALID_SELECTION', 'TEST_PROFILE_PATH_REQUIRED',
   'INVALID_BACKUP', 'UNSUPPORTED_SCHEMA', 'BACKUP_FAILED', 'RESTORE_FAILED', 'RECOVERY_REQUIRED', 'CANCELLED', 'STORAGE_UNAVAILABLE'])
 const backupTarget = z.strictObject({ slot: z.union([z.literal(1), z.literal(2)]), path: z.string().nullable(), available: z.boolean(),
   autoDay: z.string().nullable(), lastAttempt: z.string().nullable(), lastSuccess: z.string().nullable(),

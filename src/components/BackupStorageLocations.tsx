@@ -12,6 +12,7 @@ const locationMessages: Partial<Record<IpcErrorCode, string>> = {
   FOLDER_UNAVAILABLE: 'Немає доступу до теки або неможливо записати файл.',
   CONFIG_SAVE_FAILED: 'Не вдалося зберегти шлях. Попереднє налаштування залишилося чинним.',
   INVALID_SELECTION: 'Вибір застарів. Виберіть теку або копію ще раз.',
+  TEST_PROFILE_PATH_REQUIRED: 'У режимі ручного приймання виберіть теку всередині ізольованого тестового профілю.',
   STORAGE_UNAVAILABLE: 'Сховище недоступне.',
 }
 

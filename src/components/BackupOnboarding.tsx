@@ -18,9 +18,10 @@ export default function BackupOnboarding({ initialStatus, onClose, onStatusChang
       <button type="button" className="primary-button" disabled={!ready || locationsBusy} onClick={onClose}>Завершити налаштування</button>
     </div>}>
     <div className="backup-onboarding-content">
-      <p>Резервні копії допоможуть відновити кадрові дані в разі несправності. Виберіть два місця збереження, бажано на різних фізичних носіях.</p>
       <BackupStorageLocations status={status} busy={locationsBusy} onBusyChange={setLocationsBusy} onStatusChange={updateStatus}/>
-      {status.sameVolume && <Alert variant="warning">Обидві теки розташовані на одному фізичному носії. Для кращого захисту виберіть носії окремо.</Alert>}
+      {status.sameVolume
+        ? <Alert variant="warning" className="backup-onboarding-recommendation">Обидві теки розташовані на одному фізичному носії. Для кращого захисту виберіть носії окремо.</Alert>
+        : <Alert variant="info" className="backup-onboarding-recommendation">Рекомендуємо зберігати резервні копії на різних фізичних носіях</Alert>}
     </div>
   </Modal>
 }
