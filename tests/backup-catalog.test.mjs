@@ -29,7 +29,7 @@ if (!process.versions.electron) {
   void app.whenReady().then(async () => {
     const { Storage } = await import('../dist-electron/electron/storage/index.js')
     const { BackupService } = await import('../dist-electron/electron/backup/service.js')
-    const { BackupController } = await import('../dist-electron/electron/backup/controller.js')
+    const { BackupController, isWithinBackupRoot } = await import('../dist-electron/electron/backup/controller.js')
     const { registerIpcHandlers } = await import('../dist-electron/electron/ipc.js')
     const { ipcChannels } = await import('../dist-electron/shared/ipc.js')
     const { backupName, metadataPath } = await import('../dist-electron/electron/backup/names.js')
@@ -178,6 +178,35 @@ if (!process.versions.electron) {
         assert.deepEqual(storage.getDatabase().pragma('integrity_check'), [{ integrity_check: 'ok' }])
         assert.deepEqual(storage.getDatabase().pragma('foreign_key_check'), [])
       } finally { dialog.showMessageBox = originalPrompt }
+      const originalOpenDialog = dialog.showOpenDialog
+      const isolatedRoot = join(root, 'isolated-backups'), isolatedParent = join(isolatedRoot, 'primary'), isolatedReserve = join(isolatedRoot, 'reserve')
+      assert.equal(isWithinBackupRoot('C:\\onboarding\\backups', 'D:\\work\\backups'), false)
+      mkdirSync(isolatedParent, { recursive: true }); mkdirSync(isolatedReserve, { recursive: true })
+      let chosenPath, dialogOptions
+      const restricted = new BackupController({
+        chooseFolder: async (_slot, pick) => { chosenPath = await pick(); return null },
+        chooseRestore: pick => pick(),
+        invalidateSelections: () => {},
+      }, () => window, () => {}, undefined, undefined, isolatedRoot)
+      try {
+        dialog.showOpenDialog = async (_window, options) => { dialogOptions = options; return { canceled: false, filePaths: [outside] } }
+        await assert.rejects(restricted.chooseFolder(1), code('TEST_PROFILE_PATH_REQUIRED'))
+        assert.equal(dialogOptions.defaultPath, join(isolatedRoot, 'primary'))
+        await assert.rejects(restricted.chooseRestore(), code('TEST_PROFILE_PATH_REQUIRED'))
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [isolatedParent] })
+        assert.equal(await restricted.chooseFolder(1), null)
+        assert.equal(chosenPath, isolatedParent)
+        dialog.showOpenDialog = async (_window, options) => { dialogOptions = options; return { canceled: false, filePaths: [isolatedReserve] } }
+        assert.equal(await restricted.chooseFolder(2), null)
+        assert.equal(dialogOptions.defaultPath, join(isolatedRoot, 'reserve'))
+        assert.equal(chosenPath, isolatedReserve)
+        let finishDialog
+        dialog.showOpenDialog = () => new Promise(resolve => { finishDialog = resolve })
+        const staleChoice = restricted.chooseFolder(1)
+        restricted.invalidate()
+        finishDialog({ canceled: false, filePaths: [isolatedParent] })
+        await assert.rejects(staleChoice, code('INVALID_SELECTION'))
+      } finally { dialog.showOpenDialog = originalOpenDialog }
       console.log('BACKUP_CATALOG_OK')
     } finally { service?.stop(); service?.invalidateSelections(); storage.close() }
     app.exit(0)

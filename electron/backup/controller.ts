@@ -1,15 +1,24 @@
 import { dialog, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { join } from 'node:path'
+import { realpathSync } from 'node:fs'
 import type { BackupSlot } from '../../shared/backup.js'
 import type { BackupService } from './service.js'
 import { BackupError, directory } from './files.js'
+
+export function isWithinBackupRoot(root: string, selected: string) {
+  const relativePath = relative(resolve(root), resolve(selected))
+  return relativePath !== '' && !isAbsolute(relativePath) && relativePath !== '..' && !relativePath.startsWith(`..${sep}`)
+}
 
 export class BackupController {
   private generation = 0
   constructor(private service: BackupService, private getWindow: () => BrowserWindow | null,
     private onRestored: () => void = () => {},
     private openPath: (path: string) => Promise<string> = path => shell.openPath(path),
-    private showItem: (path: string) => void = path => shell.showItemInFolder(path)) {}
+    private showItem: (path: string) => void = path => shell.showItemInFolder(path),
+    private allowedBackupRoot?: string) {}
   invalidate() { this.generation++; this.service.invalidateSelections() }
   getStatus = () => this.service.getStatus()
   listCopies = () => this.service.listCopies()
@@ -17,6 +26,7 @@ export class BackupController {
   openCopyLocation = async (id: string, slot: BackupSlot): Promise<null> => {
     if (slot !== 1 && slot !== 2) throw new BackupError('INVALID_SELECTION')
     const path = await this.service.copyLocation(id, slot)
+    this.checkBackupPath(path)
     try { this.showItem(path) } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
     return null
   }
@@ -31,6 +41,7 @@ export class BackupController {
     if (!target?.path) throw new BackupError('NOT_CONFIGURED')
     try {
       const path = directory(target.path)
+      this.checkBackupPath(path)
       if (await this.openPath(path)) throw new Error('Open failed')
       return null
     } catch { throw new BackupError('FOLDER_UNAVAILABLE') }
@@ -43,12 +54,25 @@ export class BackupController {
   private check(window: BrowserWindow, generation: number) {
     if (window !== this.getWindow() || window.isDestroyed() || generation !== this.generation) throw new BackupError('INVALID_SELECTION')
   }
+  private checkBackupPath(path: string) {
+    if (!this.allowedBackupRoot) return
+    let root: string, selected: string
+    try { root = realpathSync.native(this.allowedBackupRoot); selected = realpathSync.native(path) }
+    catch { throw new BackupError('INVALID_SELECTION') }
+    if (!isWithinBackupRoot(root, selected)) throw new BackupError('TEST_PROFILE_PATH_REQUIRED')
+  }
   chooseFolder = async (slot: BackupSlot) => {
     const status = await this.service.chooseFolder(slot, async () => {
       const window = this.window(), generation = this.generation
-      const result = await dialog.showOpenDialog(window, { title: `Тека резервування ${slot}`, properties: ['openDirectory', 'dontAddToRecent'] })
+      const result = await dialog.showOpenDialog(window, {
+        title: `Тека резервування ${slot}`,
+        ...(this.allowedBackupRoot ? { defaultPath: join(this.allowedBackupRoot, slot === 1 ? 'primary' : 'reserve') } : {}),
+        properties: ['openDirectory', 'dontAddToRecent'],
+      })
       this.check(window, generation)
-      return result.canceled ? null : result.filePaths[0] ?? null
+      const selected = result.canceled ? null : result.filePaths[0] ?? null
+      if (selected) this.checkBackupPath(selected)
+      return selected
     })
     if (status) setImmediate(() => { void this.service.runAutomatic().catch(() => {}) })
     return status
@@ -58,7 +82,9 @@ export class BackupController {
     const result = await dialog.showOpenDialog(window, { title: 'Виберіть резервну копію HromadaHR',
       properties: ['openFile', 'dontAddToRecent'], filters: [{ name: 'SQLite', extensions: ['db'] }] })
     this.check(window, generation)
-    return result.canceled ? null : result.filePaths[0] ?? null
+    const selected = result.canceled ? null : result.filePaths[0] ?? null
+    if (selected) this.checkBackupPath(selected)
+    return selected
   })
   confirmRestore = async (token: string) => {
     const result = await this.service.confirmRestore(token, async () => {

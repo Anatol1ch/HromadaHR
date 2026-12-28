@@ -8,7 +8,7 @@ import { SeniorityRanksService } from './seniority-ranks/service.js'
 import { LeaveService } from './leave/service.js'
 import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { dirname, join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { registerIpcHandlers } from './ipc.js'
 import { Storage, storagePath } from './storage/index.js'
@@ -25,6 +25,11 @@ if (process.platform === 'win32') app.setAppUserModelId('local.hromadahr')
 
 // Unpackaged built runs also use local files. Only pnpm dev opts into Vite.
 const isDev = !app.isPackaged && process.argv.includes('--dev')
+const backupOnboardingProfile = process.env.HROMADAHR_BACKUP_ONBOARDING_PROFILE
+const isBackupOnboardingTest = isDev && Boolean(backupOnboardingProfile)
+if (backupOnboardingProfile && (!isBackupOnboardingTest || !process.env.LOCALAPPDATA || !/^run-[a-f0-9]{32}$/.test(backupOnboardingProfile))) {
+  throw new Error('Invalid isolated backup onboarding test profile.')
+}
 const directory = dirname(fileURLToPath(import.meta.url))
 // This marker is written only into explicitly requested local test packages.
 const applyTest = app.isPackaged && existsSync(join(directory, 'update-apply-test.json'))
@@ -33,7 +38,20 @@ const localData = applyTest && process.env.LOCALAPPDATA
 const devUrl = 'http://127.0.0.1:5176/'
 const builtFile = join(directory, '../../dist/index.html')
 const iconDirectory = app.isPackaged ? join(process.resourcesPath, 'assets') : join(directory, 'assets')
-app.setPath('userData', join(app.getPath('appData'), applyTest ? 'HromadaHR-update-test' : isDev ? 'HromadaHR-dev' : 'HromadaHR'))
+const backupOnboardingLocalRoot = isBackupOnboardingTest
+  ? join(process.env.LOCALAPPDATA!, 'HromadaHR-backup-onboarding', 'profiles', backupOnboardingProfile!) : undefined
+const backupOnboardingBackupRoot = backupOnboardingLocalRoot ? join(backupOnboardingLocalRoot, 'backups') : undefined
+const userData = isBackupOnboardingTest
+  ? join(app.getPath('appData'), 'HromadaHR-backup-onboarding', 'profiles', backupOnboardingProfile!)
+  : join(app.getPath('appData'), applyTest ? 'HromadaHR-update-test' : isDev ? 'HromadaHR-dev' : 'HromadaHR')
+app.setPath('userData', userData)
+if (backupOnboardingBackupRoot) {
+  app.setPath('sessionData', join(userData, 'session'))
+  app.setPath('logs', join(userData, 'logs'))
+  app.setPath('crashDumps', join(userData, 'crashes'))
+  mkdirSync(join(backupOnboardingBackupRoot, 'primary'), { recursive: true })
+  mkdirSync(join(backupOnboardingBackupRoot, 'reserve'), { recursive: true })
+}
 // Select userData before the lock: development and built profiles are independent.
 const hasLock = app.requestSingleInstanceLock()
 let lifecycleLock: ReturnType<typeof tryAcquireInstallLifecycleLock> = null
@@ -68,10 +86,11 @@ let quitWait: ReturnType<typeof setInterval> | undefined
 let acknowledgeRenderer: () => void
 const rendererMounted = new Promise<void>(resolve => { acknowledgeRenderer = resolve })
 const startBackups = () => { if (!closing && storage.getStatus().state === 'ready') backups.start() }
-const backupController = new BackupController(backups, () => mainWindow, startBackups)
+const backupController = new BackupController(backups, () => mainWindow, startBackups, undefined, undefined, backupOnboardingBackupRoot)
 const startup = createStartup({
   openWindow: createWindow,
-  initializeStorage: () => storage.initializeSafely(() => storagePath(localData, isDev)),
+  initializeStorage: () => storage.initializeSafely(() => backupOnboardingLocalRoot
+    ? join(backupOnboardingLocalRoot, 'data', 'hromadahr.db') : storagePath(localData, isDev)),
   getStatus: () => storage.getStatus(), startBackups, isClosing: () => closing,
 })
 
