@@ -1,4 +1,13 @@
 /* Adapted from HromadaAID 33eca10733caaf73b1a99e75a24ff35e706a0afb src/styles.css. See docs/UI-TRANSFER.md. */
+.backup-onboarding-content { display:grid; gap:var(--space-3); color:var(--color-text-secondary); font-size:13px; line-height:1.5; }
+.backup-onboarding-content > p { margin:0 0 var(--space-1); }
+.backup-onboarding-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); min-width:0; padding:var(--space-3); border:1px solid var(--border-surface); border-radius:var(--radius-control); background:var(--surface-panel); }
+.backup-onboarding-row > div { display:grid; gap:3px; min-width:0; }
+.backup-onboarding-row strong { color:var(--color-text); font-size:13px; }
+.backup-onboarding-row span { overflow-wrap:anywhere; font-size:12px; }
+.backup-onboarding-row .secondary-button { flex:none; }
+.backup-onboarding-modal .app-modal-footer { flex-wrap:wrap; }
+@media (max-width:520px) { .backup-onboarding-row { align-items:stretch; flex-direction:column; } .backup-onboarding-row .secondary-button { align-self:flex-start; } }
 /* Shared HromadaHR binary switch, matching the approved employee-form control. */
 .ui-switch { appearance:none; display:inline-grid; place-items:center start; flex:none; width:40px; height:24px; min-height:24px; margin:0; padding:0; border:1px solid var(--border-standard); border-radius:999px; background:var(--surface-disabled); cursor:pointer; transition:background-color var(--motion-duration-fast),border-color var(--motion-duration-fast); }
 .ui-switch::before { content:''; width:16px; height:16px; margin:3px; border-radius:50%; background:var(--surface-card); transition:transform var(--motion-duration-fast); }

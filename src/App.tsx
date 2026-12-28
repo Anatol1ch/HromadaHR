@@ -16,6 +16,7 @@ import type { StorageStatus } from '../shared/ipc'
 import RecoveryScreen from './components/RecoveryScreen'
 import UpdateRoot from './updates/UpdateRoot'
 import { UpdateNotice, UpdateDetails } from './components/UpdateNotice'
+import BackupOnboarding from './components/BackupOnboarding'
 
 const PersonnelControlOverview = deferredView(() => import('./components/personnel-control/PersonnelControlOverview'))
 const EmployeesWorkspace = deferredView(() => import('./components/employees/EmployeesWorkspace'))
@@ -108,6 +109,9 @@ function AppContent() {
   const [settingsSection, setSettingsSection] = useState<'general' | 'updates'>('general')
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [restored, setRestored] = useState(false)
+  const [backupOnboarding, setBackupOnboarding] = useState(false)
+  const [backupStatus, setBackupStatus] = useState<import('../shared/backup').BackupStatus | null>(null)
+  const backupOnboardingChecked = useRef(false)
   const navigationGuard = useRef<NavigationGuard>(proceed => proceed())
   function navigate(id: SectionId) {
     if (id === active) {
@@ -164,6 +168,14 @@ function AppContent() {
   const current = sections.find(section => section.id === active)!
   const compactSidebar = isCompactSidebar(narrowViewport, preferredCompact)
   const sidebarToggleLabel = getSidebarToggleLabel(preferredCompact, narrowViewport)
+
+  useEffect(() => {
+    if (!startupReady || storage.state !== 'ready' || backupOnboardingChecked.current) return
+    backupOnboardingChecked.current = true
+    void window.hromadaHR.backup.getStatus().then(result => {
+      if (result.ok && result.data.targets.some(target => !target.path)) { setBackupStatus(result.data); setBackupOnboarding(true) }
+    }).catch(() => undefined)
+  }, [startupReady, storage.state])
 
   if (storage.state === 'error' || storage.state === 'closed') return <RecoveryScreen status={storage} />
   if (!startupReady) return <StartupScreen />
@@ -243,6 +255,7 @@ function AppContent() {
       headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
       <HelpDialog loadingView={<ModalSkeleton kind="help"/>} onUnavailable={()=>setHelpOpen(false)}/>
     </Modal>}
+    {backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={() => setBackupOnboarding(false)} />}
     <UpdateDetails/>
   </div>
 }
