@@ -12,6 +12,7 @@ export const bundledReleaseHistory: readonly LocalVersionEntry[] = [
   {
     version: '1.0.3',
     name: 'HromadaHR 1.0.3',
+    publishedAt: '2026-12-28',
     notes: withoutReleaseTitle(notes103),
   },
   {
