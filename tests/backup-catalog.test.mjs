@@ -29,7 +29,7 @@ if (!process.versions.electron) {
   void app.whenReady().then(async () => {
     const { Storage } = await import('../dist-electron/electron/storage/index.js')
     const { BackupService } = await import('../dist-electron/electron/backup/service.js')
-    const { BackupController } = await import('../dist-electron/electron/backup/controller.js')
+    const { BackupController, isWithinBackupRoot } = await import('../dist-electron/electron/backup/controller.js')
     const { registerIpcHandlers } = await import('../dist-electron/electron/ipc.js')
     const { ipcChannels } = await import('../dist-electron/shared/ipc.js')
     const { backupName, metadataPath } = await import('../dist-electron/electron/backup/names.js')
@@ -180,6 +180,7 @@ if (!process.versions.electron) {
       } finally { dialog.showMessageBox = originalPrompt }
       const originalOpenDialog = dialog.showOpenDialog
       const isolatedRoot = join(root, 'isolated-backups'), isolatedParent = join(isolatedRoot, 'primary')
+      assert.equal(isWithinBackupRoot('C:\\onboarding\\backups', 'D:\\work\\backups'), false)
       mkdirSync(isolatedParent, { recursive: true })
       let chosenPath
       const restricted = new BackupController({

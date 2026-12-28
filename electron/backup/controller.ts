@@ -1,10 +1,15 @@
 import { dialog, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { relative, resolve, sep } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { realpathSync } from 'node:fs'
 import type { BackupSlot } from '../../shared/backup.js'
 import type { BackupService } from './service.js'
 import { BackupError, directory } from './files.js'
+
+export function isWithinBackupRoot(root: string, selected: string) {
+  const relativePath = relative(resolve(root), resolve(selected))
+  return relativePath !== '' && !isAbsolute(relativePath) && relativePath !== '..' && !relativePath.startsWith(`..${sep}`)
+}
 
 export class BackupController {
   private generation = 0
@@ -53,10 +58,7 @@ export class BackupController {
     let root: string, selected: string
     try { root = realpathSync.native(this.allowedBackupRoot); selected = realpathSync.native(path) }
     catch { throw new BackupError('INVALID_SELECTION') }
-    const relativePath = relative(resolve(root), resolve(selected))
-    if (relativePath === '..' || relativePath.startsWith(`..${sep}`) || relativePath === '' || relativePath.startsWith(sep)) {
-      throw new BackupError('INVALID_SELECTION')
-    }
+    if (!isWithinBackupRoot(root, selected)) throw new BackupError('INVALID_SELECTION')
   }
   chooseFolder = async (slot: BackupSlot) => {
     const status = await this.service.chooseFolder(slot, async () => {
