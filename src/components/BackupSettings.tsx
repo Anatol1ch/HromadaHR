@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, CalendarClock, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, DatabaseBackup, FileText, Folder, FolderOpen, FolderPlus, HardDrive, Info, LoaderCircle, Pencil, Plus, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { Archive, CalendarClock, ChevronRight, CircleCheck, CircleX, DatabaseBackup, FileText, FolderOpen, HardDrive, Info, Plus, RotateCcw, ShieldAlert, TriangleAlert } from 'lucide-react'
 import type { AvailableBackup, BackupStatus, RestoreSelection } from '../../shared/backup'
 import type { IpcErrorCode, IpcResult } from '../../shared/ipc'
 import { backupOverview } from '../backup/presentation'
@@ -10,26 +10,20 @@ import BackupJournal from './BackupJournal'
 import Modal from './Modal'
 import InfoSection from './InfoSection'
 import { notifySystemToast } from './SystemToastHost'
+import BackupStorageLocations, { backupLocationErrorMessage } from './BackupStorageLocations'
 
 const messages: Partial<Record<IpcErrorCode, string>> = {
-  BUSY: 'Інша операція ще виконується. Спробуйте пізніше.',
   NOT_CONFIGURED: 'Виберіть і збережіть обидві теки.',
-  INVALID_FOLDERS: 'Виберіть різні, невкладені теки поза каталогом даних застосунку.',
-  FOLDER_UNAVAILABLE: 'Немає доступу до теки або неможливо записати файл.',
-  CONFIG_SAVE_FAILED: 'Не вдалося зберегти шлях. Попереднє налаштування залишилося чинним.',
-  INVALID_SELECTION: 'Вибір застарів. Виберіть теку або копію ще раз.',
   INVALID_BACKUP: 'Файл не є справною резервною копією HromadaHR.',
   UNSUPPORTED_SCHEMA: 'Версія або структура цієї копії не підтримується.',
   BACKUP_FAILED: 'Не вдалося завершити резервування. Перевірте доступ і вільне місце.',
   RESTORE_FAILED: 'Відновлення не завершено. Попередні дані збережено.',
   RECOVERY_REQUIRED: 'Відновлення потребує технічної допомоги. Перезапустіть застосунок.',
-  STORAGE_UNAVAILABLE: 'Сховище недоступне.',
 }
-const message = (code: IpcErrorCode) => messages[code] ?? 'Операція недоступна. Спробуйте пізніше.'
+const message = (code: IpcErrorCode) => backupLocationErrorMessage(code) ?? messages[code] ?? 'Операція недоступна. Спробуйте пізніше.'
 type Panel = 'copies'
-type Action = 'manual' | 'folder1' | 'folder2' | 'open' | 'select' | 'choose' | 'restore'
-type Feedback = { panel: Panel | 'folders' | 'main' | 'restore'; code: IpcErrorCode }
-const slotName = (index: number) => index === 0 ? 'Основне місце зберігання' : 'Додаткове місце зберігання'
+type Action = 'manual' | 'select' | 'choose' | 'restore'
+type Feedback = { panel: Panel | 'main' | 'restore'; code: IpcErrorCode }
 
 export default function BackupSettings({ onBusyChange, onRequestRestore, onRestored, onStatusChange }: {
   onBusyChange: (busy: boolean) => void
@@ -39,25 +33,28 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
 }) {
   const [status, setStatus] = useState<BackupStatus | null>(null)
   const [statusError, setStatusError] = useState(false)
+  const [locationBusy, setLocationBusy] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [action, setAction] = useState<Action | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const [openError, setOpenError] = useState<number | null>(null)
   const [restore, setRestore] = useState<RestoreSelection | null>(null)
   const [restoreSource, setRestoreSource] = useState<AvailableBackup | null>(null)
   const [consumed, setConsumed] = useState(false)
   const [reloadPending, setReloadPending] = useState(false)
   const mounted = useRef(false)
   const inFlight = useRef(false)
+  const locationInFlight = useRef(false)
   const readRevision = useRef(0)
   const restoreOpener = useRef<HTMLElement | null>(null)
-  const localBusy = action !== null || reloadPending
+  const localBusy = action !== null || reloadPending || locationBusy
   const busy = localBusy || status?.busy === true
   const configured = status?.targets.every(target => target.path !== null) === true
   const overview = backupOverview(status)
 
+  function onLocationBusyChange(value: boolean) { locationInFlight.current = value; setLocationBusy(value) }
+
   const refreshStatus = useCallback(async () => {
-    if (inFlight.current) return
+    if (inFlight.current || locationInFlight.current) return
     const revision = ++readRevision.current
     try {
       const result = await window.hromadaHR.backup.getStatus()
@@ -76,10 +73,10 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
 
   async function act<T>(kind: Action, scope: Feedback['panel'], operation: () => Promise<IpcResult<T>>, done: (data: T) => void,
     failed: (code: IpcErrorCode) => void = code => setFeedback({ panel: scope, code })) {
-    if (inFlight.current || status?.busy || reloadPending) return
+    if (inFlight.current || locationInFlight.current || status?.busy || reloadPending) return
     inFlight.current = true
     readRevision.current++
-    setAction(kind); setFeedback(null); setOpenError(null)
+    setAction(kind); setFeedback(null)
     try {
       const result = await operation()
       if (!mounted.current) return
@@ -90,30 +87,19 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
       inFlight.current = false
       if (mounted.current) {
         setAction(null)
-        if (kind !== 'folder1' && kind !== 'folder2') void refreshStatus()
+        void refreshStatus()
       }
     }
   }
-  function openPanel(next: Panel) { if (!inFlight.current) { if (feedback?.panel !== 'folders') setFeedback(null); setPanel(next) } }
+  function openPanel(next: Panel) { if (!inFlight.current) { setFeedback(null); setPanel(next) } }
   function closePanel() {
     if (inFlight.current || reloadPending) return
-    setPanel(null); if (feedback?.panel !== 'folders') setFeedback(null)
+    setPanel(null); setFeedback(null)
   }
-  function chooseFolder(index: 0 | 1) {
-    void act(index === 0 ? 'folder1' : 'folder2', 'folders',
-      () => window.hromadaHR.backup.chooseFolder(index === 0 ? 1 : 2), value => {
-        if (value) {
-          setStatus(value); setStatusError(false)
-          onStatusChange(value)
-          notifySystemToast('success', 'Шлях збережено', 'Місце резервування налаштовано.')
-        }
-      })
-  }
-  function openFolder(index: 0 | 1) {
-    const target = status?.targets[index]
-    if (!target?.path || statusError || busy) return
-    void act('open', 'main', () => window.hromadaHR.backup.openBackupFolder(target.slot),
-      () => {}, () => setOpenError(index))
+  function onLocationsChanged(value: BackupStatus) {
+    setStatus(value); setStatusError(false)
+    notifySystemToast('success', 'Шлях збережено', 'Місце резервування налаштовано.')
+    onStatusChange(value)
   }
   function createBackup() {
     void act('manual', 'main', () => window.hromadaHR.backup.runManual(), data => {
@@ -172,41 +158,7 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
       {errorFor('main')}
     </section>
     {status?.sameVolume && !statusError && <Alert variant="warning" className="backup-warning">Збережені теки на одному томі. Відмова диска загрожує обом копіям.</Alert>}
-    <section className="backup-section" aria-labelledby="backup-folders-heading">
-      <div className="backup-storage-panel">
-        <header className="backup-section-heading"><h3 id="backup-folders-heading"><HardDrive size={19} aria-hidden="true"/>Місця зберігання</h3></header>
-        {([0, 1] as const).map(index => {
-          const target = status?.targets[index]
-          const unknown = statusError || !target
-          const unconfigured = !unknown && !target.path
-          const available = !unknown && !!target.path && target.available
-          const tone = unknown || unconfigured ? 'info' : available ? 'success' : 'error'
-          const LocationIcon = unknown ? CircleHelp : unconfigured ? CircleDashed : available ? CircleCheck : CircleX
-          const path = target?.path
-          const label = unknown ? 'Стан невідомий' : unconfigured ? 'Не налаштовано' : available ? 'Доступний' : 'Недоступний'
-          return <div className="backup-location-card" data-tone={tone} key={index}>
-            <div className="backup-location-heading"><span className="backup-location-title">
-              {index === 0 ? <HardDrive size={19} aria-hidden="true"/> : <DatabaseBackup size={19} aria-hidden="true"/>}
-              <strong>{index === 0 ? 'Головний шлях' : 'Резервний шлях'}</strong></span>
-              <span className="backup-location-status"><LocationIcon size={16} aria-hidden="true"/>{label}</span></div>
-            <div className="backup-location-path-row">
-              <button type="button" className="backup-folder-action" tabIndex={-1} aria-label={'Відкрити збережену теку: ' + slotName(index)}
-                title="Відкрити збережену теку" disabled={busy || statusError || !target?.path}
-                onClick={() => openFolder(index)}>
-                {unconfigured ? <Folder size={18} aria-hidden="true"/> : <FolderOpen size={18} aria-hidden="true"/>}</button>
-              <span className="backup-location-path" title={path ?? undefined}>{path ?? (unconfigured ? 'Вибрати теку' : '—')}</span>
-              <button type="button" className="backup-folder-action" aria-label={'Вибрати: ' + slotName(index)}
-                title="Вибрати теку" disabled={busy || statusError || !status} aria-busy={action === (index === 0 ? 'folder1' : 'folder2') || undefined}
-                onClick={() => chooseFolder(index)}>
-                {action === (index === 0 ? 'folder1' : 'folder2') ? <LoaderCircle className="formation-spinner" size={18} aria-hidden="true"/> :
-                  unconfigured ? <FolderPlus size={18} aria-hidden="true"/> : <Pencil size={18} aria-hidden="true"/>}</button>
-            </div>
-            {openError === index && <p className="backup-folder-error" role="alert">Не вдалося відкрити теку. Перевірте доступ.</p>}
-          </div>
-        })}
-        {errorFor('folders')}
-      </div>
-    </section>
+    <BackupStorageLocations status={status} statusError={statusError} busy={busy} onBusyChange={onLocationBusyChange} onStatusChange={onLocationsChanged}/>
     <section className="backup-section" aria-label="Керування резервними копіями">
       <button type="button" className="backup-management-row" tabIndex={-1} disabled={localBusy} onClick={() => openPanel('copies')}>
         <span className="settings-row-icon"><Archive size={19} aria-hidden="true"/></span>

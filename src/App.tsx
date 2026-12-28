@@ -250,7 +250,7 @@ function AppContent() {
       <main id="workspace-content" tabIndex={-1}
         className="content home-content">
         <UpdateNotice onOpenUpdates={() => { setSettingsSection('updates'); setSettingsOpen(true) }}/>
-        {backupStatus?.targets.some(target => !target.path) && <div className="backup-setup-reminder" role="status">
+        {!backupOnboarding && backupStatus?.targets.some(target => !target.path) && <div className="backup-setup-reminder" role="status">
           <span><strong>Резервне копіювання не налаштоване повністю.</strong> Вкажіть обидва місця збереження, щоб увімкнути автоматичне резервування.</span>
           <button type="button" className="text-button" onClick={openBackupSettings}>Відкрити налаштування</button>
         </div>}
