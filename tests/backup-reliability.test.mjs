@@ -46,6 +46,35 @@ function damagedBytes(file) {
   const bytes = readFileSync(file); bytes[100] = 0xff; writeFileSync(file, bytes); return bytes
 }
 
+test('manual and automatic backups work with a long isolated profile staging path', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'hhr-long-backup-profile-'))
+  let profile = join(root, 'profiles', 'run-profile')
+  while (join(profile, 'data', 'staging').length < 130) profile = join(profile, 'profile-segment-1234567890')
+  const file = join(profile, 'data', 'hromadahr.db')
+  const primary = join(profile, 'backups', 'primary', 'HromadaHR-Backups')
+  const reserve = join(profile, 'backups', 'reserve', 'HromadaHR-Backups-Reserve')
+  for (const folder of [join(profile, 'data'), primary, reserve]) mkdirSync(folder, { recursive: true })
+  const storage = new Storage()
+  let service
+  try {
+    await storage.initializeSafely(() => file)
+    assert.equal(storage.getStatus().state, 'ready')
+    service = new BackupService(storage)
+    await service.chooseFolder(1, async () => primary)
+    await service.chooseFolder(2, async () => reserve)
+    await service.runManual()
+    assert.equal(service.getStatus().lastBackup?.result, 'success')
+    await service.runAutomatic()
+    assert.equal(service.getStatus().lastBackup?.result, 'success')
+    for (const folder of [primary, reserve]) assert.equal(readdirSync(folder).filter(name => name.endsWith('.db')).length, 2)
+  } finally {
+    service?.stop()
+    storage.close()
+    assert.ok(resolve(root).startsWith(resolve(tmpdir()) + sep) && basename(root).startsWith('hhr-long-backup-profile-'))
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  }
+})
+
 
 
 

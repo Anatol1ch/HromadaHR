@@ -135,7 +135,11 @@ export function syncFile(path: string) {
 // no-replace Windows move; no hardlink or exists-then-rename fallback.
 export async function snapshot(db: Database.Database, folder: string, label: string,
   manifest: readonly Migration[] = migrations, now = new Date()) {
-  const fileName = `hromadahr-${label}-${now.toISOString().replace(/[:.]/g, '-')}-${randomUUID()}.db`
+  const descriptiveName = `hromadahr-${label}-${now.toISOString().replace(/[:.]/g, '-')}-${randomUUID()}.db`
+  // This file stays in private staging. Keep its useful name when it fits,
+  // but use a short opaque name before SQLite reaches Windows' path limit.
+  const fileName = join(folder, `.${descriptiveName}.partial`).length < 248
+    ? descriptiveName : `s-${randomUUID().replaceAll('-', '')}.db`
   const final = join(folder, fileName)
   const temporary = join(folder, `.${fileName}.partial`)
   closeSync(openSync(temporary, 'wx'))

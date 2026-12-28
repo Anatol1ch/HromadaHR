@@ -158,7 +158,7 @@ export class BackupService {
       const results = new Map<BackupSlot, { slot: BackupSlot; result: 'success' | 'error'; code: BackupTarget['error'] }>()
       try {
         mkdirSync(staging, { recursive: true })
-        temporary = mkdtempSync(join(staging, 'backup-cycle-'))
+        temporary = mkdtempSync(join(staging, 'b-'))
         if (kind === 'auto' && !shutdown) {
           // Reuse the exact successful image for a missing duplicate, including
           // after restart. No new live snapshot is labelled as an old image.
@@ -198,8 +198,8 @@ export class BackupService {
         }
         if (!source) {
           source = await snapshot(db, temporary, `${config.instance_id}-${kind}`, this.storage.manifest, now)
-          const internal = backupName(basename(source))
-          if (!internal) throw new BackupError('BACKUP_FAILED')
+          const internalName = basename(source)
+          if (!backupName(internalName) && !/^s-[0-9a-f]{32}\.db$/.test(internalName)) throw new BackupError('BACKUP_FAILED')
           name = newBackupName([config.folder1, config.folder2], kind, now)
           metadata = { version: 1, fileName: name, instanceId: config.instance_id, snapshotId: randomUUID(),
             createdAtUtc: now.toISOString(), kind, sha256: fileDigest(source), trigger: shutdown ? 'shutdown' : 'scheduled' }
