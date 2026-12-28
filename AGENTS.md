@@ -45,7 +45,7 @@
 
 ## Порядок випусків
 
-- Єдине джерело версії — `package.json`; стабільні версії — SemVer `X.Y.Z`, Git tags — `vX.Y.Z`. Release notes і правила опису — `docs/RELEASING.md` та `docs/RELEASE-NOTES-TEMPLATE.md`.
+- Єдине джерело версії — `package.json`; стабільні версії — SemVer `X.Y.Z`, Git tags — `vX.Y.Z`. Versioned release notes `release-notes/vX.Y.Z.md` є єдиним джерелом для GitHub Release та вбудованої офлайн-історії; правила опису — `docs/RELEASING.md` та `docs/RELEASE-NOTES-TEMPLATE.md`.
 - Codex готує опис і офлайн-історію, запускає локальні перевірки, звіряє артефакти та готує draft. Один ручний GitHub Actions workflow має режими `build` і `prepare-release`; останній доступний лише з `main` і не публікує реліз.
 - Публікація лише після прямої команди замовника. Не створювати RC/prerelease та окремі test channels. Velopack ID — `local.hromadahr`, канал — `win-x64`; Setup наступних випусків — `HromadaHR-X.Y.Z-win-x64-Setup.exe`.
 - Не включайте секрети, залежності, build-артефакти, Electron-профілі, логи чи персональні кадрові дані до Git.

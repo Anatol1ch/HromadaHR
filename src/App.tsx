@@ -14,10 +14,12 @@ import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompa
 import communityCoat from '../assets/community-coat.png'
 import type { StorageStatus } from '../shared/ipc'
 import RecoveryScreen from './components/RecoveryScreen'
+import UpdateSuccessDialog from './components/UpdateSuccessDialog'
 import UpdateRoot from './updates/UpdateRoot'
-import { UpdateNotice, UpdateDetails } from './components/UpdateNotice'
+import { UpdateNotice } from './components/UpdateNotice'
 import BackupOnboarding from './components/BackupOnboarding'
 import Alert from './components/Alert'
+import { useUpdateData } from './updates/UpdateContext'
 
 const PersonnelControlOverview = deferredView(() => import('./components/personnel-control/PersonnelControlOverview'))
 const EmployeesWorkspace = deferredView(() => import('./components/employees/EmployeesWorkspace'))
@@ -98,6 +100,9 @@ export default function App() {
 }
 
 function AppContent() {
+  const { flow, completedVersion, returnFromUpdateError } = useUpdateData()
+  const updateActive = flow !== null && flow.state !== 'error'
+  const updateDemoSettings = import.meta.env.DEV && ['update-downloading', 'update-applying', 'update-error'].includes(import.meta.env.VITE_HR_UPDATE_DEMO ?? '')
   const [active, setActive] = useState<SectionId>('home')
   const [preferredCompact, setPreferredCompact] = useState(() => readCompactSidebar({ getItem: key => window.localStorage.getItem(key) }))
   const [narrowViewport, setNarrowViewport] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
@@ -106,8 +111,8 @@ function AppContent() {
   const [returnToEmployeeRegistry,setReturnToEmployeeRegistry]=useState(0)
   const intentSequence=useRef(0)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsSection, setSettingsSection] = useState<'general' | 'backup' | 'updates'>('general')
+  const [settingsOpen, setSettingsOpen] = useState(updateDemoSettings)
+  const [settingsSection, setSettingsSection] = useState<'general' | 'backup' | 'updates'>(updateDemoSettings ? 'updates' : 'general')
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [restored, setRestored] = useState(false)
   const [backupOnboarding, setBackupOnboarding] = useState(false)
@@ -190,6 +195,11 @@ function AppContent() {
     setBackupOnboardingResolved(true)
     setBackupOnboarding(false)
   }
+  function closeSettings() {
+    if (settingsBusy || updateActive) return
+    if (flow?.state === 'error') returnFromUpdateError()
+    setSettingsOpen(false)
+  }
   function openBackupSettings() { setSettingsSection('backup'); setSettingsOpen(true) }
 
   if (storage.state === 'error' || storage.state === 'closed') return <RecoveryScreen status={storage} />
@@ -265,9 +275,9 @@ function AppContent() {
       </main>
     </div>
     {settingsOpen && <Modal title="Налаштування" headerIcon={<Settings size={20} aria-hidden="true"/>}
-      onClose={()=>setSettingsOpen(false)} size="large" className="settings-modal" busy={settingsBusy} initialFocus="dialog"
-      footer={<button type="button" className="secondary-button" disabled={settingsBusy} onClick={()=>setSettingsOpen(false)}>Закрити</button>}>
-      <SettingsDialog loadingView={<ModalSkeleton kind="settings"/>} onUnavailable={()=>setSettingsOpen(false)} initialSection={settingsSection}
+      onClose={closeSettings} size="large" className="settings-modal" busy={settingsBusy || updateActive} dismissible={!updateActive} initialFocus="dialog"
+      footer={<button type="button" className="secondary-button" disabled={settingsBusy || updateActive} onClick={closeSettings}>Закрити</button>}>
+      <SettingsDialog onReturn={closeSettings} loadingView={<ModalSkeleton kind="settings"/>} onUnavailable={()=>setSettingsOpen(false)} initialSection={settingsSection}
         compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact} onBusyChange={setSettingsBusy}
         onBackupStatusChange={setBackupStatus}
         onRequestRestore={proceed => navigationGuard.current(proceed)} onRestored={() => setRestored(true)}/>
@@ -276,7 +286,7 @@ function AppContent() {
       headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
       <HelpDialog loadingView={<ModalSkeleton kind="help"/>} onUnavailable={()=>setHelpOpen(false)}/>
     </Modal>}
-    {backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={resolveBackupOnboarding} onStatusChange={setBackupStatus} />}
-    <UpdateDetails/>
+    {completedVersion && <UpdateSuccessDialog/>}
+    {!completedVersion && !settingsOpen && backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={resolveBackupOnboarding} onStatusChange={setBackupStatus} />}
   </div>
 }

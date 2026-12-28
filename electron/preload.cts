@@ -19,6 +19,7 @@ const api: HromadaHRApi = {
     check: () => call(ipcChannels.updatesCheck),
     download: id => call(ipcChannels.updatesDownload, id),
     apply: id => call(ipcChannels.updatesApply, id),
+    consumeCompletion: () => call(ipcChannels.updatesConsumeCompletion),
   },
   documents: {
     listDocuments:()=>call(ipcChannels.documentsList), getDocument:id=>call(ipcChannels.documentsGet,id),

@@ -99,9 +99,11 @@ export function createProductionUpdates(version: string, packaged: boolean, user
           return info
         } catch (error) { if (!testFeed && !isOnline()) throw new UpdateOffline(); throw error }
       },
-      download: async (info, progress) => {
+      download: async info => {
         if (!testFeed && !isOnline()) throw new UpdateOffline()
-        try { await manager.downloadUpdateAsync(info, progress) }
+        // Velopack's callback reports delta application progress, not network transfer.
+        // Its public API does not expose separate download and preparation phases.
+        try { await manager.downloadUpdateAsync(info) }
         catch (error) { if (!testFeed && !isOnline()) throw new UpdateOffline(); throw error }
       },
       apply: info => manager.waitExitThenApplyUpdate(info, false, true, ['--hromadahr-after-update']),

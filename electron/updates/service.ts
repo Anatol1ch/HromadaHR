@@ -12,7 +12,7 @@ export type UpdateUnavailableReason = Extract<UpdateState, { state: 'unavailable
 
 export interface UpdateBackend {
   check(): Promise<UpdateInfo | null>
-  download(info: UpdateInfo, progress: (percent: number) => void): Promise<void>
+  download(info: UpdateInfo): Promise<void>
   apply?(info: UpdateInfo): void
 }
 type PreparedStore = {
@@ -193,18 +193,12 @@ export class UpdateService {
     const info = this.candidate, directory = this.packagesDirectory, backend = this.backend
     const target = info.TargetFullRelease
     this.activeConfirmation = confirmationId
-    this.status = { state: 'downloading', currentVersion: this.current, targetVersion: target.Version, progress: 0 }
-    const progress = (percent: number) => {
-      if (this.status.state === 'downloading' && Number.isFinite(percent)) {
-        const progress = Math.max(0, Math.min(100, Math.round(percent)))
-        if (progress !== this.status.progress) this.status = { ...this.status, progress }
-      }
-    }
+    this.status = { state: 'downloading', currentVersion: this.current, targetVersion: target.Version }
     const task = Promise.resolve().then(async () => {
       try {
         // SDK skips an existing full package without verifying it.
         await discardInvalid(directory, target)
-        await backend.download(info, progress)
+        await backend.download(info)
         // SDK validates delta hashes and reconstructs with its native patcher.
         // Recompression changes ZIP bytes, so a reconstructed archive need not
         // have the full download's hash. The SDK verifies full downloads itself.
@@ -273,7 +267,13 @@ export class UpdateService {
       throw error
     }
   }
-  cancelApply() { this.applying = false }
+  cancelApply() {
+    if (!this.applying) return
+    this.applying = false
+    if (this.status.state === 'ready') {
+      this.status = { ...this.status, applyId: randomUUID() }
+    }
+  }
 }
 
 export class InvalidUpdateConfirmation extends Error {}

@@ -10,7 +10,7 @@ import type { LeaveApi, LeaveErrorCode, ConfirmedLeavePeriod, LeavePeriodInput, 
 // Only explicitly listed operations may cross the privilege boundary.
 import type { AvailableBackups, BackupApi, BackupStatus, RestoreSelection, BackupSlot, BackupErrorCode } from './backup.js'
 export const ipcChannels = {
-  updatesGetStatus: 'updates:getStatus', updatesCheck: 'updates:check', updatesDownload: 'updates:download', updatesApply: 'updates:apply',
+  updatesGetStatus: 'updates:getStatus', updatesCheck: 'updates:check', updatesDownload: 'updates:download', updatesApply: 'updates:apply', updatesConsumeCompletion: 'updates:consumeCompletion',
   documentsList:'documents:listDocuments', documentsGet:'documents:getDocument', documentsCreate:'documents:createDocument', documentsUpdate:'documents:updateDocument', documentsDelete:'documents:deleteDocument',
   controlOverview:'personnelControl:getOverview',controlSetState:'personnelControl:setReminderState',
   seniorityGetRankProjection:'seniorityRanks:getRankProjection',
@@ -84,6 +84,7 @@ export interface IpcOperations {
   [ipcChannels.updatesCheck]: { args: []; result: import('./updates.js').UpdateStatus }
   [ipcChannels.updatesDownload]: { args: [string]; result: import('./updates.js').UpdateStatus }
   [ipcChannels.updatesApply]: { args: [string]; result: boolean }
+  [ipcChannels.updatesConsumeCompletion]: { args: []; result: string | null }
   [ipcChannels.documentsList]: {args:[]; result:PersonnelDocumentSummary[]}
   [ipcChannels.documentsGet]: {args:[string]; result:PersonnelDocument}
   [ipcChannels.documentsCreate]: {args:[PersonnelDocumentCreateInput]; result:PersonnelDocument}

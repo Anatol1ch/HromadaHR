@@ -5,7 +5,7 @@ import { assertReleaseAdvance, compareVersions, parseVersion } from './release-v
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const parsed = parseVersion(version)
 if (!parsed || parsed.pre.length) throw Error('Release version must be stable X.Y.Z')
-const notes = await readFile('release-notes.md', 'utf8')
+const notes = await readFile(`release-notes/v${version}.md`, 'utf8')
 if (notes.split(/\r?\n/, 1)[0] !== `# HromadaHR ${version}`) {
   throw Error('Release notes must start with the package.json version.')
 }

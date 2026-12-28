@@ -82,7 +82,8 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           $tag = "v$env:VERSION"
-          $notes = Get-Content -LiteralPath release-notes.md -Raw -Encoding utf8
+          $notesPath = Join-Path 'release-notes' "v$env:VERSION.md"
+          $notes = Get-Content -LiteralPath $notesPath -Raw -Encoding utf8
           $body = [regex]::Replace($notes, '^# HromadaHR [^\r\n]+\r?\n+', '')
           $headers = @{
             Authorization = "Bearer $env:GH_TOKEN"

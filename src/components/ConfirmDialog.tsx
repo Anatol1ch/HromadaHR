@@ -1,6 +1,6 @@
 import Alert from './Alert'
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { AlertTriangle, Check, CircleCheck, Undo2, X } from 'lucide-react'
+import { CircleArrowUp, AlertTriangle, Check, CircleCheck, Undo2, X } from 'lucide-react'
 import Modal from './Modal'
 import AsyncActionButton from './AsyncActionButton'
 import { finishCloseConfirmation, getCloseConfirmation, subscribeCloseConfirmation } from './closeConfirmation'
@@ -20,7 +20,7 @@ type ConfirmDialogProps = {
   confirmDisabled?: boolean
   error?: string
   layout?: 'summary' | 'footer'
-  presentation?: 'leave-summary' | 'unsaved' | 'dictionary-delete'
+  presentation?: 'update' | 'leave-summary' | 'unsaved' | 'dictionary-delete'
   onConfirm: () => void | Promise<void>
   onCancel: () => void
 }
@@ -38,7 +38,7 @@ export default function ConfirmDialog({ title, description, message, children, v
     catch { setOperationError('Не вдалося виконати дію. Повторіть спробу або скасуйте її.') }
     finally { inFlight.current = false; setBusy(false) }
   }
-  const HeaderIcon = variant === 'primary' ? CircleCheck : AlertTriangle
+  const HeaderIcon = presentation === 'update' ? CircleArrowUp : variant === 'primary' ? CircleCheck : AlertTriangle
   const actions = <div className="confirm-dialog-actions">
     <button type="button" className="secondary-button" data-modal-autofocus disabled={busy} onClick={cancel}>{cancelIcon}{cancelLabel}</button>
     {asyncFeedback

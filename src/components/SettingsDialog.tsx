@@ -82,8 +82,8 @@ function GeneralSettings({ compact, onCompactChange, onBusyChange }: { compact: 
   </section>
 }
 
-function UpdatesSettings() {
-  const { status, demoHistory } = useUpdateData()
+function UpdatesSettings({ onReturn }: { onReturn: () => void }) {
+  const { status, demoHistory, flow } = useUpdateData()
   const [version, setVersion] = useState<string | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   useEffect(() => {
@@ -94,13 +94,13 @@ function UpdatesSettings() {
     return () => { active = false }
   }, [])
   return <section className="settings-updates-composition" aria-label="Оновлення">
-    <UpdateCheckCard/>
-    {DevUpdateControls && <Suspense fallback={null}><DevUpdateControls/></Suspense>}
-    <button type="button" className="settings-about-history" tabIndex={-1} onClick={() => setHistoryOpen(true)}>
+    <UpdateCheckCard onReturn={onReturn}/>
+    {!flow && <button type="button" className="settings-about-history" tabIndex={-1} onClick={() => setHistoryOpen(true)}>
       <span className="settings-row-icon"><History size={19} aria-hidden="true"/></span>
       <span className="settings-row-copy"><strong>Історія версій</strong><small>Нові можливості та вдосконалення</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
-    </button>
+    </button>}
+    {DevUpdateControls && <Suspense fallback={null}><DevUpdateControls/></Suspense>}
     {historyOpen && <ReleaseHistoryModal currentVersion={version} isCurrent={status?.state === 'current'}
       entries={demoHistory} demo={!!demoHistory} onClose={() => setHistoryOpen(false)}/>}
   </section>
@@ -137,7 +137,8 @@ function AboutSettings() {
   </section>
 }
 
-export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored, onBackupStatusChange, initialSection = 'general' }: {
+export default function SettingsDialog({ onReturn, compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored, onBackupStatusChange, initialSection = 'general' }: {
+  onReturn: () => void
   compactSidebar: boolean
   onCompactSidebarChange: (value: boolean) => void
   onBusyChange: (busy: boolean) => void
@@ -146,12 +147,13 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
   onBackupStatusChange: (status: BackupStatus) => void
   initialSection?: 'general' | 'backup' | 'updates'
 }) {
+  const { flow } = useUpdateData()
   const [section, setSection] = useState<Section>(initialSection)
   const [backupVisited, setBackupVisited] = useState(initialSection === 'backup')
   const [backupBusy, setBackupBusy] = useState(false)
   const [generalBusy, setGeneralBusy] = useState(false)
   const content = useRef<HTMLDivElement>(null)
-  const busy = backupBusy || generalBusy
+  const busy = backupBusy || generalBusy || (flow !== null && flow.state !== 'error')
   useEffect(() => { onBusyChange(busy) }, [busy, onBusyChange])
   useEffect(() => () => onBusyChange(false), [onBusyChange])
   function select(id: Section) {
@@ -170,7 +172,7 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
       <div className="settings-content" ref={content}>
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
         {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onBusyChange={setBackupBusy} onRequestRestore={onRequestRestore} onRestored={onRestored} onStatusChange={onBackupStatusChange}/></div>}
-        {section === 'updates' && <UpdatesSettings/>}
+        {section === 'updates' && <UpdatesSettings onReturn={onReturn}/>}
         {section === 'about' && <AboutSettings/>}
       </div>
     </div>

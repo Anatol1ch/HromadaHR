@@ -1,16 +1,28 @@
 import type { LocalVersionEntry } from './releaseHistory'
+import notes100 from '../../release-notes/v1.0.0.md?raw'
+import notes101 from '../../release-notes/v1.0.1.md?raw'
+import notes102 from '../../release-notes/v1.0.2.md?raw'
+
+export function withoutReleaseTitle(notes: string) {
+  return notes.replace(/^# HromadaHR [^\r\n]+\r?\n+/, '')
+}
 
 export const bundledReleaseHistory: readonly LocalVersionEntry[] = [
+  {
+    version: '1.0.2',
+    name: 'HromadaHR 1.0.2',
+    notes: withoutReleaseTitle(notes102),
+  },
   {
     version: '1.0.1',
     name: 'HromadaHR 1.0.1',
     publishedAt: '2026-12-28',
-    notes: 'Початкове налаштування резервування, постійне нагадування та надійне створення копій у Windows за довгих внутрішніх шляхів.',
+    notes: withoutReleaseTitle(notes101),
   },
   {
     version: '1.0.0',
     name: 'HromadaHR 1.0.0',
     publishedAt: '2026-12-28',
-    notes: 'Перший офіційний випуск HromadaHR. Кадрові реєстри, локальна база SQLite та парне резервування. Встановлення й оновлення Windows x64 через Velopack.',
+    notes: withoutReleaseTitle(notes100),
   },
 ]

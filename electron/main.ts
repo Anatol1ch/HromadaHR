@@ -70,6 +70,9 @@ const storage = new Storage()
 const updates = createProductionUpdates(app.getVersion(), app.isPackaged, app.getPath('userData'), () => net.isOnline(),
   applyTest && localData ? join(localData, 'feed') : undefined, isDev)
 const applyJournal = createApplyJournal(app.getPath('userData'))
+let completedUpdateVersion: string | null = null
+let resolveUpdateCompletionReady: () => void = () => {}
+const updateCompletionReady = new Promise<void>(resolve => { resolveUpdateCompletionReady = resolve })
 let applyPlan: Awaited<ReturnType<typeof updates.prepareApply>> | undefined
 let activeOperations = 0
 updates.onChanged(status => {
@@ -193,6 +196,15 @@ if (!hasLock) {
       setImmediate(() => app.quit())
       return true
     },
+    consumeCompletion: async () => {
+      await updateCompletionReady
+      const version = completedUpdateVersion
+      if (version) {
+        completedUpdateVersion = null
+        applyJournal.clear()
+      }
+      return version
+    },
   })
   app.on('second-instance', () => {
     if (!mainWindow) return
@@ -207,7 +219,7 @@ if (!hasLock) {
     }
     if (app.isPackaged && !closing) {
       const outcome = applyJournal.inspect(app.getVersion(), process.argv.includes(AFTER_UPDATE))
-      if (outcome === 'completed') applyJournal.clear()
+      if (outcome === 'completed') completedUpdateVersion = app.getVersion()
       else if (outcome) {
         const message = outcome === 'interrupted'
           ? 'Попереднє оновлення не завершено. Перевірте оновлення та повторіть спробу.'
@@ -215,7 +227,9 @@ if (!hasLock) {
         void dialog.showMessageBox({ type: 'warning', title: identity, message }).then(() => applyJournal.clear()).catch(() => {})
       }
     }
+    resolveUpdateCompletionReady()
   }).catch(() => {
+    resolveUpdateCompletionReady()
     dialog.showErrorBox(identity, 'Не вдалося підготувати застосунок. Перезапустіть HromadaHR або зверніться по технічну допомогу.')
     app.quit()
   })

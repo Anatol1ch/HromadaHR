@@ -23,8 +23,8 @@ test('updates require a newer stable verified package and a current confirmation
   asset.NotesMarkdown = '## Зміни\n- Виправлення'
   const service = new UpdateService('1.0.0', {
     check: async () => { checks++; if (offline) throw Error('offline'); return info },
-    download: async (_, progress) => {
-      downloads++; progress(42)
+    download: async () => {
+      downloads++
       if (failDownload) throw new UpdateOffline()
       await writeFile(join(dir, asset.FileName), bytes)
     },
@@ -72,7 +72,7 @@ test('updates require a newer stable verified package and a current confirmation
     assert.equal(first.state, 'ready')
     assert.deepEqual(first, second)
     assert.equal(downloads, 2)
-    assert.ok(changes.some(status => status.state === 'downloading' && status.progress === 42))
+    assert.ok(changes.some(status => status.state === 'downloading'))
     assert.ok(changes.some(status => status.state === 'download-error'))
     assert.equal((await service.check()).state, 'ready')
     await assert.rejects(service.prepareApply('invalid'), InvalidUpdateConfirmation)
