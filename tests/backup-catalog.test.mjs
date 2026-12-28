@@ -178,6 +178,22 @@ if (!process.versions.electron) {
         assert.deepEqual(storage.getDatabase().pragma('integrity_check'), [{ integrity_check: 'ok' }])
         assert.deepEqual(storage.getDatabase().pragma('foreign_key_check'), [])
       } finally { dialog.showMessageBox = originalPrompt }
+      const originalOpenDialog = dialog.showOpenDialog
+      const isolatedRoot = join(root, 'isolated-backups'), isolatedParent = join(isolatedRoot, 'primary')
+      mkdirSync(isolatedParent, { recursive: true })
+      let chosenPath
+      const restricted = new BackupController({
+        chooseFolder: async (_slot, pick) => { chosenPath = await pick(); return null },
+        chooseRestore: pick => pick(),
+      }, () => window, () => {}, undefined, undefined, isolatedRoot)
+      try {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [outside] })
+        await assert.rejects(restricted.chooseFolder(1), code('INVALID_SELECTION'))
+        await assert.rejects(restricted.chooseRestore(), code('INVALID_SELECTION'))
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [isolatedParent] })
+        assert.equal(await restricted.chooseFolder(1), null)
+        assert.equal(chosenPath, isolatedParent)
+      } finally { dialog.showOpenDialog = originalOpenDialog }
       console.log('BACKUP_CATALOG_OK')
     } finally { service?.stop(); service?.invalidateSelections(); storage.close() }
     app.exit(0)
