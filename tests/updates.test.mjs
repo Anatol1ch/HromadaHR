@@ -48,13 +48,33 @@ test('updates require a newer stable verified package and a current confirmation
     assert.equal(compareStable('1.0.0-beta', '1.0.0'), null)
     assert.equal(validUpdate(info, '1.0.1'), false)
     assert.equal(validUpdate({ ...info, IsDowngrade: true }, '1.0.0'), false)
-    const installedBase = { ...asset, Version: '1.0.0', Type: 'Full', FileName: 'local.hromadahr-1.0.0-full.nupkg', SHA256: '' }
-    const installedDelta = { ...asset, Type: 'Delta', FileName: 'local.hromadahr-1.0.1-win-x64-delta.nupkg' }
-    const installedUpdate = { ...info, DeltasToTarget: [installedDelta], BaseRelease: installedBase }
-    assert.equal(validUpdate(installedUpdate, '1.0.0'), true)
-    assert.equal(validUpdate({ ...installedUpdate, BaseRelease: { ...installedBase, FileName: 'local.hromadahr-1.0.0-win-x64-full.nupkg' } }, '1.0.0'), false)
+    const setupBase = { ...asset, Version: '1.0.0', Type: 'Full', FileName: 'local.hromadahr-1.0.0-full.nupkg', SHA256: '' }
+    const deltaBase = { ...asset, Version: '1.0.1', Type: 'Full', FileName: 'local.hromadahr-1.0.1-win-x64-full.nupkg',
+      Size: 180862827, SHA256: '' }
+    const firstDelta = { ...asset, Type: 'Delta', FileName: 'local.hromadahr-1.0.1-win-x64-delta.nupkg' }
+    const setupInstalledUpdate = { ...info, DeltasToTarget: [firstDelta], BaseRelease: setupBase }
+    assert.equal(validUpdate(setupInstalledUpdate, '1.0.0'), true)
+    const secondFull = { ...asset, Version: '1.0.2', FileName: 'local.hromadahr-1.0.2-win-x64-full.nupkg',
+      SHA256: 'a'.repeat(64), Size: 180876525 }
+    const secondDelta = { ...secondFull, Type: 'Delta', FileName: 'local.hromadahr-1.0.2-win-x64-delta.nupkg',
+      SHA256: 'b'.repeat(64), Size: 2762068 }
+    const deltaInstalledUpdate = { TargetFullRelease: secondFull, BaseRelease: deltaBase, DeltasToTarget: [secondDelta], IsDowngrade: false }
+    assert.equal(validUpdate(deltaInstalledUpdate, '1.0.1'), true)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, BaseRelease: { ...deltaBase, FileName: 'local.hromadahr-1.0.1-beta-full.nupkg' } }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, BaseRelease: { ...deltaBase, PackageId: 'other.app' } }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, BaseRelease: { ...deltaBase, Version: '1.0.0' } }, '1.0.1'), false)
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, FileName: '../evil' } }, '1.0.0'), false)
     assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, SHA256: '' } }, '1.0.0'), false)
+    assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, FileName: 'local.hromadahr-1.0.1-other-full.nupkg' } }, '1.0.0'), false)
+    assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, PackageId: 'other.app' } }, '1.0.0'), false)
+    assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, Type: 'Delta' } }, '1.0.0'), false)
+    assert.equal(validUpdate({ ...info, TargetFullRelease: { ...asset, Size: 0 } }, '1.0.0'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, DeltasToTarget: [{ ...secondDelta, SHA256: '' }] }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, DeltasToTarget: [{ ...secondDelta, PackageId: 'other.app' }] }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, DeltasToTarget: [{ ...secondDelta, FileName: 'local.hromadahr-1.0.2-other-delta.nupkg' }] }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, DeltasToTarget: [{ ...secondDelta, Type: 'Full' }] }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, DeltasToTarget: [{ ...secondDelta, Size: 0 }] }, '1.0.1'), false)
+    assert.equal(validUpdate({ ...deltaInstalledUpdate, DeltasToTarget: [{ ...secondDelta, Version: '1.0.1' }] }, '1.0.1'), false)
     const [a, b] = await Promise.all([service.check(), service.check()])
     assert.equal(checks, 1)
     assert.equal(a.lastCheckedAt, savedAt)
