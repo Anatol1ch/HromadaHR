@@ -13,7 +13,7 @@ const errorText: Partial<Record<IpcErrorCode, string>> = {
   STORAGE_UNAVAILABLE: 'Сховище недоступне.',
 }
 
-export default function BackupOnboarding({ initialStatus, onClose }: { initialStatus: BackupStatus; onClose: () => void }) {
+export default function BackupOnboarding({ initialStatus, onClose, onStatusChange }: { initialStatus: BackupStatus; onClose: () => void; onStatusChange: (status: BackupStatus) => void }) {
   const [status, setStatus] = useState<BackupStatus>(initialStatus)
   const [busySlot, setBusySlot] = useState<BackupSlot | null>(null)
   const [error, setError] = useState('')
@@ -28,7 +28,7 @@ export default function BackupOnboarding({ initialStatus, onClose }: { initialSt
     try {
       const result = await window.hromadaHR.backup.chooseFolder(slot)
       if (!result.ok) setError(errorText[result.error.code] ?? 'Не вдалося зберегти місце. Спробуйте ще раз.')
-      else if (result.data) setStatus(result.data)
+      else if (result.data) { setStatus(result.data); onStatusChange(result.data) }
     } catch {
       setError('Не вдалося зберегти місце. Спробуйте ще раз.')
     } finally {

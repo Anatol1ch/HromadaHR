@@ -9,6 +9,7 @@ import BackupSettings from './BackupSettings'
 import ReleaseHistoryModal from './ReleaseHistoryModal'
 import { UpdateCheckCard } from './UpdateCheckCard'
 import { useUpdateData } from '../updates/UpdateContext'
+import type { BackupStatus } from '../../shared/backup'
 
 // Vite removes the preview and its dynamic import from production builds.
 const DevUpdateControls = import.meta.env.DEV ? lazy(() => import('../dev/DevUpdatePreview').then(module => ({ default: module.DevUpdateControls }))) : null
@@ -136,16 +137,17 @@ function AboutSettings() {
   </section>
 }
 
-export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored, initialSection = 'general' }: {
+export default function SettingsDialog({ compactSidebar, onCompactSidebarChange, onBusyChange, onRequestRestore, onRestored, onBackupStatusChange, initialSection = 'general' }: {
   compactSidebar: boolean
   onCompactSidebarChange: (value: boolean) => void
   onBusyChange: (busy: boolean) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
+  onBackupStatusChange: (status: BackupStatus) => void
   initialSection?: 'general' | 'backup' | 'updates'
 }) {
   const [section, setSection] = useState<Section>(initialSection)
-  const [backupVisited, setBackupVisited] = useState(false)
+  const [backupVisited, setBackupVisited] = useState(initialSection === 'backup')
   const [backupBusy, setBackupBusy] = useState(false)
   const [generalBusy, setGeneralBusy] = useState(false)
   const content = useRef<HTMLDivElement>(null)
@@ -167,7 +169,7 @@ export default function SettingsDialog({ compactSidebar, onCompactSidebarChange,
       </nav>
       <div className="settings-content" ref={content}>
         {section === 'general' && <GeneralSettings compact={compactSidebar} onCompactChange={onCompactSidebarChange} onBusyChange={setGeneralBusy}/>}
-        {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onBusyChange={setBackupBusy} onRequestRestore={onRequestRestore} onRestored={onRestored}/></div>}
+        {backupVisited && <div hidden={section !== 'backup'}><BackupSettings onBusyChange={setBackupBusy} onRequestRestore={onRequestRestore} onRestored={onRestored} onStatusChange={onBackupStatusChange}/></div>}
         {section === 'updates' && <UpdatesSettings/>}
         {section === 'about' && <AboutSettings/>}
       </div>

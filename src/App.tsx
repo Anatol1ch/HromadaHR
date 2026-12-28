@@ -174,24 +174,15 @@ function AppContent() {
   useEffect(() => {
     if (!startupReady || storage.state !== 'ready') return
     let active = true
-    let pending = false
-    const refresh = async () => {
-      if (pending) return
-      pending = true
-      try {
-        const result = await window.hromadaHR.backup.getStatus()
-        if (!active || !result.ok) return
-        setBackupStatus(result.data)
-        const incomplete = result.data.targets.some(target => !target.path)
-        if (!incomplete && !backupOnboardingResolved) resolveBackupOnboarding()
-        else if (incomplete && !backupOnboardingResolved) setBackupOnboarding(true)
-      } catch { /* Keep the last confirmed configuration state. */ }
-      finally { pending = false }
-    }
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 5000)
-    return () => { active = false; clearInterval(timer) }
-  }, [startupReady, storage.state, backupOnboardingResolved])
+    void window.hromadaHR.backup.getStatus().then(result => {
+      if (!active || !result.ok) return
+      setBackupStatus(result.data)
+      const incomplete = result.data.targets.some(target => !target.path)
+      if (!incomplete && !backupOnboardingResolved) resolveBackupOnboarding()
+      else if (incomplete && !backupOnboardingResolved) setBackupOnboarding(true)
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [startupReady, storage.state])
 
   function resolveBackupOnboarding() {
     try { window.localStorage.setItem('hromadahr.backup-onboarding-resolved', 'true') } catch { /* Session still remains dismissed. */ }
@@ -276,13 +267,14 @@ function AppContent() {
       footer={<button type="button" className="secondary-button" disabled={settingsBusy} onClick={()=>setSettingsOpen(false)}>Закрити</button>}>
       <SettingsDialog loadingView={<ModalSkeleton kind="settings"/>} onUnavailable={()=>setSettingsOpen(false)} initialSection={settingsSection}
         compactSidebar={preferredCompact} onCompactSidebarChange={setPreferredCompact} onBusyChange={setSettingsBusy}
+        onBackupStatusChange={setBackupStatus}
         onRequestRestore={proceed => navigationGuard.current(proceed)} onRestored={() => setRestored(true)}/>
     </Modal>}
     {helpOpen && <Modal title="Допомога та підтримка" size="wide" className="support-modal" onClose={()=>setHelpOpen(false)}
       headerIcon={<CircleHelp size={19} aria-hidden="true"/>}>
       <HelpDialog loadingView={<ModalSkeleton kind="help"/>} onUnavailable={()=>setHelpOpen(false)}/>
     </Modal>}
-    {backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={resolveBackupOnboarding} />}
+    {backupOnboarding && backupStatus && <BackupOnboarding initialStatus={backupStatus} onClose={resolveBackupOnboarding} onStatusChange={setBackupStatus} />}
     <UpdateDetails/>
   </div>
 }

@@ -31,10 +31,11 @@ type Action = 'manual' | 'folder1' | 'folder2' | 'open' | 'select' | 'choose' | 
 type Feedback = { panel: Panel | 'folders' | 'main' | 'restore'; code: IpcErrorCode }
 const slotName = (index: number) => index === 0 ? 'Основне місце зберігання' : 'Додаткове місце зберігання'
 
-export default function BackupSettings({ onBusyChange, onRequestRestore, onRestored }: {
+export default function BackupSettings({ onBusyChange, onRequestRestore, onRestored, onStatusChange }: {
   onBusyChange: (busy: boolean) => void
   onRequestRestore: (proceed: () => void) => void
   onRestored: () => void
+  onStatusChange: (status: BackupStatus) => void
 }) {
   const [status, setStatus] = useState<BackupStatus | null>(null)
   const [statusError, setStatusError] = useState(false)
@@ -87,7 +88,10 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
     } catch { if (mounted.current) failed('UNAVAILABLE') }
     finally {
       inFlight.current = false
-      if (mounted.current) { setAction(null); void refreshStatus() }
+      if (mounted.current) {
+        setAction(null)
+        if (kind !== 'folder1' && kind !== 'folder2') void refreshStatus()
+      }
     }
   }
   function openPanel(next: Panel) { if (!inFlight.current) { if (feedback?.panel !== 'folders') setFeedback(null); setPanel(next) } }
@@ -100,6 +104,7 @@ export default function BackupSettings({ onBusyChange, onRequestRestore, onResto
       () => window.hromadaHR.backup.chooseFolder(index === 0 ? 1 : 2), value => {
         if (value) {
           setStatus(value); setStatusError(false)
+          onStatusChange(value)
           notifySystemToast('success', 'Шлях збережено', 'Місце резервування налаштовано.')
         }
       })
