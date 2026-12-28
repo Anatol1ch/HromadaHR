@@ -117,7 +117,8 @@ if (release.tag_name !== tag || release.name !== `HromadaHR ${version}` || relea
 }
 const releaseNotes = (await readFile('release-notes.md', 'utf8')).replace(/\r\n/g, '\n')
 const expectedBody = releaseNotes.split('\n').slice(1).join('\n').trim()
-if (release.body?.trim() !== expectedBody) throw Error('Draft release description does not match release-notes.md.')
+const actualBody = (release.body ?? '').replace(/\r\n/g, '\n').trim()
+if (actualBody !== expectedBody) throw Error('Draft release description does not match release-notes.md.')
 const ref = await api(`git/ref/tags/${encodeURIComponent(tag)}`, { allowNotFound: true })
 let verifiedTarget
 if (!ref) {
