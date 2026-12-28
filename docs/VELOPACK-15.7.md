@@ -32,7 +32,7 @@
 
 Velopack CLI 1.2.161 завершив пакування за 28.4 с і сформував `HromadaHR-1.0.1-win-x64-Setup.exe` (188,428,698 байтів), `local.hromadahr-1.0.1-win-x64-full.nupkg` (180,872,090 байтів) та delta (2,714,591 байт). Маніфест `assets.win-x64.json` містить Installer, Full і Delta з точними іменами; feed містить `PackageId=local.hromadahr`, версію 1.0.1, full і delta, а контрольні суми/розміри пакетів відповідають SHA-256SUMS. `vpk delta patch` успішно застосував delta до офіційного full 1.0.0. Тестові файли мають `TEST-ONLY.txt`, не публікувалися та не входять до офіційної історії. Authenticode не підписувався.
 
-Setup, full, delta та manifest перевірені на виході пакувальника. Повний workflow GitHub Actions із поточною версією `package.json` 1.0.0 не запускається успішно: перевірка релізного плану відхиляє вже опубліковану версію/тег як повторний випуск. Для перевірки dispatch із робочої гілки залишено лише режим `build`; він не створює draft чи реліз.
+Setup, full, delta та manifest перевірені на виході пакувальника. `workflow_dispatch` із ref `codex/postrelease-workflow-readme` успішно створив build-only run [52263831746](https://github.com/Anatol1ch/HromadaHR/actions/runs/52263831746). Validation job пройшов, але package job зупинився в `release-plan.mjs` з точною помилкою `Release v1.0.0 already exists`; збірка та завантаження artifact були пропущені. Тег, draft і реліз не створювалися. Для повного Actions build потрібна підготовлювана версія, вища за 1.0.0, з узгодженим `release-notes.md`; безпечна перевірка — наступний `mode=build` під час підготовки 1.0.1. Для поточного v1.0.0 локальне пакування 1.0.1 з офіційним base виконане вище.
 
 ## Фінальна збірка 1.0.0
 
