@@ -104,7 +104,7 @@
 - [Офіційні випуски та історія змін](https://github.com/Anatol1ch/HromadaHR/releases)
 - [GitHub Issues — повідомити про проблему або запропонувати покращення](https://github.com/Anatol1ch/HromadaHR/issues)
 - [Технічна архітектура](docs/ARCHITECTURE.md)
-- [Встановлення та оновлення](docs/VELOPACK-15.7.md)
+- [Встановлення та оновлення](docs/RELEASING.md)
 - [Відомі обмеження](docs/RELEASE-GAPS.md)
 
 ## Авторство
