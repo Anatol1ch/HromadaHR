@@ -20,7 +20,7 @@ export default function ApplyUpdateButton({ action, label = 'Оновити', co
   return <>
     <button type="button" className="primary-button" tabIndex={-1} onClick={start}>{label}</button>
     {confirm && <ConfirmDialog title="Встановити оновлення?" variant="primary" layout="footer" presentation="update"
-      confirmLabel="Оновити" cancelLabel="Відкласти"
+      confirmLabel="Оновити" cancelLabel="Скасувати"
       message={<UpdateVersions {...action}/>}
       onCancel={() => setConfirm(false)} onConfirm={() => {
         if (!startUpdate(action)) throw new Error('update')

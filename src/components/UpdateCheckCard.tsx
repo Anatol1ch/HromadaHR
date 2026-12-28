@@ -1,7 +1,7 @@
 import { CircleAlert, CircleArrowUp, CircleCheck, Clock3, CloudOff, Download, LoaderCircle, Monitor, Package, PackageCheck, RefreshCw, RotateCw, Search, ShieldCheck } from 'lucide-react'
 import type { UpdateStatus } from '../../shared/updates'
 import { formatDateTime } from '../lib/dates'
-import { useUpdateData, useUpdateUi, type UpdateFlow } from '../updates/UpdateContext'
+import { useUpdateData, type UpdateFlow } from '../updates/UpdateContext'
 import AsyncActionButton from './AsyncActionButton'
 import { UpdateChanges } from './ReleaseNotes'
 import ApplyUpdateButton from './ApplyUpdateButton'
@@ -41,7 +41,6 @@ function describeUpdate(status: UpdateStatus | null, flow: UpdateFlow | null) {
 
 export function UpdateCheckCard({ onReturn }: { onReturn: () => void }) {
   const { status, check, flow, retryUpdate } = useUpdateData()
-  const ui = useUpdateUi()
   const summary = describeUpdate(status, flow)
   const failure = flow?.state === 'error' ? flow : null
   const isChecking = !flow && status?.state === 'checking'
@@ -84,7 +83,6 @@ export function UpdateCheckCard({ onReturn }: { onReturn: () => void }) {
       {failure.canRetry && <button type="button" className="primary-button" onClick={retryUpdate}>Повторити</button>}
     </div> : status?.state !== 'unavailable' || canRetryInitialization ? <div className="settings-update-actions">
       {status?.state === 'available' ? <>
-        <button type="button" className="secondary-button" tabIndex={-1} disabled={ui.isDeferred} onClick={ui.dismissNotice}>{ui.isDeferred ? 'Відкладено' : 'Відкласти'}</button>
         <ApplyUpdateButton action={{ kind: 'download', confirmationId: status.confirmationId,
           currentVersion: status.currentVersion, targetVersion: status.targetVersion }}/>
       </> : status?.state === 'download-error'

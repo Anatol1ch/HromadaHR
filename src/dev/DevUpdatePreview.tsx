@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import type { UpdateStatus } from '../../shared/updates'
 import Select from '../components/Select'
-import { UpdateDataProvider, useUpdateData, useUpdateUi, type UpdateFlow, type UpdateStartAction } from '../updates/UpdateContext'
+import { UpdateDataProvider, useUpdateData, type UpdateFlow, type UpdateStartAction } from '../updates/UpdateContext'
 import { localVersionHistory, type LocalVersionEntry } from '../lib/releaseHistory'
 
 const scenarios = [
@@ -144,7 +144,6 @@ export default function DevUpdatesProvider({ children }: { children: ReactNode }
 }
 export function DevUpdateControls() {
   const dev = useContext(DevContext)!
-  const ui = useUpdateUi()
   const update = useUpdateData()
   if (update.flow && update.advanceUpdateDemo && update.resetUpdateDemo) return <div className="settings-update-dev settings-update-dev-flow" role="group" aria-label="Демонстрація оновлення">
     <span className="settings-update-dev-label">Dev</span>
@@ -154,22 +153,22 @@ export function DevUpdateControls() {
       {update.flow.state === 'applying' && <button type="button" className="secondary-button"
         onClick={() => dev.simulateFailure(false)}>Без повтору</button>}
     </>}
-    <button type="button" className="secondary-button" onClick={() => { ui.resetNotice(); update.resetUpdateDemo?.() }}>Скинути</button>
+    <button type="button" className="secondary-button" onClick={() => update.resetUpdateDemo?.()}>Скинути</button>
   </div>
   return <div className="settings-update-dev" role="group" aria-label="Демонстрація оновлення">
     <div className="settings-preference-row">
       <span className="settings-update-dev-label">Dev · Сценарій</span>
       <Select label="Dev · Сценарій оновлення" value={dev.scenario} options={[...scenarios]} tabIndex={-1}
-        onChange={value => { ui.resetNotice(); dev.select(value as Scenario) }} advanceOnSelect={false}/>
+        onChange={value => dev.select(value as Scenario)} advanceOnSelect={false}/>
     </div>
     {dev.canAdvance && <button type="button" className="secondary-button" tabIndex={-1}
       onClick={dev.advance}>Наступний стан</button>}
     <button type="button" className="secondary-button" tabIndex={-1} onClick={dev.toggleHistory}
       aria-pressed={dev.demoHistory}>{dev.demoHistory ? 'Вимкнути демоісторію' : 'Увімкнути демоісторію'}</button>
-    <button type="button" className="secondary-button" tabIndex={-1} onClick={() => { ui.resetNotice(); dev.select('available') }}>
+    <button type="button" className="secondary-button" tabIndex={-1} onClick={() => dev.select('available')}>
       Сповіщення
     </button>
-    <button type="button" className="secondary-button" tabIndex={-1} onClick={() => { ui.resetNotice(); update.resetUpdateDemo?.() }}>
+    <button type="button" className="secondary-button" tabIndex={-1} onClick={() => update.resetUpdateDemo?.()}>
       Скинути
     </button>
   </div>
