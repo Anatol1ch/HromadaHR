@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { deferredView } from './components/DeferredView'
 import Modal from './components/Modal'
 import { ModalSkeleton, WorkspaceSkeleton } from './components/WorkspaceSkeleton'
-import { Activity, BookOpen, BookText, ChevronRight, CircleHelp, Code2, ArrowUpRight, Home, PanelLeftClose, PanelLeftOpen, Settings, UsersRound } from 'lucide-react'
+import { Activity, ArrowRight, BookOpen, BookText, ChevronRight, CircleHelp, Code2, Home, PanelLeftClose, PanelLeftOpen, Settings, UsersRound } from 'lucide-react'
 import { getSidebarToggleLabel, isCompactSidebar, readCompactSidebar, writeCompactSidebar } from './lib/sidebar-preference'
 import communityCoat from '../assets/community-coat.png'
 import type { StorageStatus } from '../shared/ipc'
@@ -42,6 +42,11 @@ const PERSONNEL_CONTROL_BELL_ENABLED = false
 type SectionId = typeof sections[number]['id']
 type Section = typeof sections[number]
 
+function formatReminderCount(reminderCount?: number) {
+  if (reminderCount === undefined || reminderCount <= 0) return null
+  return reminderCount > 99 ? '99+' : String(reminderCount)
+}
+
 function NavigationItem({ section, active, onNavigate, reminderCount }: {
   section: Section
   active: SectionId
@@ -50,9 +55,7 @@ function NavigationItem({ section, active, onNavigate, reminderCount }: {
 }) {
   const Icon = section.icon
   const hasReminderCount = section.id === 'overview' && reminderCount !== undefined
-  const visibleReminderCount = section.id === 'overview' && reminderCount !== undefined && reminderCount > 0
-    ? (reminderCount > 99 ? '99+' : String(reminderCount))
-    : null
+  const visibleReminderCount = section.id === 'overview' ? formatReminderCount(reminderCount) : null
   const accessibleLabel = hasReminderCount && reminderCount !== undefined
     ? `${section.label}. Активних кадрових нагадувань: ${reminderCount}`
     : section.label
@@ -74,19 +77,25 @@ function HomePage({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
     <section className="page-heading workspace-heading" aria-labelledby="home-title">
       <div className="workspace-coat-area"><img className="community-coat" src={communityCoat} alt="Герб Вишнівської селищної територіальної громади" /></div>
       <div className="workspace-identity-copy">
-        <div className="eyebrow">РОБОЧИЙ ПРОСТІР ГРОМАДИ</div>
-        <h1 id="home-title"><span>Вишнівська селищна</span>{' '}<span>територіальна громада</span></h1>
-        <p className="workspace-system-name">HromadaHR</p>
-        <p className="subtitle">Автоматизована система кадрового обліку</p>
+        <h1 id="home-title">АВТОМАТИЗОВАНА СИСТЕМА КАДРОВОГО ОБЛІКУ</h1>
+        <p className="subtitle">Вишнівська селищна територіальна громада</p>
       </div>
     </section>
     <nav className="workspace-shortcuts" aria-label="Основні розділи">
       {([
+        { id: 'overview', title: 'Огляд', text: 'Кадрові події та нагадування', icon: Activity },
         { id: 'employees', title: 'Працівники', text: 'Реєстр та особові картки', icon: UsersRound },
         { id: 'documents', title: 'Реєстри', text: 'Відпустки та кадрові документи', icon: BookText },
+        { id: 'dictionaries', title: 'Довідники', text: 'Підрозділи та посади', icon: BookOpen },
       ] as const).map(({ id, title, text, icon: Icon }) => <button type="button" key={id}
-        aria-label={title} onClick={() => onNavigate(id)} tabIndex={-1}>
-        <span className="workspace-action-icon"><Icon size={23} aria-hidden="true"/></span><span><strong>{title}</strong><small>{text}</small></span><ArrowUpRight size={19} aria-hidden="true"/>
+        aria-label={`${title}. ${text}`}
+        onClick={() => onNavigate(id)} tabIndex={-1}>
+        <span className="workspace-action-icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true"/></span>
+        <span className="workspace-shortcut-copy">
+          <span className="workspace-shortcut-title-line"><strong>{title}</strong></span>
+          <small>{text}</small>
+        </span>
+        <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true"/>
       </button>)}
     </nav>
     <footer className="page-footer"><p>© {new Date().getFullYear()} Вишнівська селищна рада. Внутрішня інформаційна система.</p><hr aria-hidden="true"/>
