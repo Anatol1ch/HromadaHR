@@ -7,7 +7,7 @@
   <p><strong>Кадровий облік для органів місцевого самоврядування України</strong></p>
 
   <p>
-    <a href="https://github.com/Anatol1ch/HromadaHR/releases/latest"><img src="https://img.shields.io/github/v/release/Anatol1ch/HromadaHR?label=Версія&color=6F5AA5&style=flat-square" alt="Остання стабільна версія"></a>
+    <a href="https://github.com/Anatol1ch/HromadaHR/releases/latest"><img src="https://img.shields.io/github/v/release/Anatol1ch/HromadaHR?label=%D0%92%D0%B5%D1%80%D1%81%D1%96%D1%8F&amp;color=6F5AA5&amp;style=flat-square" alt="Остання стабільна версія"></a>
     <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square" alt="Windows 10 або Windows 11">
     <img src="https://img.shields.io/badge/Архітектура-x64-6F5AA5?style=flat-square" alt="Архітектура x64">
     <img src="https://img.shields.io/badge/Робота-локально-6F5AA5?style=flat-square" alt="Локальна робота">
@@ -113,25 +113,12 @@
 
 ## Авторство
 
-<table>
-  <tr>
-    <td width="100" align="center">
-      <a href="https://github.com/Anatol1ch">
-        <img src="https://github.com/Anatol1ch.png?size=120" width="80" alt="Профіль Анатолія Мироненка на GitHub">
-      </a>
-    </td>
-    <td>
-      <strong>Анатолій Мироненко</strong><br>
-      Автор і розробник HromadaHR<br>
-      <a href="https://github.com/Anatol1ch">@Anatol1ch</a>
-    </td>
-  </tr>
-</table>
-
-Створено для потреб **Вишнівської селищної територіальної громади**, Кам’янський район, Дніпропетровська область, Україна.
-
 <div align="center">
-  <img src="assets/hromadahr.svg" width="36" alt="HromadaHR">
-  <br>
-  <strong>HromadaHR</strong>
+  <a href="https://github.com/Anatol1ch">
+    <img src="https://github.com/Anatol1ch.png?size=120" width="80" alt="GitHub-аватар Анатолія Мироненка">
+  </a>
+  <p><strong>Анатолій Мироненко</strong><br>Автор і розробник HromadaHR<br><a href="https://github.com/Anatol1ch">@Anatol1ch</a></p>
+  <hr width="36%">
+  <p>Створено для потреб <strong>Вишнівської селищної територіальної громади</strong>.</p>
+  <p><sub>Кам’янський район · Дніпропетровська область · Україна</sub></p>
 </div>
