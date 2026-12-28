@@ -10,13 +10,18 @@ const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 if (!parseVersion(version)) throw Error('Invalid version')
 const full = `local.hromadahr-${version}-win-x64-full.nupkg`
 const delta = `local.hromadahr-${version}-win-x64-delta.nupkg`
-const setup = 'local.hromadahr-win-x64-Setup.exe'
+const setup = `HromadaHR-${version}-win-x64-Setup.exe`
 const required = [full, setup, 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64']
 async function digest(name) {
+  const cached = digests.get(name)
+  if (cached) return cached
   const hash = createHash('sha256')
   for await (const chunk of createReadStream(join(directory, name))) hash.update(chunk)
-  return hash.digest('hex')
+  const value = hash.digest('hex')
+  digests.set(name, value)
+  return value
 }
+const digests = new Map()
 if (mode === '--create') {
   // vpk can retain the previous full in its feed. Each GitHub release hosts only its own assets.
   const feedPath = join(directory, 'releases.win-x64.json')
@@ -41,6 +46,17 @@ for (const asset of feed.Assets) {
       !/^[a-f0-9]{64}$/i.test(asset.SHA256) || await digest(expected) !== asset.SHA256.toLowerCase()) {
     throw Error('Invalid Velopack asset or SHA-256')
   }
+}
+const packageAssets = JSON.parse(await readFile(join(directory, 'assets.win-x64.json'), 'utf8'))
+const expectedPackageAssets = new Map([
+  [setup, 'Installer'],
+  [full, 'Full'],
+  ...(files.includes(delta) ? [[delta, 'Delta']] : []),
+])
+if (!Array.isArray(packageAssets) || packageAssets.length !== expectedPackageAssets.size ||
+    packageAssets.some(asset => expectedPackageAssets.get(asset.RelativeFileName) !== asset.Type) ||
+    new Set(packageAssets.map(asset => asset.RelativeFileName)).size !== expectedPackageAssets.size) {
+  throw Error('Invalid Velopack package asset manifest')
 }
 const sums = (await Promise.all(names.map(async name => `${await digest(name)}  ${name}`))).join('\n') + '\n'
 if (mode === '--create') await writeFile(join(directory, 'SHA256SUMS'), sums)

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -110,8 +110,19 @@ try {
     '--splashImage', join(root, 'assets', 'installer-splash.png'), '--splashProgressColor', '#6F5AA5',
     '--shortcuts', 'Desktop,StartMenuRoot', '--noPortable', '--skip-updates',
   ], { cwd: root, stdio: 'inherit' })
+  const setup = `HromadaHR-${pkg.version}-win-x64-Setup.exe`
+  const generatedSetup = join(releases, 'local.hromadahr-win-x64-Setup.exe')
+  await rename(generatedSetup, join(releases, setup))
+  const manifestPath = join(releases, 'assets.win-x64.json')
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  const installerAssets = manifest.filter(asset => asset.Type === 'Installer')
+  if (installerAssets.length !== 1 || installerAssets[0].RelativeFileName !== 'local.hromadahr-win-x64-Setup.exe') {
+    throw new Error('Velopack installer manifest does not contain the expected generated Setup.exe.')
+  }
+  installerAssets[0].RelativeFileName = setup
+  await writeFile(manifestPath, JSON.stringify(manifest))
   const files = await readdir(releases)
-  if (!files.includes('local.hromadahr-win-x64-Setup.exe') ||
+  if (!files.includes(setup) ||
       !files.includes(`local.hromadahr-${pkg.version}-win-x64-full.nupkg`)) {
     throw new Error('Expected installer or full package is missing.')
   }
@@ -120,14 +131,14 @@ try {
     if (!files.includes(`local.hromadahr-${pkg.version}-win-x64-delta.nupkg`)) throw new Error('Expected delta was not generated.')
     await mkdir(output)
     for (const name of files) {
-      if (['local.hromadahr-win-x64-Setup.exe', 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64',
+      if ([setup, 'releases.win-x64.json', 'assets.win-x64.json', 'RELEASES-win-x64',
         `local.hromadahr-${pkg.version}-win-x64-full.nupkg`, `local.hromadahr-${pkg.version}-win-x64-delta.nupkg`].includes(name)) {
         await cp(join(releases, name), join(output, name), { force: false, errorOnExist: true })
       }
     }
   } else await cp(releases, output, { recursive: true, force: false, errorOnExist: true })
   if (testVersion || applyTestVersion) await writeFile(join(output, 'TEST-ONLY.txt'), 'Synthetic test package. Use a separate Windows account. Do not distribute.\n')
-  console.log(`Windows installer: ${join(output, 'local.hromadahr-win-x64-Setup.exe')}`)
+  console.log(`Windows installer: ${join(output, setup)}`)
 } finally {
   await rm(lab, { recursive: true, force: true })
 }

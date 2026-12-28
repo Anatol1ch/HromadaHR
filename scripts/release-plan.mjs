@@ -1,10 +1,14 @@
 import { readFile, appendFile } from 'node:fs/promises'
 import { assertReleaseAdvance, compareVersions, parseVersion } from './release-version.mjs'
 
-// Read-only check used before packaging. Publication remains a manual operation.
+// Read-only check used before packaging. Stable releases are prepared as drafts only.
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
 const parsed = parseVersion(version)
 if (!parsed || parsed.pre.length) throw Error('Release version must be stable X.Y.Z')
+const notes = await readFile('release-notes.md', 'utf8')
+if (notes.split(/\r?\n/, 1)[0] !== `# HromadaHR ${version}`) {
+  throw Error('Release notes must start with the package.json version.')
+}
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'HromadaHR-build' }
 if (process.env.GH_TOKEN) headers.Authorization = `Bearer ${process.env.GH_TOKEN}`
 const api = async path => fetch(`https://api.github.com/repos/Anatol1ch/HromadaHR/${path}`, {

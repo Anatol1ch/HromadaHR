@@ -45,7 +45,7 @@ pnpm test ui               # discard/date/data-boundary сценарії
 node tests/run-tests.mjs --list
 ```
 
-Runner спочатку збирає Main/preload; потім виконує кожний файл із manifest один раз і передає реальний exit code node:test. Повний запуск та модуль infrastructure додають Electron storage smoke. Manifest строгий: набір manifest-файлів дорівнює наявним `tests/*.test.mjs`; невідомий, пропущений або дубльований файл — помилка. У 11.1 фізично видалені document-numbering і document-leave-links тести; `documents-core` перевіряє v27→v28, зокрема збереження однакових номерів з різних серій, employee links і незалежних leave facts.
+Runner спочатку збирає Main/preload; потім виконує кожний файл із manifest один раз і передає реальний exit code node:test. Повний запуск та модуль infrastructure додають Electron storage smoke. Smoke перевіряє, що нова production-подібна SQLite v30 містить лише службові початкові записи й не має кадрових рядків до початку CRUD перевірок. Manifest строгий: набір manifest-файлів дорівнює наявним `tests/*.test.mjs`; невідомий, пропущений або дубльований файл — помилка. У 11.1 фізично видалені document-numbering і document-leave-links тести; `documents-core` перевіряє v27→v28, зокрема збереження однакових номерів з різних серій, employee links і незалежних leave facts.
 
 ## Правило майбутніх змін
 

@@ -1,0 +1,60 @@
+name: Build and verify HromadaHR Windows x64 release files
+description: Creates one verified Velopack package set from the checked-out source.
+outputs:
+  version:
+    description: Stable package version from package.json
+    value: ${{ steps.plan.outputs.version }}
+  directory:
+    description: Directory containing verified release files
+    value: artifacts/release/win-x64/${{ steps.plan.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: '24.22.1'
+        architecture: x64
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      with:
+        version: '11.25.0'
+        run_install: false
+    - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+      with:
+        dotnet-version: '10.0.405'
+    - name: Check stable version and previous release
+      id: plan
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: node scripts/release-plan.mjs
+    - name: Install pinned dependencies and Velopack CLI
+      shell: pwsh
+      run: |
+        pnpm install --frozen-lockfile
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: Build application
+      shell: pwsh
+      run: pnpm build
+    - name: Download previous stable full package when available
+      if: steps.plan.outputs.previous != ''
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PREVIOUS: ${{ steps.plan.outputs.previous }}
+      run: |
+        $version = $env:PREVIOUS.Substring(1)
+        New-Item -ItemType Directory -Force artifacts/release-base | Out-Null
+        gh release download $env:PREVIOUS --repo Anatol1ch/HromadaHR --dir artifacts/release-base --pattern "local.hromadahr-$version-win-x64-full.nupkg" --pattern releases.win-x64.json --pattern RELEASES-win-x64
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: Package Velopack files
+      shell: pwsh
+      env:
+        PREVIOUS: ${{ steps.plan.outputs.previous }}
+      run: |
+        if ($env:PREVIOUS) { $env:HROMADAHR_PREVIOUS_RELEASE_DIR = (Resolve-Path artifacts/release-base).Path }
+        node scripts/package-windows.mjs --release
+    - name: Verify package composition and create SHA-256 manifest
+      shell: pwsh
+      env:
+        VERSION: ${{ steps.plan.outputs.version }}
+      run: node scripts/verify-release-artifacts.mjs --create "artifacts/release/win-x64/$env:VERSION"

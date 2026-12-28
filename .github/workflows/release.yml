@@ -1,15 +1,47 @@
-name: HromadaHR Windows package
+name: HromadaHR Windows x64
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Build and save artifacts, or prepare a draft release from main
+        required: true
+        type: choice
+        options:
+          - build
+          - prepare-release
+        default: build
 
 permissions:
   contents: read
 
 jobs:
-  package:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Validate requested mode and ref
+        env:
+          MODE: ${{ inputs.mode }}
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$MODE" != "build" && "$MODE" != "prepare-release" ]]; then
+            echo "Unsupported workflow mode: $MODE" >&2
+            exit 1
+          fi
+          if [[ "$MODE" == "prepare-release" && "$REF" != "refs/heads/main" ]]; then
+            echo "Draft release preparation is allowed only from main." >&2
+            exit 1
+          fi
+
+  build:
+    needs: validate
+    if: inputs.mode == 'build'
     runs-on: windows-2025
     timeout-minutes: 90
+    permissions:
+      contents: read
     defaults:
       run:
         shell: pwsh
@@ -17,56 +49,50 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '24.22.1'
-          architecture: x64
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        with:
-          version: '11.25.0'
-          run_install: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
-        with:
-          dotnet-version: '10.0.405'
-      - name: Check version and find previous stable release
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/release-plan.mjs
-      - name: Install dependencies
-        run: |
-          pnpm install --frozen-lockfile
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet tool restore
-      - name: Build application
-        run: pnpm build
-      - name: Download previous stable full package
-        if: steps.plan.outputs.previous != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PREVIOUS: ${{ steps.plan.outputs.previous }}
-        run: |
-          $version = $env:PREVIOUS.Substring(1)
-          New-Item -ItemType Directory -Force artifacts/release-base | Out-Null
-          gh release download $env:PREVIOUS --repo Anatol1ch/HromadaHR --dir artifacts/release-base --pattern "local.hromadahr-$version-win-x64-full.nupkg" --pattern releases.win-x64.json --pattern RELEASES-win-x64
-      - name: Package Windows x64
-        env:
-          PREVIOUS: ${{ steps.plan.outputs.previous }}
-        run: |
-          if ($env:PREVIOUS) { $env:HROMADAHR_PREVIOUS_RELEASE_DIR = (Resolve-Path artifacts/release-base).Path }
-          node scripts/package-windows.mjs --release
-      - name: Verify packages and create SHA-256 manifest
-        env:
-          VERSION: ${{ steps.plan.outputs.version }}
-        run: |
-          $dir = "artifacts/release/win-x64/$env:VERSION"
-          node scripts/verify-release-artifacts.mjs --create $dir
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/verify-release-artifacts.mjs --verify $dir
+      - id: package
+        uses: ./.github/actions/package-windows
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: hromadahr-${{ steps.plan.outputs.version }}-win-x64
-          path: artifacts/release/win-x64/${{ steps.plan.outputs.version }}/
+          name: hromadahr-${{ steps.package.outputs.version }}-win-x64
+          path: ${{ steps.package.outputs.directory }}
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+  prepare-release:
+    needs: validate
+    if: inputs.mode == 'prepare-release' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: package
+        uses: ./.github/actions/package-windows
+      - name: Create draft and upload verified files directly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.package.outputs.version }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          $tag = "v$env:VERSION"
+          $notes = Get-Content -LiteralPath release-notes.md -Raw -Encoding utf8
+          $body = [regex]::Replace($notes, '^# HromadaHR [^\r\n]+\r?\n+', '')
+          $notesPath = Join-Path $env:RUNNER_TEMP 'hromadahr-release-notes.md'
+          [System.IO.File]::WriteAllText($notesPath, $body, [System.Text.UTF8Encoding]::new($false))
+          gh release create $tag --repo Anatol1ch/HromadaHR --draft --title "HromadaHR $env:VERSION" --target $env:SOURCE_SHA --notes-file $notesPath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $directory = "artifacts/release/win-x64/$env:VERSION"
+          $files = @(Get-ChildItem -LiteralPath $directory -File | Sort-Object Name | ForEach-Object FullName)
+          if ($files.Count -lt 6) { throw 'Release package is incomplete.' }
+          gh release upload $tag @files --repo Anatol1ch/HromadaHR
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          node scripts/verify-release-draft.mjs $directory

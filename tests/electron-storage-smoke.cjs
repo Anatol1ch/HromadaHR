@@ -34,6 +34,14 @@ app.whenReady().then(async () => {
   let source, employeeId, input
   try {
     assert.equal(first.schemaVersion, 30)
+    for (const table of [
+      'departments', 'positions', 'employees', 'leave_period_balances',
+      'employee_leave_rights', 'employee_service_leave_start', 'employee_service_records',
+      'employee_service_periods', 'employee_current_ranks', 'leave_initial_balance_reviews',
+      'leave_records', 'leave_allocations', 'personnel_documents', 'personnel_document_employees',
+    ]) {
+      assert.equal(first.database.prepare(`SELECT count(*) AS count FROM ${table}`).get().count, 0, `new database table ${table} must be empty`)
+    }
     first.database.exec("CREATE TABLE test_smoke(value TEXT); INSERT INTO test_smoke VALUES ('persisted')")
     assert.equal(typeof first.database.backup, 'function')
     const personnel = new PersonnelService({ getDatabase: () => first.database }, () => false)
